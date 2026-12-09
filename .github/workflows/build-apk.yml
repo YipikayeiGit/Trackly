@@ -1,0 +1,118 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Buscar claves filtradas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build:
+    name: Compilar APK
+    needs: secret-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Comprobar secret
+        env:
+          TRACKLY_SECRETS: ${{ secrets.TRACKLY_SECRETS }}
+        run: |
+          if [ -z "$TRACKLY_SECRETS" ]; then
+            echo "::error::Falta el secret TRACKLY_SECRETS en Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+
+      - name: Cargar claves (sin mostrarlas)
+        env:
+          TRACKLY_SECRETS: ${{ secrets.TRACKLY_SECRETS }}
+        run: |
+          SEC="$RUNNER_TEMP/sec"
+          mkdir -p "$SEC" && chmod 700 "$SEC"
+          echo "$TRACKLY_SECRETS" | base64 -d | tar xz -C "$SEC"
+          while IFS='=' read -r k v; do
+            [ -z "$k" ] && continue
+            echo "::add-mask::$v"
+            echo "$k=$v" >> "$GITHUB_ENV"
+          done < "$SEC/secrets.env"
+          echo "TRACKLY_KEYSTORE_PATH=$SEC/release.keystore" >> "$GITHUB_ENV"
+          rm "$SEC/secrets.env"
+
+      - name: Leer versión
+        id: ver
+        run: echo "version=$(node -p "require('./app.json').expo.version")" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+
+      - name: Generar proyecto Android
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Configurar firma
+        run: python3 scripts/configure-signing.py
+
+      - name: Compilar
+        working-directory: android
+        env:
+          NODE_ENV: production
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Preparar APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk "out/Trackly-v${{ steps.ver.outputs.version }}.apk"
+
+      - name: Borrar claves del runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/sec"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Trackly-v${{ steps.ver.outputs.version }}
+          path: out/*.apk
+
+      - name: ¿Existe ya la release?
+        id: rel
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "v${{ steps.ver.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar release
+        if: steps.rel.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Trackly ${{ steps.ver.outputs.version }}
+          body_path: CHANGELOG-latest.md
+          files: out/*.apk

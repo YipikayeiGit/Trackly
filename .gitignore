@@ -1,0 +1,62 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# Bundle JS embebido como fallback en debug builds. Estaba commiteado
+# desde hace meses (julio) y, cuando el dev client no llega a Metro, la
+# build de debug cae a este bundle desactualizado en vez de mostrar el
+# aviso de "no se puede conectar" - provoca crashes de TurboModules por
+# desajuste con el binario nativo actual. No debe versionarse: cada
+# build de debug genera el suyo.
+android/app/src/main/assets/index.android.bundle
+android/app/src/main/assets/index.android.bundle.map
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# ---- Seguridad: nada de claves en el repo (es público) ----
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+secrets/
+*.secrets
+# Carpetas nativas: se generan en la compilación (expo prebuild)
+/android
+/ios

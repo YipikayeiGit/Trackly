@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Textos de la interfaz y placeholders, no son claves"
+paths = [
+  '''src/i18n/languages/.*\.json''',
+  '''package-lock\.json''',
+]

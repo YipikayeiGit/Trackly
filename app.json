@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "TRACKLY",
+    "slug": "TrackApp",
+    "version": "1.0.18",
+    "orientation": "portrait",
+    "icon": "./assets/iconAppTrackly.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/iconTracklyCursor.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "com.yipikayei.TrackApp",
+      "versionCode": 20,
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ],
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "e1800a68-04f7-4c71-b977-733f1ecd30e0"
+      }
+    },
+    "privacy": "public",
+    "plugins": [
+      "expo-font",
+      "expo-asset"
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+- Trackly se actualiza ahora directamente desde la app, sin Play Store.
+- Arranque y navegación más ligeros.
+- Mejoras de seguridad.
