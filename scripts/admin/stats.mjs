@@ -1,0 +1,86 @@
+// Informe de actividad de Trackly.
+// SOLO publica números agregados: nunca nombres, correos ni IDs,
+// porque los registros de Actions de un repo público son visibles.
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
+import { appendFileSync } from 'node:fs';
+
+const DAYS = Number(process.env.DAYS || 15);
+const ROUTINE_MIN_DAYS = 3; // días distintos con actividad para considerarlo "uso habitual"
+const now = Date.now();
+const since = now - DAYS * 86400000;
+
+initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+const db = getFirestore();
+
+const toMs = (v) => {
+  if (!v) return 0;
+  if (typeof v === 'number') return v < 1e12 ? v * 1000 : v;
+  if (typeof v === 'string') return Date.parse(v) || 0;
+  if (typeof v.toMillis === 'function') return v.toMillis();
+  if (v._seconds) return v._seconds * 1000;
+  return 0;
+};
+const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
+const LISTS = ['watchedMovies', 'watchedTVShows', 'playedGames', 'readBooks', 'listenedMusic'];
+
+// Cuentas (Authentication)
+let total = 0, anon = 0, signedIn = 0, newAccounts = 0;
+let pageToken;
+do {
+  const res = await getAuth().listUsers(1000, pageToken);
+  for (const u of res.users) {
+    total++;
+    if (u.providerData.length === 0) anon++;
+    if (Date.parse(u.metadata.lastSignInTime || u.metadata.lastRefreshTime || 0) >= since) signedIn++;
+    if (Date.parse(u.metadata.creationTime) >= since) newAccounts++;
+  }
+  pageToken = res.pageToken;
+} while (pageToken);
+
+// Actividad real (Firestore)
+const activeDays = new Map(); // uid -> Set(días)
+const mark = (uid, ms) => {
+  if (ms < since || ms > now + 86400000) return;
+  if (!activeDays.has(uid)) activeDays.set(uid, new Set());
+  activeDays.get(uid).add(dayKey(ms));
+};
+let itemsChanged = 0;
+const users = await db.collection('users').get();
+for (const doc of users.docs) {
+  const d = doc.data();
+  mark(doc.id, toMs(d.lastUpdated));
+  for (const list of LISTS) {
+    for (const it of Array.isArray(d[list]) ? d[list] : []) {
+      const ms = Math.max(toMs(it?.updatedAt), toMs(it?.timestamp), toMs(it?.addedAt));
+      if (ms >= since) { itemsChanged++; mark(doc.id, ms); }
+    }
+  }
+}
+const custom = await db.collection('customLists').get();
+for (const doc of custom.docs) {
+  const d = doc.data();
+  const owner = d.userId || d.ownerId || d.uid;
+  if (owner) mark(owner, toMs(d.updatedAt));
+}
+
+const active = activeDays.size;
+const routine = [...activeDays.values()].filter((s) => s.size >= ROUTINE_MIN_DAYS).length;
+const once = [...activeDays.values()].filter((s) => s.size === 1).length;
+
+const report = `## Actividad de Trackly (últimos ${DAYS} días)
+
+| Dato | Número |
+|---|---|
+| Cuentas totales | ${total} (de ellas ${anon} de invitado) |
+| Documentos de usuario en Firestore | ${users.size} |
+| Han iniciado sesión o abierto la app | ${signedIn} |
+| Cuentas nuevas | ${newAccounts} |
+| **Han cambiado algo en sus listas** | **${active}** |
+| **Uso habitual (actividad en ${ROUTINE_MIN_DAYS}+ días distintos)** | **${routine}** |
+| Solo actividad un día | ${once} |
+| Elementos añadidos o modificados | ${itemsChanged} |
+`;
+console.log(report);
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);

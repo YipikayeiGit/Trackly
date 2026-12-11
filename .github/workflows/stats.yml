@@ -1,0 +1,33 @@
+name: Informe de actividad
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Días hacia atrás
+        default: '15'
+
+permissions:
+  contents: read
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar
+        working-directory: scripts/admin
+        run: npm install --no-audit --no-fund
+      - name: Calcular (solo números agregados)
+        working-directory: scripts/admin
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DAYS: ${{ inputs.days }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Falta el secret FIREBASE_SERVICE_ACCOUNT"; exit 1
+          fi
+          node stats.mjs
