@@ -110,6 +110,7 @@ function Episodes({ seasons, watched, onToggle, onToggleSeason }) {
 
 export default function FichaScreen({ navigation, route, type }) {
   const insets = useSafeAreaInsets();
+  const [ratePreview, setRatePreview] = useState(null);
   const { width } = useWindowDimensions();
   const base = route.params?.item || {};
   const [d, setD] = useState(null);
@@ -388,8 +389,8 @@ export default function FichaScreen({ navigation, route, type }) {
         {/* Tu nota y tu comentario corto */}
         <View style={styles.rateRow}>
           <Text style={styles.rateLabel}>Tu nota</Text>
-          <Stars value={rating} onChange={onRate} size={36} />
-          <Text style={styles.rateNum}>{rating ? `${rating}/10` : ''}</Text>
+          <Stars value={rating} onChange={onRate} onPreview={setRatePreview} size={36} />
+          <Text style={styles.rateNum}>{(ratePreview ?? rating) ? `${ratePreview ?? rating}/10` : ''}</Text>
         </View>
         {status ? (
           editingComment ? (

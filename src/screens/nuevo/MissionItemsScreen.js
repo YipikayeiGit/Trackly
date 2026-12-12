@@ -41,7 +41,7 @@ export default function MissionItemsScreen({ route, navigation }) {
       numColumns={cols}
       keyExtractor={(it) => String(it.id)}
       columnWrapperStyle={{ justifyContent: 'space-between' }}
-      contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 90 }}
       ListHeaderComponent={(
         <View style={{ marginBottom: 14 }}>
           <MissionCard m={m} />

@@ -80,7 +80,7 @@ export default function FriendsScreen({ navigation }) {
   );
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 90 }} keyboardShouldPersistTaps="handled">
       <View style={styles.search}>
         <MaterialIcons name="search" size={20} color={C.muted} />
         <TextInput

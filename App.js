@@ -12,7 +12,14 @@ import { syncMyPublicProfile } from './src/services/userDirectory';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { initI18n } from './src/i18n/i18n';
 import { useTranslation } from './src/i18n/useTranslation';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+// Fondo opaco bajo los botones del sistema (Android dibuja la app hasta el borde)
+function NavBarShield() {
+  const insets = useSafeAreaInsets();
+  if (!insets.bottom) return null;
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: insets.bottom, backgroundColor: '#0F0F11' }} />;
+}
 import { GlobalCountsProvider } from './src/contexts/GlobalCountsContext';
 
 // Importaciones directas de todas las pantallas ORIGINALES
@@ -232,6 +239,7 @@ const AppNavigator = ({ user }) => {
         <Stack.Screen name="CustomListDetails" component={CustomListScreen} options={{ title: '' }} />
       </Stack.Navigator>
       <ProgressOverlay />
+      <NavBarShield />
     </NavigationContainer>
   );
 };

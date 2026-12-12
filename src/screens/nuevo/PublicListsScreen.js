@@ -55,7 +55,7 @@ export default function PublicListsScreen({ navigation }) {
   const open = (l) => navigation.navigate('PublicList', { listId: l.id });
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 90 }}>
       <Chips items={[{ id: 'all', label: 'Destacadas' }, ...cats.map((c) => ({ id: c, label: c }))]} value={cat} onChange={setCat} style={{ marginHorizontal: -16, marginBottom: 14 }} />
       {cat === 'all' ? (
       <TouchableOpacity style={[styles.featured, { borderColor: featured.color || C.accent }]} activeOpacity={0.85} onPress={() => open(featured)}>

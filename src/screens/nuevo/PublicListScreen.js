@@ -90,7 +90,7 @@ export default function PublicListScreen({ route, navigation }) {
   return (
     <FlatList
       style={styles.container}
-      contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 90 }}
       data={list.items || []}
       numColumns={cols}
       keyExtractor={(i) => String(i.id)}

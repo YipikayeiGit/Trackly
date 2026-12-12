@@ -1,6 +1,6 @@
 // Piezas visuales comunes del nuevo Trackly
 import React from 'react';
-import { View, Text, TouchableOpacity, Image, ScrollView, StyleSheet } from 'react-native';
+import { PanResponder, View, Text, TouchableOpacity, Image, ScrollView, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { C, TYPE_META } from '../../config/theme';
 import { useLibraryStatus } from '../../services/libraryStatus';
@@ -117,26 +117,57 @@ function StarIcon({ fill, size, color }) {
   );
 }
 
-// Nota de 1 a 10 como 5 estrellas con medias. Toca la mitad izquierda de una estrella para media.
-export function Stars({ value = 0, onChange, size = 38, color = C.gold }) {
-  return (
-    <View style={{ flexDirection: 'row' }}>
-      {[1, 2, 3, 4, 5].map((i) => {
-        const fill = value >= i * 2 ? 1 : value === i * 2 - 1 ? 0.5 : 0;
-        return (
-          <View key={i} style={{ marginRight: 2 }}>
-            <StarIcon fill={fill} size={size} color={color} />
-            {onChange ? (
-              <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
-                <TouchableOpacity style={{ flex: 1 }} onPress={() => onChange(value === i * 2 - 1 ? 0 : i * 2 - 1)} />
-                <TouchableOpacity style={{ flex: 1 }} onPress={() => onChange(value === i * 2 ? 0 : i * 2)} />
-              </View>
-            ) : null}
-          </View>
-        );
-      })}
+// Nota de 1 a 10 como 5 estrellas con medias. Se desliza el dedo por encima y cambia en directo;
+// tocar la nota que ya tienes la quita.
+export function Stars({ value = 0, onChange, onPreview, size = 38, color = C.gold }) {
+  const [preview, setPreviewState] = React.useState(null);
+  const pv = React.useRef(onPreview);
+  pv.current = onPreview;
+  const setPreview = (v) => { setPreviewState(v); if (pv.current) pv.current(v); };
+  const origin = React.useRef(0);
+  const moved = React.useRef(false);
+  const last = React.useRef(null);
+  const valueRef = React.useRef(value);
+  valueRef.current = value;
+  const cb = React.useRef(onChange);
+  cb.current = onChange;
+  const step = size + 2;
+  const at = (pageX) => Math.max(1, Math.min(10, Math.ceil((pageX - origin.current) / (step / 2))));
+  const pan = React.useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: (e) => {
+      origin.current = e.nativeEvent.pageX - e.nativeEvent.locationX;
+      moved.current = false;
+      last.current = at(e.nativeEvent.pageX);
+      setPreview(last.current);
+    },
+    onPanResponderMove: (e, g) => {
+      if (Math.abs(g.dx) > 4) moved.current = true;
+      last.current = at(e.nativeEvent.pageX);
+      setPreview(last.current);
+    },
+    onPanResponderRelease: () => {
+      const v = last.current;
+      setPreview(null);
+      if (!cb.current || !v) return;
+      cb.current(!moved.current && v === valueRef.current ? 0 : v);
+    },
+    onPanResponderTerminate: () => setPreview(null),
+  }), [step]);
+  const shown = preview ?? value;
+  const row = (
+    <View style={{ flexDirection: 'row' }} pointerEvents="none">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <View key={i} style={{ marginRight: 2 }}>
+          <StarIcon fill={shown >= i * 2 ? 1 : shown === i * 2 - 1 ? 0.5 : 0} size={size} color={color} />
+        </View>
+      ))}
     </View>
   );
+  if (!onChange) return row;
+  return <View {...pan.panHandlers} style={{ paddingVertical: 6 }}>{row}</View>;
 }
 
 // Estrellas de solo lectura, siempre con el número al lado

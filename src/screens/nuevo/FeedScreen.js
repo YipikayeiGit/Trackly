@@ -20,7 +20,8 @@ import Avatar from '../../components/social/Avatar';
 import CommentsModal from '../../components/social/CommentsModal';
 import RecommendationsStrip from '../../components/social/RecommendationsStrip';
 import ActionSheet from '../../components/nuevo/ActionSheet';
-import { Chips, StarsView } from '../../components/nuevo/UI';
+import { Chips, StarsView, StatusBadge } from '../../components/nuevo/UI';
+import { useLibraryStatus } from '../../services/libraryStatus';
 
 const HIDDEN_KEY = 'feedHidden.v1';
 const PAGE = 20;
@@ -57,6 +58,7 @@ export default function FeedScreen({ navigation }) {
   const [menuFor, setMenuFor] = useState(null);
   // Temporada de las series que no la tienen guardada (se calcula con los episodios marcados)
   const [tvFix, setTvFix] = useState({});
+  const statusOf = useLibraryStatus();
   useEffect(() => {
     const need = activity.slice(0, shown).filter((a) => a.type === 'tv' && !(a.tvProgress && a.tvProgress.season && (!a.done || a.tvProgress.seasons)) && !tvFix[a.aid]);
     need.forEach((a) => {
@@ -105,6 +107,7 @@ export default function FeedScreen({ navigation }) {
   const isMine = (a) => a.ownerId === user?.uid;
   const myItem = (a) => (a.kind === 'mission' ? null : (mine[FIELD_BY_TYPE[a.type]] || []).find((x) => x && String(x.id) === String(a.item?.id)));
   const data = activity.filter((a) => filter === 'all' || a.type === filter);
+  const visibleData = isGuest ? [] : data.slice(0, shown);
 
   const loadMore = async () => {
     if (shown >= data.length) return;
@@ -146,7 +149,6 @@ export default function FeedScreen({ navigation }) {
     const r = reactions[a.aid] || {};
     const likes = r.likes || [];
     const liked = likes.includes(auth.currentUser?.uid);
-    const mineIt = myItem(a);
     return (
       <View style={styles.actions}>
         <TouchableOpacity style={styles.action} onPress={() => like(a)} hitSlop={6}>
@@ -157,12 +159,6 @@ export default function FeedScreen({ navigation }) {
           <MaterialIcons name="chat-bubble-outline" size={20} color={C.muted} />
           {r.commentCount ? <Text style={styles.actionText}>{r.commentCount}</Text> : null}
         </TouchableOpacity>
-        {a.kind !== 'mission' && !isMine(a) ? (
-          <TouchableOpacity style={styles.action} onPress={() => !mineIt && addToMine(a)} hitSlop={6} disabled={!!mineIt}>
-            <MaterialIcons name={mineIt ? (mineIt.status === 'Watchlist' ? 'bookmark' : 'check-circle-outline') : 'bookmark-border'} size={21} color={mineIt ? C.green : C.muted} />
-            <Text style={[styles.actionText, mineIt && { color: C.green }]}>{mineIt ? (mineIt.status === 'Watchlist' ? 'En tu lista' : 'La tienes') : 'Mi lista'}</Text>
-          </TouchableOpacity>
-        ) : null}
       </View>
     );
   };
@@ -178,7 +174,17 @@ export default function FeedScreen({ navigation }) {
     );
   };
 
-  const Head = ({ a, verb }) => (
+  // Posts seguidos de la misma persona: sin repetir nombre, con una línea y un punto por entrada
+  const Head = ({ a, verb, cont }) => (cont ? (
+    <View style={styles.head}>
+      <View style={styles.dotCol}><View style={styles.dot} /></View>
+      <Text style={styles.headText} numberOfLines={1}>{verb.charAt(0).toUpperCase() + verb.slice(1)}</Text>
+      <Text style={styles.time}>{relativeTime(a.t)}</Text>
+      <TouchableOpacity onPress={() => setMenuFor(a)} hitSlop={10} style={{ marginLeft: 8 }}>
+        <MaterialIcons name="more-horiz" size={20} color={C.faint} />
+      </TouchableOpacity>
+    </View>
+  ) : (
     <View style={styles.head}>
       <TouchableOpacity onPress={() => navigation.navigate('UserProfile', { userId: a.ownerId })}>
         <Avatar name={a.ownerName} photo={a.ownerPhoto} size={34} />
@@ -191,14 +197,28 @@ export default function FeedScreen({ navigation }) {
         <MaterialIcons name="more-horiz" size={20} color={C.faint} />
       </TouchableOpacity>
     </View>
+  ));
+
+  const Post = ({ g, children }) => (
+    <View style={[styles.post, g.next && { borderBottomWidth: 0, paddingBottom: 4 }, g.prev && { paddingTop: 6 }]}>
+      {g.prev || g.next ? (
+        <View pointerEvents="none" style={[styles.rail, { top: g.prev ? 0 : 50, bottom: g.next ? 0 : undefined, height: g.next ? undefined : 23 }]} />
+      ) : null}
+      {children}
+    </View>
   );
 
-  const renderItem = ({ item: a }) => {
+  const renderItem = ({ item: a, index }) => {
+    const prevA = index > 0 ? visibleData[index - 1] : null;
+    const nextA = visibleData[index + 1];
+    const g = { prev: !!prevA && prevA.ownerId === a.ownerId, next: !!nextA && nextA.ownerId === a.ownerId };
+    const indent = g.prev || g.next ? { marginLeft: 44 } : null;
     if (a.kind === 'mission') {
       const color = a.mission.badge?.color || C.gold;
       return (
-        <View style={styles.post}>
-          <Head a={a} verb={isMine(a) ? 'has completado una misión' : 'ha completado una misión'} />
+        <Post g={g}>
+          <Head a={a} cont={g.prev} verb={isMine(a) ? 'has completado una misión' : 'ha completado una misión'} />
+          <View style={indent}>
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={async () => {
@@ -225,15 +245,17 @@ export default function FeedScreen({ navigation }) {
           </TouchableOpacity>
           <Actions a={a} />
           <LastComment a={a} />
-        </View>
+          </View>
+        </Post>
       );
     }
     const meta = TYPE_META[a.type];
     const mineIt = myItem(a);
     const myRating = Number(mineIt?.userRating) || 0;
     return (
-      <View style={styles.post}>
-        <Head a={a} verb={(isMine(a) ? ACTION_ME : ACTION)[a.type][a.done ? 0 : 1]} />
+      <Post g={g}>
+        <Head a={a} cont={g.prev} verb={(isMine(a) ? ACTION_ME : ACTION)[a.type][a.done ? 0 : 1]} />
+        <View style={indent}>
         <TouchableOpacity activeOpacity={0.9} onPress={() => openItem(navigation, a.type, a.item)} style={styles.body}>
           {a.image ? <Image source={{ uri: a.image }} style={StyleSheet.absoluteFill} blurRadius={25} /> : null}
           <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(15,15,17,0.72)' }]} />
@@ -263,10 +285,14 @@ export default function FeedScreen({ navigation }) {
               </View>
             ) : null}
           </View>
+          {!isMine(a) ? (
+            <StatusBadge status={statusOf(a.type, a.item?.id)} size={28} onAdd={() => addToMine(a)} style={{ position: 'absolute', right: 10, bottom: 10 }} />
+          ) : null}
         </TouchableOpacity>
         <Actions a={a} />
         <LastComment a={a} />
-      </View>
+        </View>
+      </Post>
     );
   };
 
@@ -331,7 +357,7 @@ export default function FeedScreen({ navigation }) {
         )}
       </View>
       <FlatList
-        data={isGuest ? [] : data.slice(0, shown)}
+        data={visibleData}
         keyExtractor={(a) => a.aid}
         renderItem={renderItem}
         ListHeaderComponent={isGuest ? null : Header}
@@ -397,6 +423,9 @@ const styles = StyleSheet.create({
   storyName: { color: C.text, fontSize: 11, marginTop: 3 },
   post: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  dotCol: { width: 34, alignItems: 'center' },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.accent, borderWidth: 2, borderColor: C.bg },
+  rail: { position: 'absolute', left: 32, width: 2, backgroundColor: C.border },
   headText: { color: C.muted, fontSize: 14, flex: 1, marginLeft: 10 },
   bold: { color: C.text, fontWeight: '700' },
   time: { color: C.faint, fontSize: 12 },

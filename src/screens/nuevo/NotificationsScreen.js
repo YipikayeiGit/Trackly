@@ -36,7 +36,7 @@ export default function NotificationsScreen() {
       <FlatList
         data={data.items}
         keyExtractor={(x) => x.activity.aid}
-        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 90 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.accent} colors={[C.accent]} onRefresh={() => { setRefreshing(true); load(); }} />}
         ListEmptyComponent={(
           <View style={styles.empty}>

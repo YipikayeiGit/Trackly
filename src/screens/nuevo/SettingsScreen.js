@@ -63,7 +63,7 @@ export default function SettingsScreen({ navigation }) {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 90 }}>
       <Text style={styles.section}>CUENTA</Text>
       <View style={styles.card}>
         {isGuest ? (

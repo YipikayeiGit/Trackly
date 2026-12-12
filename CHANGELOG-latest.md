@@ -1,3 +1,3 @@
-Trackly 1.6.2
+Trackly 1.6.3
 
-Temporada de las series en Social, barra de progreso en todas las series en curso y secciones especiales del Inicio actualizables sin nueva versión.
+Estrellas deslizando el dedo, buscador y años en la biblioteca, + en las tarjetas de Social y posts seguidos agrupados.

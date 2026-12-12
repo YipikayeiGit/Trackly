@@ -3,7 +3,10 @@ import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, TYPE_META, relativeTime } from '../../config/theme';
-import { StarsView } from '../nuevo/UI';
+import { StarsView, StatusBadge } from '../nuevo/UI';
+import { useLibraryStatus } from '../../services/libraryStatus';
+import { saveItem } from '../../services/storageService';
+import { normalizeItem } from '../../config/theme';
 import Avatar from './Avatar';
 
 const VERB = {
@@ -16,6 +19,8 @@ const VERB = {
 // Actividad de un amigo como cartel: lo que ha visto, su nota y su comentario
 export default function ActivityPosterCard({ a, width, onPress, onAvatar, footer }) {
   const h = width * 1.5;
+  const statusOf = useLibraryStatus();
+  const st = statusOf(a.type, a.item?.id);
   return (
     <View style={{ width }}>
       <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={[styles.poster, { height: h }]}>
@@ -31,6 +36,14 @@ export default function ActivityPosterCard({ a, width, onPress, onAvatar, footer
           <Text style={styles.verb} numberOfLines={1}>{VERB[a.type][a.done ? 0 : 1]} · {relativeTime(a.t)}</Text>
           {a.rating ? <StarsView value={a.rating} size={14} style={{ marginTop: 2 }} /> : null}
         </View>
+        {a.item ? (
+          <StatusBadge
+            status={st}
+            size={26}
+            onAdd={() => saveItem(a.type, normalizeItem(a.type, a.item), 'Watchlist').catch(() => {})}
+            style={{ position: 'absolute', right: 6, bottom: 6 }}
+          />
+        ) : null}
       </TouchableOpacity>
       {a.comment ? (
         <View style={styles.bubble}>
@@ -50,7 +63,7 @@ const styles = StyleSheet.create({
   who: { position: 'absolute', top: 6, left: 6, right: 6, flexDirection: 'row', alignItems: 'center' },
   avatar: { borderWidth: 1.5, borderColor: '#fff' },
   whoText: { color: '#fff', fontWeight: '700', fontSize: 12, marginLeft: 6, flexShrink: 1, textShadowColor: '#000', textShadowRadius: 3 },
-  bottom: { position: 'absolute', left: 8, right: 8, bottom: 7 },
+  bottom: { position: 'absolute', left: 8, right: 36, bottom: 7 },
   verb: { color: '#E8E4DC', fontSize: 11, fontWeight: '600' },
   stars: { color: C.gold, fontSize: 14, marginTop: 1 },
   bubble: { backgroundColor: C.surface2, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6, marginTop: 8 },

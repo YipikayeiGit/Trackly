@@ -26,6 +26,8 @@ export default function BibliotecaScreen({ navigation }) {
   const [publicLists, setPublicLists] = useState({});
   const [newOpen, setNewOpen] = useState(false);
   const [newName, setNewName] = useState('');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('date');
   // Episodios por temporada de las series en curso, para la barra y "T2 · E5"
   const [tvShapes, setTvShapes] = useState({});
   useEffect(() => {
@@ -76,11 +78,21 @@ export default function BibliotecaScreen({ navigation }) {
   const now = new Date();
   const inPeriod = (x) => {
     if (period === 'all') return true;
+    if (period === 'old') return !x.t;
     if (!x.t) return false;
     const d = new Date(x.t);
     if (period === 'month') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
-    return d.getFullYear() === now.getFullYear();
+    if (period === 'year') return d.getFullYear() === now.getFullYear();
+    return period === `y${d.getFullYear()}`;
   };
+  // Años con algo terminado, para saltar directamente a ellos
+  const doneYears = [...new Set(groups.done.filter((x) => x.t).map((x) => new Date(x.t).getFullYear()))].sort((a, b) => b - a);
+  const periodChips = [
+    ['month', 'Este mes'],
+    ...doneYears.map((y) => [y === now.getFullYear() ? 'year' : `y${y}`, String(y)]),
+    ...(groups.done.some((x) => !x.t) ? [['old', 'Hace tiempo']] : []),
+    ['all', 'Todo'],
+  ];
   // Terminados: los "vistos hace tiempo" (sin fecha) van al final
   groups.done.sort((a, b) => (b.t || 0) - (a.t || 0));
   const monthLabel = (t) => {
@@ -96,8 +108,21 @@ export default function BibliotecaScreen({ navigation }) {
     n: (mine[FIELD_BY_TYPE[t]] || []).filter((it) => it && it.status === DONE_STATUS[t] && new Date(doneTime(it)).getFullYear() === year).length,
   }));
 
-  const list = tab === 'done' ? groups.done.filter(inPeriod) : groups[tab];
-  const shown = showAll ? list : list.slice(0, 30);
+  // Buscador de la biblioteca: busca en todo (cualquier estado) sin tener que hacer scroll
+  const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const q = norm(query.trim());
+  const searching = q.length > 0;
+  const SORTS = { date: 'Fecha', rating: 'Tu nota', title: 'A-Z' };
+  const sorted = (arr) => {
+    if (sort === 'rating') return [...arr].sort((a, b) => (Number(b.it.userRating) || 0) - (Number(a.it.userRating) || 0));
+    if (sort === 'title') return [...arr].sort((a, b) => titleOfItem(a.it).localeCompare(titleOfItem(b.it), 'es'));
+    return arr;
+  };
+  const list = searching
+    ? all.filter((x) => norm(titleOfItem(x.it)).includes(q))
+    : sorted(tab === 'done' ? groups.done.filter(inPeriod) : groups[tab]);
+  const shown = showAll || searching ? list : list.slice(0, 30);
+  const STATUS_TEXT = { Watchlist: 'Pendiente', Watching: 'En curso', Playing: 'En curso', Reading: 'En curso', Abandoned: 'Abandonado', Watched: 'Terminado', Played: 'Terminado', Read: 'Terminado' };
 
   const create = async () => {
     const name = newName.trim();
@@ -148,26 +173,51 @@ export default function BibliotecaScreen({ navigation }) {
 
         <Chips items={[{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))]} value={cat} onChange={(v) => { setCat(v); setShowAll(false); }} style={{ marginTop: 14 }} />
 
-        <View style={styles.tabs}>
+        <View style={styles.searchBox}>
+          <MaterialIcons name="search" size={20} color={C.faint} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Buscar en tu biblioteca"
+            placeholderTextColor={C.faint}
+            style={styles.searchInput}
+            returnKeyType="search"
+          />
+          {query ? (
+            <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}><MaterialIcons name="close" size={18} color={C.muted} /></TouchableOpacity>
+          ) : null}
+        </View>
+
+        {searching ? <Text style={styles.searchCount}>{list.length ? `${list.length} ${list.length === 1 ? 'resultado' : 'resultados'}` : 'No hay nada con ese nombre en tu biblioteca'}</Text> : null}
+
+        {!searching ? <View style={styles.tabs}>
           {tabs.map((t) => (
             <TouchableOpacity key={t.id} style={[styles.tab, tab === t.id && styles.tabOn]} onPress={() => { setTab(t.id); setShowAll(false); }}>
               <Text style={[styles.tabText, tab === t.id && styles.tabTextOn]}>{t.label} <Text style={styles.tabNum}>{t.n}</Text></Text>
             </TouchableOpacity>
           ))}
-        </View>
+        </View> : null}
 
-        {tab === 'done' ? (
-          <View style={styles.periods}>
-            {[['month', 'Este mes'], ['year', `En ${now.getFullYear()}`], ['all', 'Todo']].map(([id, label]) => (
+        {!searching && tab === 'done' ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.periods}>
+            {periodChips.map(([id, label]) => (
               <TouchableOpacity key={id} onPress={() => { setPeriod(id); setShowAll(false); }} style={[styles.period, period === id && styles.periodOn]}>
                 <Text style={[styles.periodText, period === id && { color: C.bg }]}>{label}</Text>
               </TouchableOpacity>
             ))}
+          </ScrollView>
+        ) : null}
+        {!searching && list.length > 1 ? (
+          <View style={styles.sortRow}>
             <Text style={styles.periodCount}>{list.length}</Text>
+            <TouchableOpacity style={styles.sortBtn} onPress={() => setSort(sort === 'date' ? 'rating' : sort === 'rating' ? 'title' : 'date')} hitSlop={6}>
+              <MaterialIcons name="sort" size={16} color={C.muted} />
+              <Text style={styles.sortText}>{SORTS[sort]}</Text>
+            </TouchableOpacity>
           </View>
         ) : null}
 
-        {shown.length === 0 ? (
+        {searching && !list.length ? null : shown.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>
               {tab === 'doing' ? 'No tienes nada en curso.' : tab === 'pending' ? 'No tienes pendientes.' : tab === 'done' && period !== 'all' ? 'Nada terminado en este periodo.' : 'Aún no has terminado nada.'}
@@ -177,13 +227,14 @@ export default function BibliotecaScreen({ navigation }) {
             </TouchableOpacity>
           </View>
         ) : shown.map(({ type, it, t }, idx) => {
-          const header = tab === 'done' && (idx === 0 || monthLabel(shown[idx - 1].t) !== monthLabel(t)) ? monthLabel(t) : null;
+          const header = !searching && sort === 'date' && tab === 'done' && (idx === 0 || monthLabel(shown[idx - 1].t) !== monthLabel(t)) ? monthLabel(t) : null;
           const eps = Array.isArray(it.additionalInfo?.watchedEpisodes) ? it.additionalInfo.watchedEpisodes.length : 0;
           const shape = type === 'tv' ? tvShapes[it.id] : null;
           const total = shape?.total || Number(it.number_of_episodes) || 0;
           const pos = type === 'tv' ? (it.tvProgress?.season ? it.tvProgress : tvProgressFromCount(shape, eps)) : null;
           let sub = [TYPE_META[type].label, yearOfItem(it)].filter(Boolean).join(' · ');
-          if (tab === 'doing' && type === 'tv') sub = [pos ? `T${pos.season} · E${pos.episode}` : 'Serie', total ? `${eps} de ${total} episodios` : `${eps} episodios vistos`].join(' · ');
+          if (searching) sub = [TYPE_META[type].label, STATUS_TEXT[it.status], it.status === DONE_STATUS[type] ? (t ? new Date(t).toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }) : 'hace tiempo') : null].filter(Boolean).join(' · ');
+          else if (tab === 'doing' && type === 'tv') sub = [pos ? `T${pos.season} · E${pos.episode}` : 'Serie', total ? `${eps} de ${total} episodios` : `${eps} episodios vistos`].join(' · ');
           else if (tab === 'doing') sub = `${TYPE_META[type].label} · ${DOING_LABEL[type]}`;
           else if (tab === 'done') sub = `${TYPE_META[type].label} · ${t ? `terminado el ${new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}` : 'hace tiempo'}`;
           return (
@@ -194,10 +245,10 @@ export default function BibliotecaScreen({ navigation }) {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={styles.rowTitle} numberOfLines={1}>{titleOfItem(it)}</Text>
                 <Text style={styles.rowMeta} numberOfLines={1}>{sub}</Text>
-                {tab === 'doing' && type === 'tv' && total ? (
+                {!searching && tab === 'doing' && type === 'tv' && total ? (
                   <View style={styles.bar}><View style={{ width: `${Math.min(100, (eps / total) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: C.accent }} /></View>
                 ) : null}
-                {tab === 'done' && Number(it.userRating) > 0 ? <StarsView value={Number(it.userRating)} size={13} style={{ marginTop: 4 }} /> : null}
+                {(tab === 'done' || searching) && Number(it.userRating) > 0 ? <StarsView value={Number(it.userRating)} size={13} style={{ marginTop: 4 }} /> : null}
               </View>
               <MaterialIcons name="chevron-right" size={22} color={C.faint} />
             </TouchableOpacity>
@@ -274,11 +325,17 @@ const styles = StyleSheet.create({
   tabText: { color: C.faint, fontWeight: '700', fontSize: 15 },
   tabTextOn: { color: C.text },
   tabNum: { color: C.muted, fontWeight: '600' },
-  periods: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 12 },
+  periods: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginTop: 12 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 12, marginHorizontal: 16, marginTop: 14, paddingHorizontal: 12, height: 44 },
+  searchInput: { flex: 1, color: C.text, fontSize: 15, marginLeft: 8, paddingVertical: 0 },
+  searchCount: { color: C.muted, marginHorizontal: 16, marginTop: 12, marginBottom: 4 },
+  sortRow: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 10 },
+  sortBtn: { flexDirection: 'row', alignItems: 'center', marginLeft: 'auto', backgroundColor: C.surface, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
+  sortText: { color: C.muted, fontWeight: '600', fontSize: 12, marginLeft: 4 },
   period: { backgroundColor: C.surface, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, marginRight: 8 },
   periodOn: { backgroundColor: C.text },
   periodText: { color: '#D8D3C8', fontWeight: '600', fontSize: 13 },
-  periodCount: { color: C.muted, marginLeft: 'auto', fontWeight: '700' },
+  periodCount: { color: C.muted, fontWeight: '700' },
   monthHead: { color: C.accent, fontSize: 13, fontWeight: '800', marginHorizontal: 16, marginTop: 16, marginBottom: 2, letterSpacing: 0.3 },
   dayText: { color: C.muted, fontWeight: '800', fontSize: 16, minWidth: 22, textAlign: 'right' },
   row: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },

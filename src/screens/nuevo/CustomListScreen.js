@@ -71,7 +71,7 @@ export default function CustomListScreen({ route, navigation }) {
         numColumns={cols}
         keyExtractor={(it) => `${it.type}-${it.id}`}
         columnWrapperStyle={{ gap: 10 }}
-        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 90 }}
         ListHeaderComponent={(
           <View style={styles.head}>
             <Text style={styles.count}>{items.length} {items.length === 1 ? 'título' : 'títulos'} · has terminado {done}</Text>
