@@ -1,16 +1,18 @@
 import React, { useCallback, useState } from 'react';
 import {
-  View, Text, FlatList, TouchableOpacity, Image, StyleSheet, RefreshControl, ActivityIndicator, Alert,
+  View, Text, FlatList, TouchableOpacity, Image, StyleSheet, RefreshControl, ActivityIndicator, Alert, ScrollView, TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { auth } from '../../config/firebase';
-import { C, TYPE_META, relativeTime, openItem } from '../../config/theme';
+import { C, TYPE_META, relativeTime, openItem, normalizeItem } from '../../config/theme';
 import {
-  getFriends, getEnabledTypes, buildActivity, loadReactions, toggleLike, report,
+  getFriends, getEnabledTypes, buildActivity, loadReactions, toggleLike, report, addComment,
 } from '../../services/socialService';
+import { saveItem } from '../../services/storageService';
+import { Chips, starsText } from '../../components/nuevo/UI';
 import Avatar from '../../components/social/Avatar';
 import CommentsModal from '../../components/social/CommentsModal';
 import RecommendationsStrip from '../../components/social/RecommendationsStrip';
@@ -27,6 +29,11 @@ export default function FeedScreen({ navigation }) {
   const [friendsCount, setFriendsCount] = useState(0);
   const [commentsFor, setCommentsFor] = useState(null);
   const [hidden, setHidden] = useState({});
+  const [friends, setFriends] = useState([]);
+  const [types, setTypes] = useState([]);
+  const [filter, setFilter] = useState('all');
+  const [drafts, setDrafts] = useState({});
+  const [added, setAdded] = useState({});
   const user = auth.currentUser;
   const isGuest = !user || user.isAnonymous;
 
@@ -38,6 +45,8 @@ export default function FeedScreen({ navigation }) {
       ]);
       const hid = hiddenRaw ? JSON.parse(hiddenRaw) : {};
       setHidden(hid);
+      setFriends(friends);
+      setTypes(types);
       setFriendsCount(friends.length);
       const act = buildActivity(friends, types).filter((a) => !hid[a.aid]);
       setActivity(act);
@@ -76,6 +85,38 @@ export default function FeedScreen({ navigation }) {
     }
   };
 
+  const sendInline = async (a) => {
+    const text = (drafts[a.aid] || '').trim();
+    if (!text) return;
+    setDrafts((d) => ({ ...d, [a.aid]: '' }));
+    try {
+      const c = await addComment(a.aid, a.ownerId, text);
+      setReactions((prev) => {
+        const cur = prev[a.aid] || { likes: [], commentCount: 0 };
+        return { ...prev, [a.aid]: { ...cur, commentCount: (cur.commentCount || 0) + 1, lastComment: { authorName: c.authorName, text: c.text } } };
+      });
+    } catch (e) {
+      setDrafts((d) => ({ ...d, [a.aid]: text }));
+      Alert.alert('No se pudo comentar', 'Comprueba tu conexión.');
+    }
+  };
+
+  const addMine = async (a) => {
+    try {
+      await saveItem(a.type, normalizeItem(a.type, a.item), 'Watchlist');
+      setAdded((x) => ({ ...x, [a.aid]: true }));
+    } catch (e) {
+      Alert.alert('No se pudo añadir');
+    }
+  };
+
+  const ACTION = {
+    movie: ['ha visto una película', 'está viendo una película'],
+    tv: ['ha terminado una serie', 'ha empezado una serie'],
+    game: ['ha terminado un juego', 'está jugando a un juego'],
+    book: ['ha leído un libro', 'ha empezado un libro'],
+  };
+
   const menu = (a) => {
     Alert.alert(a.title, undefined, [
       {
@@ -105,16 +146,15 @@ export default function FeedScreen({ navigation }) {
     const r = reactions[a.aid] || {};
     const likes = r.likes || [];
     const liked = likes.includes(auth.currentUser?.uid);
-    const verb = a.done ? meta.done : meta.doing;
     return (
       <View style={styles.card}>
         <View style={styles.cardHead}>
           <TouchableOpacity onPress={() => navigation.navigate('UserProfile', { userId: a.ownerId })}>
-            <Avatar name={a.ownerName} photo={a.ownerPhoto} size={36} />
+            <Avatar name={a.ownerName} photo={a.ownerPhoto} size={40} />
           </TouchableOpacity>
           <View style={{ flex: 1, marginLeft: 10 }}>
-            <Text style={styles.headText} numberOfLines={2}>
-              <Text style={styles.bold}>{a.ownerName}</Text> {verb} <Text style={styles.bold}>{a.title}</Text>
+            <Text style={styles.headText} numberOfLines={1}>
+              <Text style={styles.bold}>{a.ownerName}</Text> {ACTION[a.type][a.done ? 0 : 1]}
             </Text>
             <Text style={styles.time}>{relativeTime(a.t)}</Text>
           </View>
@@ -128,22 +168,28 @@ export default function FeedScreen({ navigation }) {
             <View style={[styles.poster, styles.noImg]}><MaterialIcons name={meta.icon} size={28} color={C.faint} /></View>
           )}
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <View style={[styles.typeTag, { backgroundColor: `${meta.color}22` }]}>
-              <MaterialIcons name={meta.icon} size={12} color={meta.color} />
-              <Text style={[styles.typeText, { color: meta.color }]}>{meta.label}{a.year ? ` · ${a.year}` : ''}</Text>
-            </View>
             <Text style={styles.itemTitle} numberOfLines={2}>{a.title}</Text>
-            {a.rating ? (
-              <View style={styles.ratingRow}>
-                <MaterialIcons name="star" size={16} color={C.gold} />
-                <Text style={styles.ratingText}>{a.rating}/10</Text>
-              </View>
-            ) : null}
+            <Text style={styles.itemMeta} numberOfLines={1}>{[meta.label, a.year].filter(Boolean).join(' · ')}</Text>
+            {a.rating ? <Text style={styles.stars}>{starsText(a.rating)} <Text style={styles.ratingNum}>{a.rating}/10</Text></Text> : null}
           </View>
         </TouchableOpacity>
 
+        <View style={styles.actions}>
+          <TouchableOpacity style={styles.action} onPress={() => like(a)} hitSlop={6}>
+            <MaterialIcons name={liked ? 'favorite' : 'favorite-border'} size={22} color={liked ? C.accent : C.muted} />
+            <Text style={[styles.actionText, liked && { color: C.accent }]}>{likes.length}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.action} onPress={() => setCommentsFor(a)} hitSlop={6}>
+            <MaterialIcons name="chat-bubble-outline" size={20} color={C.muted} />
+            <Text style={styles.actionText}>{r.commentCount || 0}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.mineBtn, added[a.aid] && { backgroundColor: C.surface2 }]} onPress={() => !added[a.aid] && addMine(a)}>
+            <Text style={[styles.mineText, added[a.aid] && { color: C.green }]}>{added[a.aid] ? '✓ En tu lista' : '+ Mi lista'}</Text>
+          </TouchableOpacity>
+        </View>
+
         {r.lastComment?.text ? (
-          <TouchableOpacity onPress={() => setCommentsFor(a)}>
+          <TouchableOpacity onPress={() => setCommentsFor(a)} style={{ marginTop: 8 }}>
             <Text style={styles.lastComment} numberOfLines={2}>
               <Text style={styles.bold}>{r.lastComment.authorName}</Text> {r.lastComment.text}
             </Text>
@@ -151,24 +197,44 @@ export default function FeedScreen({ navigation }) {
           </TouchableOpacity>
         ) : null}
 
-        <View style={styles.actions}>
-          <TouchableOpacity style={styles.action} onPress={() => like(a)} hitSlop={6}>
-            <MaterialIcons name={liked ? 'favorite' : 'favorite-border'} size={22} color={liked ? C.accent : C.muted} />
-            {likes.length > 0 && <Text style={[styles.actionText, liked && { color: C.accent }]}>{likes.length}</Text>}
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.action} onPress={() => setCommentsFor(a)} hitSlop={6}>
-            <MaterialIcons name="chat-bubble-outline" size={20} color={C.muted} />
-            <Text style={styles.actionText}>{r.commentCount > 0 ? r.commentCount : 'Comentar'}</Text>
-          </TouchableOpacity>
+        <View style={styles.inlineRow}>
+          <Avatar name={auth.currentUser?.displayName || 'Yo'} photo={auth.currentUser?.photoURL} size={28} />
+          <TextInput
+            style={styles.inlineInput}
+            value={drafts[a.aid] || ''}
+            onChangeText={(v) => setDrafts((d) => ({ ...d, [a.aid]: v.slice(0, 280) }))}
+            placeholder="Escribe un comentario…"
+            placeholderTextColor={C.faint}
+            onSubmitEditing={() => sendInline(a)}
+            returnKeyType="send"
+          />
+          {(drafts[a.aid] || '').trim() ? (
+            <TouchableOpacity onPress={() => sendInline(a)} hitSlop={8}><MaterialIcons name="send" size={20} color={C.accent} /></TouchableOpacity>
+          ) : null}
         </View>
       </View>
     );
   };
 
+  const recent = (f) => activity.some((a) => a.ownerId === f.id && Date.now() - a.t < 3 * 86400000);
   const Header = (
     <View>
+      {friends.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+          {friends.map((f) => (
+            <TouchableOpacity key={f.id} style={styles.story} onPress={() => navigation.navigate('UserProfile', { userId: f.id })}>
+              <View style={[styles.ring, recent(f) && styles.ringOn]}><Avatar name={f.name} photo={f.photo} size={50} /></View>
+              <Text style={styles.storyName} numberOfLines={1}>{f.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      ) : null}
+      <Chips items={[{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))]} value={filter} onChange={setFilter} style={{ marginTop: 6 }} />
+      <Text style={styles.note}>
+        Ves la actividad de las categorías que sigues: {types.map((t) => TYPE_META[t].plural).join(', ')}.{' '}
+        <Text style={styles.link} onPress={() => navigation.navigate('Settings')}>Cambiar</Text>
+      </Text>
       <RecommendationsStrip navigation={navigation} />
-      <Text style={styles.section}>Actividad de tus amigos</Text>
     </View>
   );
 
@@ -204,13 +270,13 @@ export default function FeedScreen({ navigation }) {
         <Text style={styles.screenTitle}>Social</Text>
         {!isGuest && (
           <TouchableOpacity style={styles.friendsBtn} onPress={() => navigation.navigate('Social')}>
-            <MaterialIcons name="people" size={18} color={C.text} />
-            <Text style={styles.friendsText}>Amigos</Text>
+            <MaterialIcons name="person-add" size={18} color={C.text} />
+            <Text style={styles.friendsText}>Añadir</Text>
           </TouchableOpacity>
         )}
       </View>
       <FlatList
-        data={activity.slice(0, shown)}
+        data={activity.filter((a) => filter === 'all' || a.type === filter).slice(0, shown)}
         keyExtractor={(a) => a.aid}
         renderItem={renderItem}
         ListHeaderComponent={isGuest ? null : Header}
@@ -246,7 +312,7 @@ export default function FeedScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
-  screenTitle: { color: C.text, fontSize: 26, fontWeight: '800' },
+  screenTitle: { color: C.text, fontSize: 28, fontWeight: '800' },
   friendsBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
   friendsText: { color: C.text, marginLeft: 6, fontWeight: '600' },
   section: { color: C.text, fontSize: 17, fontWeight: '700', marginTop: 18, marginBottom: 6, paddingHorizontal: 16 },
@@ -260,7 +326,20 @@ const styles = StyleSheet.create({
   noImg: { alignItems: 'center', justifyContent: 'center' },
   typeTag: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   typeText: { fontSize: 11, fontWeight: '700', marginLeft: 4 },
-  itemTitle: { color: C.text, fontSize: 15, fontWeight: '700', marginTop: 6 },
+  itemTitle: { color: C.text, fontSize: 16, fontWeight: '800' },
+  itemMeta: { color: C.muted, fontSize: 12, marginTop: 3 },
+  stars: { color: C.gold, fontSize: 15, marginTop: 6 },
+  ratingNum: { color: C.muted, fontSize: 12 },
+  mineBtn: { marginLeft: 'auto', backgroundColor: C.text, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  mineText: { color: C.bg, fontWeight: '800', fontSize: 13 },
+  inlineRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10, backgroundColor: C.bg, borderRadius: 18, paddingLeft: 4, paddingRight: 12 },
+  inlineInput: { flex: 1, color: C.text, height: 40, marginLeft: 8, fontSize: 13 },
+  story: { width: 64, alignItems: 'center', marginRight: 10 },
+  ring: { padding: 2, borderRadius: 30, borderWidth: 2, borderColor: C.border },
+  ringOn: { borderColor: C.accent },
+  storyName: { color: C.text, fontSize: 12, marginTop: 4 },
+  note: { color: C.muted, fontSize: 12, paddingHorizontal: 16, marginTop: 10, lineHeight: 17 },
+  link: { color: C.accent, fontWeight: '700' },
   ratingRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
   ratingText: { color: C.gold, fontWeight: '700', marginLeft: 4 },
   lastComment: { color: C.text, fontSize: 13, marginTop: 10, opacity: 0.9 },

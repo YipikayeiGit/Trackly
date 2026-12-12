@@ -57,6 +57,9 @@ const listsSnap = await db.doc('publicData/lists').get();
 const missionsCfg = missionsSnap.exists ? missionsSnap.data() : null;
 const listsCfg = listsSnap.exists ? listsSnap.data().lists || {} : {};
 let gamified = 0;
+// Lo más añadido (con título e imagen para enseñarlo en Inicio) y seguidores de listas públicas
+const added = {};
+const listFollowers = {};
 const users = await db.collection('users').get();
 let batch = db.batch();
 let ops = 0, profiles = 0;
@@ -75,6 +78,12 @@ for (const docSnap of users.docs) {
       seen.add(`${key}:${countKey}`);
       counts[key] ??= { watchlist: 0, playing: 0, listening: 0, completed: 0 };
       counts[key][countKey] += 1;
+      if (!seen.has(`${key}:added`)) {
+        seen.add(`${key}:added`);
+        added[key] ??= { type, id: it.id, title: String(it.name || it.title || '').slice(0, 200), image: it.poster_path || it.background_image || it.image || null, count: 0 };
+        added[key].count += 1;
+        if (!added[key].title && (it.name || it.title)) added[key].title = String(it.name || it.title).slice(0, 200);
+      }
       const r = Math.round(Number(it.userRating));
       if (r >= 1 && r <= 10 && !seen.has(`${key}:rated`)) {
         seen.add(`${key}:rated`);
@@ -82,6 +91,10 @@ for (const docSnap of users.docs) {
         ratings[key][r - 1] += 1;
       }
     }
+  }
+
+  for (const lid of Array.isArray(d.followedLists) ? d.followedLists : []) {
+    if (typeof lid === 'string') listFollowers[lid] = (listFollowers[lid] || 0) + 1;
   }
 
   if (!anonymous.has(docSnap.id)) {
@@ -138,6 +151,11 @@ const payload = { counts, generatedAt, users: users.size };
 const size = Buffer.byteLength(JSON.stringify(counts));
 if (size > 900_000) throw new Error(`Los contadores ocupan demasiado (${size} bytes)`);
 await db.doc('publicData/globalCounts').set(payload);
+const topAdded = Object.values(added)
+  .filter((x) => x.title && typeof x.image === 'string' && x.image)
+  .sort((a, b) => b.count - a.count)
+  .slice(0, 40);
+await db.doc('publicData/community').set({ topAdded, listFollowers, generatedAt });
 const ratingsSize = Buffer.byteLength(JSON.stringify(ratings));
 if (ratingsSize < 900_000) await db.doc('publicData/ratings').set({ r: ratings, generatedAt });
 

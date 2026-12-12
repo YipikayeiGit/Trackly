@@ -3,7 +3,8 @@ import { View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, ActivityIn
 import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { C, imageUrl } from '../../config/theme';
-import { getPublicLists, getFollowedLists, getMyLocalData } from '../../services/discoverService';
+import { getPublicLists, getFollowedLists, getMyLocalData, getCommunity } from '../../services/discoverService';
+import { Chips } from '../../components/nuevo/UI';
 import { completedOf } from '../../shared/missionsEngine';
 import { ProgressBar } from './MissionsScreen';
 
@@ -18,11 +19,14 @@ export default function PublicListsScreen({ navigation }) {
   const [lists, setLists] = useState(null);
   const [followed, setFollowed] = useState([]);
   const [mine, setMine] = useState({});
+  const [followers, setFollowers] = useState({});
+  const [cat, setCat] = useState('all');
 
   useFocusEffect(useCallback(() => {
     let alive = true;
-    Promise.all([getPublicLists(), getFollowedLists(), getMyLocalData()]).then(([l, f, m]) => {
+    Promise.all([getPublicLists(), getFollowedLists(), getMyLocalData(), getCommunity().catch(() => ({}))]).then(([l, f, m, com]) => {
       if (!alive) return;
+      setFollowers(com?.listFollowers || {});
       setLists(Object.values(l || {}));
       setFollowed(f);
       setMine(m);
@@ -41,22 +45,29 @@ export default function PublicListsScreen({ navigation }) {
   }
 
   const featured = lists.find((l) => l.featured) || lists[0];
-  const mineFirst = [...lists].sort((a, b) => (followed.includes(b.id) ? 1 : 0) - (followed.includes(a.id) ? 1 : 0));
+  const cats = [...new Set(lists.map((l) => l.category).filter(Boolean))];
+  const people = (l) => {
+    const n = followers[l.id] || 0;
+    return n ? ` · ${n} ${n === 1 ? 'persona la sigue' : 'personas la siguen'}` : '';
+  };
+  const mineFirst = [...lists].filter((l) => cat === 'all' || l.category === cat).sort((a, b) => (followed.includes(b.id) ? 1 : 0) - (followed.includes(a.id) ? 1 : 0));
   const covers = (l, n) => (l.items || []).slice(0, n).map((i) => imageUrl(i.image, 'w185')).filter(Boolean);
 
   const open = (l) => navigation.navigate('PublicList', { listId: l.id });
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <Chips items={[{ id: 'all', label: 'Destacadas' }, ...cats.map((c) => ({ id: c, label: c }))]} value={cat} onChange={setCat} style={{ marginHorizontal: -16, marginBottom: 14 }} />
+      {cat === 'all' ? (
       <TouchableOpacity style={[styles.featured, { borderColor: featured.color || C.accent }]} activeOpacity={0.85} onPress={() => open(featured)}>
         <View style={styles.featuredCovers}>
           {covers(featured, 5).map((u, i) => (
             <Image key={i} source={{ uri: u }} style={[styles.featuredCover, { marginLeft: i ? -26 : 0, zIndex: 10 - i }]} />
           ))}
         </View>
-        <Text style={styles.featuredLabel}>DESTACADA</Text>
+        <Text style={styles.featuredLabel}>DESTACADA{featured.category ? ` · ${featured.category.toUpperCase()}` : ''}</Text>
         <Text style={styles.featuredTitle}>{featured.title}</Text>
-        <Text style={styles.desc}>{featured.description}</Text>
+        <Text style={styles.desc}>{(featured.items || []).length} {featured.type === 'tv' ? 'series' : 'películas'}{people(featured)}</Text>
         {(() => {
           const p = listProgress(featured, mine);
           return (
@@ -67,8 +78,9 @@ export default function PublicListsScreen({ navigation }) {
           );
         })()}
       </TouchableOpacity>
+      ) : null}
 
-      <Text style={styles.section}>Todas las listas</Text>
+      <Text style={styles.section}>{cat === 'all' ? 'Todas las listas' : cat}</Text>
       {mineFirst.map((l) => {
         const p = listProgress(l, mine);
         const isFollowed = followed.includes(l.id);
@@ -84,7 +96,8 @@ export default function PublicListsScreen({ navigation }) {
                 <Text style={styles.rowTitle} numberOfLines={1}>{l.title}</Text>
                 {isFollowed ? <MaterialIcons name="bookmark" size={16} color={C.accent} style={{ marginLeft: 4 }} /> : null}
               </View>
-              <Text style={styles.rowMeta}>{p.total} {l.type === 'tv' ? 'series' : 'películas'} · has visto {p.seen}</Text>
+              <Text style={styles.rowMeta}>{l.category ? `${l.category} · ` : ''}{p.total} {l.type === 'tv' ? 'series' : 'películas'}{people(l)}</Text>
+              <Text style={styles.rowSeen}>Has visto {p.seen}/{p.total}</Text>
               <View style={{ marginTop: 6 }}><ProgressBar value={p.seen} max={p.total} color={l.color || C.accent} height={4} /></View>
             </View>
           </TouchableOpacity>
@@ -113,5 +126,6 @@ const styles = StyleSheet.create({
   rowCover: { width: 46, height: 68, borderRadius: 6, borderWidth: 2, borderColor: C.surface },
   rowTitle: { color: C.text, fontWeight: '700', fontSize: 15, flexShrink: 1 },
   rowMeta: { color: C.muted, fontSize: 12, marginTop: 2 },
+  rowSeen: { color: C.accent, fontSize: 12, fontWeight: '700', marginTop: 2 },
   foot: { color: C.faint, fontSize: 10, textAlign: 'center', marginTop: 20 },
 });

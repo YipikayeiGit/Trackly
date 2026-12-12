@@ -20,7 +20,7 @@ export default function PublicListScreen({ route, navigation }) {
   const [followed, setFollowed] = useState(false);
   const [busy, setBusy] = useState(false);
   const { width } = useWindowDimensions();
-  const cols = 3;
+  const cols = missionId ? 1 : 3;
   const cardW = (width - 16 * 2 - 10 * (cols - 1)) / cols;
   const isGuest = !auth.currentUser || auth.currentUser.isAnonymous;
 
@@ -91,12 +91,27 @@ export default function PublicListScreen({ route, navigation }) {
       data={list.items || []}
       numColumns={cols}
       keyExtractor={(i) => String(i.id)}
-      columnWrapperStyle={{ gap: 10 }}
+      key={cols}
+      columnWrapperStyle={cols > 1 ? { gap: 10 } : undefined}
       ListHeaderComponent={Header}
       renderItem={({ item: it, index }) => {
         const seen = p.done.has(String(it.id));
         const saved = inMyLists.has(String(it.id));
         const img = imageUrl(it.image, 'w185');
+        if (cols === 1) {
+          return (
+            <TouchableOpacity style={styles.row} activeOpacity={0.85} onPress={() => openItem(navigation, list.type, it)}>
+              {img ? <Image source={{ uri: img }} style={styles.rowPoster} /> : <View style={[styles.rowPoster, styles.noImg]} />}
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={styles.rowTitle} numberOfLines={2}>{it.title}</Text>
+                <Text style={styles.itemYear}>{it.year}</Text>
+              </View>
+              {seen ? <MaterialIcons name="check-circle" size={26} color={C.green} /> : saved ? <MaterialIcons name="bookmark" size={24} color={C.accent} /> : (
+                <TouchableOpacity onPress={() => addPending(it)} hitSlop={8}><MaterialIcons name="add-circle-outline" size={26} color={C.muted} /></TouchableOpacity>
+              )}
+            </TouchableOpacity>
+          );
+        }
         return (
           <TouchableOpacity style={{ width: cardW, marginBottom: 12 }} activeOpacity={0.85} onPress={() => openItem(navigation, list.type, it)}>
             <View>
@@ -141,4 +156,7 @@ const styles = StyleSheet.create({
   itemTitle: { color: C.text, fontSize: 12, fontWeight: '600', marginTop: 5 },
   itemYear: { color: C.faint, fontSize: 11 },
   empty: { color: C.muted, textAlign: 'center', marginTop: 30 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
+  rowPoster: { width: 46, height: 68, borderRadius: 8, backgroundColor: C.surface2 },
+  rowTitle: { color: C.text, fontSize: 15, fontWeight: '700' },
 });

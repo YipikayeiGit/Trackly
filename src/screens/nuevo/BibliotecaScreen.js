@@ -1,0 +1,249 @@
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, Modal, TextInput, Alert, RefreshControl,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialIcons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
+import { C, TYPE_META, imageOfItem, titleOfItem, yearOfItem, openItem } from '../../config/theme';
+import { getEnabledTypes } from '../../services/socialService';
+import { getMyLocalData, getFollowedLists, getPublicLists } from '../../services/discoverService';
+import { FIELD_BY_TYPE, DONE_STATUS, doneTime } from '../../shared/missionsEngine';
+import customListsService from '../../services/customListsService';
+import { Chips, Poster } from '../../components/nuevo/UI';
+
+const DOING = { tv: 'Watching', game: 'Playing', book: 'Reading' };
+const DOING_LABEL = { tv: 'Viendo', game: 'Jugando', book: 'Leyendo' };
+
+export default function BibliotecaScreen({ navigation }) {
+  const [types, setTypes] = useState([]);
+  const [mine, setMine] = useState({});
+  const [cat, setCat] = useState('all');
+  const [tab, setTab] = useState('doing');
+  const [customLists, setCustomLists] = useState([]);
+  const [followed, setFollowed] = useState([]);
+  const [publicLists, setPublicLists] = useState({});
+  const [newOpen, setNewOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    const [t, m, cl, f, pl] = await Promise.all([
+      getEnabledTypes(),
+      getMyLocalData(),
+      customListsService.getLists().catch(() => []),
+      getFollowedLists(),
+      getPublicLists(),
+    ]);
+    setTypes(t);
+    setMine(m);
+    setCustomLists(Array.isArray(cl) ? cl : []);
+    setFollowed(f);
+    setPublicLists(pl || {});
+    setRefreshing(false);
+  }, []);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const visible = cat === 'all' ? types : [cat];
+  const all = useMemo(() => {
+    const out = [];
+    for (const type of visible) {
+      for (const it of mine[FIELD_BY_TYPE[type]] || []) {
+        if (it && it.id !== undefined) out.push({ type, it, t: doneTime(it) });
+      }
+    }
+    return out.sort((a, b) => b.t - a.t);
+  }, [mine, cat, types.join(',')]);
+
+  const groups = {
+    doing: all.filter((x) => x.it.status === DOING[x.type]),
+    pending: all.filter((x) => x.it.status === 'Watchlist'),
+    done: all.filter((x) => x.it.status === DONE_STATUS[x.type]),
+  };
+  const year = new Date().getFullYear();
+  const yearStats = types.map((t) => ({
+    type: t,
+    n: (mine[FIELD_BY_TYPE[t]] || []).filter((it) => it && it.status === DONE_STATUS[t] && new Date(doneTime(it)).getFullYear() === year).length,
+  }));
+
+  const list = groups[tab];
+  const shown = showAll ? list : list.slice(0, 30);
+
+  const create = async () => {
+    const name = newName.trim();
+    if (!name) return;
+    try {
+      await customListsService.createList(name);
+      setNewOpen(false);
+      setNewName('');
+      load();
+    } catch (e) {
+      Alert.alert('No se pudo crear la lista', 'Inténtalo de nuevo.');
+    }
+  };
+
+  const tabs = [
+    { id: 'doing', label: 'En curso', n: groups.doing.length },
+    { id: 'pending', label: 'Pendientes', n: groups.pending.length },
+    { id: 'done', label: 'Terminados', n: groups.done.length },
+  ];
+
+  const tile = (img, k) => (img ? <Image key={k} source={{ uri: img }} style={styles.tile} /> : <View key={k} style={[styles.tile, { backgroundColor: C.surface2 }]} />);
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <View style={styles.topBar}>
+        <Text style={styles.screenTitle}>Biblioteca</Text>
+        <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Search')}>
+          <MaterialIcons name="add" size={24} color={C.text} />
+        </TouchableOpacity>
+      </View>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 40 }}
+        refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.accent} colors={[C.accent]} onRefresh={() => { setRefreshing(true); load(); }} />}
+      >
+        {/* Tu año */}
+        <View style={styles.yearCard}>
+          <Text style={styles.yearTitle}>Tu {year} en Trackly</Text>
+          <View style={styles.yearRow}>
+            {yearStats.map((s) => (
+              <View key={s.type} style={styles.yearStat}>
+                <Text style={styles.yearNum}>{s.n}</Text>
+                <Text style={styles.yearLabel}>{TYPE_META[s.type].plural.toLowerCase()}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <Chips items={[{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))]} value={cat} onChange={(v) => { setCat(v); setShowAll(false); }} style={{ marginTop: 14 }} />
+
+        <View style={styles.tabs}>
+          {tabs.map((t) => (
+            <TouchableOpacity key={t.id} style={[styles.tab, tab === t.id && styles.tabOn]} onPress={() => { setTab(t.id); setShowAll(false); }}>
+              <Text style={[styles.tabText, tab === t.id && styles.tabTextOn]}>{t.label} <Text style={styles.tabNum}>{t.n}</Text></Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {shown.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>
+              {tab === 'doing' ? 'No tienes nada en curso.' : tab === 'pending' ? 'No tienes pendientes.' : 'Aún no has terminado nada.'}
+            </Text>
+            <TouchableOpacity style={styles.emptyBtn} onPress={() => navigation.navigate('Search')}>
+              <Text style={styles.emptyBtnText}>Buscar algo</Text>
+            </TouchableOpacity>
+          </View>
+        ) : shown.map(({ type, it }) => {
+          const eps = Array.isArray(it.additionalInfo?.watchedEpisodes) ? it.additionalInfo.watchedEpisodes.length : 0;
+          const total = Number(it.number_of_episodes) || 0;
+          let sub = [TYPE_META[type].label, yearOfItem(it)].filter(Boolean).join(' · ');
+          if (tab === 'doing' && type === 'tv') sub = total ? `Serie · ${eps} de ${total} episodios` : `Serie · ${eps} episodios vistos`;
+          else if (tab === 'doing') sub = `${TYPE_META[type].label} · ${DOING_LABEL[type]}`;
+          return (
+            <TouchableOpacity key={`${type}-${it.id}`} style={styles.row} onPress={() => openItem(navigation, type, it)} activeOpacity={0.85}>
+              <Poster uri={imageOfItem(it, 'w154')} type={type} width={48} height={68} radius={8} />
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={styles.rowTitle} numberOfLines={1}>{titleOfItem(it)}</Text>
+                <Text style={styles.rowMeta} numberOfLines={1}>{sub}</Text>
+                {tab === 'doing' && type === 'tv' && total ? (
+                  <View style={styles.bar}><View style={{ width: `${Math.min(100, (eps / total) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: C.accent }} /></View>
+                ) : null}
+                {tab === 'done' && Number(it.userRating) > 0 ? <Text style={styles.rowStars}>★ {it.userRating}/10</Text> : null}
+              </View>
+              <MaterialIcons name="chevron-right" size={22} color={C.faint} />
+            </TouchableOpacity>
+          );
+        })}
+        {list.length > shown.length ? (
+          <TouchableOpacity onPress={() => setShowAll(true)} style={{ alignSelf: 'center', padding: 10 }}>
+            <Text style={styles.link}>Ver los {list.length}</Text>
+          </TouchableOpacity>
+        ) : null}
+
+        {/* Mis listas */}
+        <View style={styles.listsHead}>
+          <Text style={styles.secTitle}>Mis listas</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('PublicLists')}><Text style={styles.link}>Explorar listas</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setNewOpen(true)} style={{ marginLeft: 16 }}><Text style={styles.link}>+ Nueva</Text></TouchableOpacity>
+        </View>
+        {followed.map((lid) => publicLists[lid]).filter(Boolean).map((l) => (
+          <TouchableOpacity key={l.id} style={styles.listRow} onPress={() => navigation.navigate('PublicList', { listId: l.id })} activeOpacity={0.85}>
+            <View style={styles.tiles}>{(l.items || []).slice(0, 3).map((i, k) => tile(i.image ? `https://image.tmdb.org/t/p/w154${i.image}` : null, k))}</View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.rowTitle} numberOfLines={1}>{l.title}</Text>
+              <Text style={styles.rowMeta}>{(l.items || []).length} títulos · lista pública</Text>
+            </View>
+            <MaterialIcons name="public" size={18} color={C.muted} />
+          </TouchableOpacity>
+        ))}
+        {customLists.map((l) => (
+          <TouchableOpacity key={l.id} style={styles.listRow} onPress={() => navigation.navigate('CustomListDetails', { listId: l.id })} activeOpacity={0.85}>
+            <View style={styles.tiles}>{[0, 1, 2].map((k) => tile(imageOfItem((l.items || [])[k], 'w154'), k))}</View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.rowTitle} numberOfLines={1}>{l.name}</Text>
+              <Text style={styles.rowMeta}>{(l.items || []).length} títulos</Text>
+            </View>
+            <MaterialIcons name="chevron-right" size={22} color={C.faint} />
+          </TouchableOpacity>
+        ))}
+        {!customLists.length && !followed.length ? (
+          <Text style={[styles.emptyText, { marginHorizontal: 16 }]}>Crea tus propias listas o añade listas públicas como las 100 mejor valoradas.</Text>
+        ) : null}
+      </ScrollView>
+
+      <Modal visible={newOpen} transparent animationType="fade" onRequestClose={() => setNewOpen(false)}>
+        <View style={styles.modalBg}>
+          <View style={styles.modal}>
+            <Text style={styles.modalTitle}>Nueva lista</Text>
+            <TextInput style={styles.input} value={newName} onChangeText={setNewName} placeholder="Por ejemplo: Para ver en Navidad" placeholderTextColor={C.faint} autoFocus maxLength={60} />
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 14 }}>
+              <TouchableOpacity onPress={() => setNewOpen(false)} style={{ padding: 10 }}><Text style={{ color: C.muted, fontWeight: '700' }}>Cancelar</Text></TouchableOpacity>
+              <TouchableOpacity onPress={create} style={{ padding: 10, marginLeft: 8 }}><Text style={styles.link}>Crear</Text></TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: C.bg },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 },
+  screenTitle: { color: C.text, fontSize: 28, fontWeight: '800' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  yearCard: { backgroundColor: C.surface, borderRadius: 16, marginHorizontal: 16, padding: 14 },
+  yearTitle: { color: C.muted, fontWeight: '700', fontSize: 13 },
+  yearRow: { flexDirection: 'row', marginTop: 8 },
+  yearStat: { flex: 1 },
+  yearNum: { color: C.text, fontSize: 26, fontWeight: '800' },
+  yearLabel: { color: C.muted, fontSize: 12 },
+  tabs: { flexDirection: 'row', marginHorizontal: 16, marginTop: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
+  tab: { paddingVertical: 10, marginRight: 20, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  tabOn: { borderBottomColor: C.accent },
+  tabText: { color: C.faint, fontWeight: '700', fontSize: 15 },
+  tabTextOn: { color: C.text },
+  tabNum: { color: C.muted, fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
+  rowTitle: { color: C.text, fontWeight: '700', fontSize: 15 },
+  rowMeta: { color: C.muted, fontSize: 12, marginTop: 2 },
+  rowStars: { color: C.gold, fontSize: 12, marginTop: 3, fontWeight: '700' },
+  bar: { height: 6, borderRadius: 3, backgroundColor: C.surface2, marginTop: 6, overflow: 'hidden' },
+  link: { color: C.accent, fontWeight: '700' },
+  empty: { alignItems: 'center', paddingVertical: 30 },
+  emptyText: { color: C.muted, textAlign: 'center', lineHeight: 20 },
+  emptyBtn: { backgroundColor: C.surface, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10, marginTop: 12 },
+  emptyBtnText: { color: C.text, fontWeight: '700' },
+  listsHead: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 28, marginBottom: 8 },
+  secTitle: { color: C.text, fontSize: 19, fontWeight: '800', flex: 1 },
+  listRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 14, marginHorizontal: 16, marginTop: 10, padding: 10 },
+  tiles: { flexDirection: 'row', gap: 4, width: 108 },
+  tile: { width: 33, height: 56, borderRadius: 6 },
+  modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 24 },
+  modal: { backgroundColor: C.surface, borderRadius: 16, padding: 18 },
+  modalTitle: { color: C.text, fontSize: 18, fontWeight: '800', marginBottom: 12 },
+  input: { backgroundColor: C.bg, color: C.text, borderRadius: 12, paddingHorizontal: 12, height: 46 },
+});

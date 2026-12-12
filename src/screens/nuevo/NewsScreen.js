@@ -14,6 +14,26 @@ export const openNews = (n) => {
   WebBrowser.openBrowserAsync(n.link, { toolbarColor: '#0F0F11', controlsColor: '#E5533D' }).catch(() => {});
 };
 
+const CAT_COLOR = { movie: '#7FB8E6', tv: '#D9A3E6', game: '#9AD1A0', book: '#F2C14E' };
+const CAT_LABEL = { movie: 'CINE', tv: 'SERIES', game: 'JUEGOS', book: 'LIBROS' };
+
+function Featured({ n }) {
+  return (
+    <TouchableOpacity style={styles.featured} activeOpacity={0.9} onPress={() => openNews(n)}>
+      {n.image ? <Image source={{ uri: n.image }} style={styles.featuredImg} /> : null}
+      <View style={{ padding: 14 }}>
+        <Text style={[styles.tag, { color: n.matched ? C.accent : CAT_COLOR[n.category] }]}>
+          {n.matched ? `PARA TI · ${CAT_LABEL[n.category]}` : CAT_LABEL[n.category]}
+        </Text>
+        <Text style={styles.featuredTitle} numberOfLines={3}>{n.title}</Text>
+        <Text style={styles.meta}>
+          {n.source} · {relativeTime(n.date)}{n.matched ? <Text> · Porque sigues <Text style={{ color: C.accent }}>{n.matched}</Text></Text> : null}
+        </Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
 export function NewsCard({ n, compact = false }) {
   const meta = TYPE_META[n.category] || TYPE_META.movie;
   return (
@@ -24,12 +44,9 @@ export function NewsCard({ n, compact = false }) {
         </View>
       )}
       <View style={{ flex: 1, marginLeft: 12 }}>
-        {n.matched ? (
-          <View style={styles.matchTag}>
-            <MaterialIcons name="bookmark" size={11} color={C.accent} />
-            <Text style={styles.matchText} numberOfLines={1}>Por {n.matched}</Text>
-          </View>
-        ) : null}
+        <Text style={[styles.tag, { color: n.matched ? C.accent : CAT_COLOR[n.category] }]} numberOfLines={1}>
+          {n.matched ? `PORQUE SIGUES ${String(n.matched).toUpperCase()}` : CAT_LABEL[n.category]}
+        </Text>
         <Text style={styles.title} numberOfLines={3}>{n.title}</Text>
         <Text style={styles.meta}>{n.source} · {relativeTime(n.date)}</Text>
       </View>
@@ -57,7 +74,6 @@ export default function NewsScreen() {
 
   useEffect(() => { load(false); }, [load]);
 
-  const matchedCount = news.filter((n) => n.matched).length;
   const data = useMemo(() => {
     if (filter === 'all') return news;
     if (filter === 'foryou') {
@@ -68,10 +84,10 @@ export default function NewsScreen() {
     return news.filter((n) => n.category === filter);
   }, [news, filter]);
 
+  const CHIP = { movie: 'Cine', tv: 'Series', game: 'Juegos', book: 'Libros' };
   const chips = [
     { id: 'foryou', label: 'Para ti' },
-    { id: 'all', label: 'Todo' },
-    ...types.map((t) => ({ id: t, label: TYPE_META[t].plural })),
+    ...types.map((t) => ({ id: t, label: CHIP[t] })),
   ];
 
   return (
@@ -86,17 +102,10 @@ export default function NewsScreen() {
           ))}
         </ScrollView>
       </View>
-      {filter === 'foryou' && !loading && (
-        <Text style={styles.hint}>
-          {matchedCount
-            ? `${matchedCount} ${matchedCount === 1 ? 'noticia tiene' : 'noticias tienen'} que ver con tus listas.`
-            : 'Cuando haya noticias de lo que ves, juegas o lees, saldrán aquí primero.'}
-        </Text>
-      )}
       <FlatList
         data={data}
         keyExtractor={(n, i) => `${n.link}-${i}`}
-        renderItem={({ item }) => <NewsCard n={item} />}
+        renderItem={({ item, index }) => (index === 0 ? <Featured n={item} /> : <NewsCard n={item} />)}
         contentContainerStyle={{ paddingBottom: 30 }}
         ListEmptyComponent={loading ? <ActivityIndicator color={C.accent} style={{ marginTop: 40 }} /> : (
           <Text style={styles.empty}>No hay noticias ahora mismo. Desliza hacia abajo para volver a intentarlo.</Text>
@@ -110,12 +119,16 @@ export default function NewsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
-  screenTitle: { color: C.text, fontSize: 26, fontWeight: '800', paddingHorizontal: 16, paddingTop: 8 },
+  screenTitle: { color: C.text, fontSize: 28, fontWeight: '800', paddingHorizontal: 16, paddingTop: 8 },
+  featured: { backgroundColor: C.surface, borderRadius: 18, marginHorizontal: 16, marginTop: 6, overflow: 'hidden' },
+  featuredImg: { width: '100%', height: 180, backgroundColor: C.surface2 },
+  featuredTitle: { color: C.text, fontSize: 19, fontWeight: '800', marginTop: 4, lineHeight: 24 },
+  tag: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5, marginBottom: 3 },
   chips: { paddingHorizontal: 16, paddingVertical: 10 },
   chip: { backgroundColor: C.surface, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 7, marginRight: 8 },
-  chipOn: { backgroundColor: C.accent },
-  chipText: { color: C.muted, fontWeight: '600' },
-  chipTextOn: { color: '#fff' },
+  chipOn: { backgroundColor: C.text },
+  chipText: { color: '#D8D3C8', fontWeight: '600' },
+  chipTextOn: { color: C.bg },
   hint: { color: C.muted, fontSize: 12, paddingHorizontal: 16, marginBottom: 4 },
   card: { flexDirection: 'row', backgroundColor: C.surface, borderRadius: 14, marginHorizontal: 16, marginTop: 10, padding: 10 },
   cardCompact: { marginHorizontal: 0, marginTop: 8 },

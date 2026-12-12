@@ -42,7 +42,7 @@ export function MissionCard({ m, onPress }) {
 
 const TABS = [
   { id: 'season', label: 'Temporada' },
-  { id: 'permanent', label: 'Siempre' },
+  { id: 'permanent', label: 'Permanentes' },
   { id: 'done', label: 'Completadas' },
 ];
 
@@ -95,24 +95,26 @@ export default function MissionsScreen({ navigation }) {
         </View>
       </View>
 
-      {season ? (
-        <View style={[styles.season, { borderColor: season.color || C.accent }]}>
-          <View style={styles.seasonHead}>
-            <MaterialIcons name={season.badge?.icon || 'celebration'} size={26} color={season.color || C.accent} />
-            <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={styles.seasonTitle}>{season.title}</Text>
-              <Text style={styles.seasonDays}>Quedan {season.daysLeft} {season.daysLeft === 1 ? 'día' : 'días'}</Text>
+      {season ? (() => {
+        const own = g.missions.filter((m) => m.season === season.id);
+        const pts = own.reduce((n, m) => n + (Number(m.points) || 0), 0) + (Number(season.bonus) || 0);
+        return (
+          <View style={[styles.season, { borderColor: season.color || C.accent }]}>
+            <View style={styles.seasonHead}>
+              <Text style={[styles.seasonKicker, { color: season.color || C.accent }]}>TEMPORADA · QUEDAN {season.daysLeft} {season.daysLeft === 1 ? 'DÍA' : 'DÍAS'}</Text>
+              <Text style={styles.seasonPts}>+{pts} pts</Text>
             </View>
-            {season.done ? <MaterialIcons name="verified" size={26} color={C.green} /> : null}
+            <Text style={styles.seasonTitle}>{season.title}</Text>
+            <Text style={styles.seasonDesc}>{season.description}</Text>
+            <View style={styles.dots}>
+              {own.map((m) => (
+                <View key={m.id} style={[styles.dot, m.completed && { backgroundColor: season.color || C.accent }]} />
+              ))}
+              <Text style={styles.dotsText}>{season.completedMissions}/{season.required} para la insignia{season.done ? ' ✓' : ''}</Text>
+            </View>
           </View>
-          <Text style={styles.seasonDesc}>{season.description}</Text>
-          <View style={styles.mProgress}>
-            <View style={{ flex: 1 }}><ProgressBar value={season.completedMissions} max={season.required || season.total} color={season.color || C.accent} height={8} /></View>
-            <Text style={styles.mCount}>{Math.min(season.completedMissions, season.required)}/{season.required}</Text>
-          </View>
-          {season.badge ? <Text style={styles.seasonReward}>Premio: insignia «{season.badge.name}» y +{season.bonus || 0} puntos</Text> : null}
-        </View>
-      ) : null}
+        );
+      })() : null}
 
       <View style={styles.tabs}>
         {TABS.map((t) => (
@@ -150,8 +152,13 @@ const styles = StyleSheet.create({
   levelTitle: { color: C.text, fontWeight: '700', fontSize: 15, marginBottom: 6 },
   levelNext: { color: C.faint, fontSize: 11, marginTop: 4 },
   season: { backgroundColor: C.surface, borderRadius: 14, padding: 14, marginTop: 14, borderWidth: 1 },
-  seasonHead: { flexDirection: 'row', alignItems: 'center' },
-  seasonTitle: { color: C.text, fontSize: 17, fontWeight: '800' },
+  seasonHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  seasonKicker: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8, flex: 1 },
+  seasonPts: { color: C.gold, fontWeight: '800' },
+  dots: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
+  dot: { width: 22, height: 6, borderRadius: 3, backgroundColor: C.surface2, marginRight: 6 },
+  dotsText: { color: C.muted, fontSize: 12, marginLeft: 6 },
+  seasonTitle: { color: C.text, fontSize: 22, fontWeight: '800', marginTop: 6 },
   seasonDays: { color: C.muted, fontSize: 12 },
   seasonDesc: { color: C.muted, marginTop: 8, lineHeight: 19 },
   seasonReward: { color: C.gold, fontSize: 12, marginTop: 8, fontWeight: '600' },

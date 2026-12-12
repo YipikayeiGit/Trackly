@@ -10,7 +10,7 @@ import Avatar from './Avatar';
 import RecommendModal from './RecommendModal';
 
 // ---------- Puntuaciones de la gente (sin medias: cada nota cuenta) ----------
-function Ratings({ type, id }) {
+export function Ratings({ type, id, bare = false }) {
   const [friends, setFriends] = useState([]);
   const [counts, setCounts] = useState(null);
 
@@ -29,8 +29,8 @@ function Ratings({ type, id }) {
   if (!rated.length && !others && !total) return null;
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Lo que opina la gente</Text>
+    <View style={bare ? null : styles.card}>
+      {bare ? null : <Text style={styles.cardTitle}>Lo que opina la gente</Text>}
       {(rated.length > 0 || others > 0) && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 6 }}>
           {rated.map((f) => (

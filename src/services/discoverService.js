@@ -140,3 +140,6 @@ export const getNewsFor = async (enabledTypes, force = false) => {
       return hit ? { ...n, matched: hit.title, matchedType: hit.type } : n;
     });
 };
+
+// Lo más añadido en Trackly y seguidores de cada lista pública (tarea horaria)
+export const getCommunity = async () => (await publicDoc('community', 15 * 60 * 1000)) || { topAdded: [], listFollowers: {} };

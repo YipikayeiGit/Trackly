@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, StatusBar, ActivityIndicator, LogBox, Image, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, StatusBar, ActivityIndicator, LogBox, Image } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -16,11 +16,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GlobalCountsProvider } from './src/contexts/GlobalCountsContext';
 
 // Importaciones directas de todas las pantallas ORIGINALES
-import HomeScreen from './src/screens/HomeScreen';
-import GameDetailsScreen from './src/screens/GameDetailsScreen';
-import MovieDetailsScreen from './src/screens/MovieDetailsScreen';
-import TVDetailsScreen from './src/screens/TVDetailsScreen';
-import BookDetailsScreen from './src/screens/BookDetailsScreen';
 import MyListsScreen from './src/screens/MyListsScreen';
 import SocialScreen from './src/screens/SocialScreen';
 import UserProfileScreen from './src/screens/UserProfileScreen';
@@ -32,6 +27,11 @@ import ListsScreen from './src/screens/ListsScreen';
 import MyCustomListsScreen from './src/screens/MyCustomListsScreen';
 // Nuevo Trackly
 import FeedScreen from './src/screens/nuevo/FeedScreen';
+import InicioScreen from './src/screens/nuevo/InicioScreen';
+import SearchScreen from './src/screens/nuevo/SearchScreen';
+import BibliotecaScreen from './src/screens/nuevo/BibliotecaScreen';
+import SettingsScreen from './src/screens/nuevo/SettingsScreen';
+import { FichaMovie, FichaTV, FichaGame, FichaBook } from './src/screens/nuevo/FichaScreen';
 import NewsScreen from './src/screens/nuevo/NewsScreen';
 import ProfileScreen from './src/screens/nuevo/ProfileScreen';
 import MissionsScreen from './src/screens/nuevo/MissionsScreen';
@@ -109,7 +109,7 @@ const MainTabs = () => {
         sceneStyle: { backgroundColor: '#0F0F11' },
       })}
     >
-      <Tab.Screen name="Inicio" component={HomeScreen} />
+      <Tab.Screen name="Inicio" component={InicioScreen} />
       <Tab.Screen
         name="SocialTab"
         component={FeedScreen}
@@ -117,21 +117,7 @@ const MainTabs = () => {
         listeners={{ focus: () => setNewRecs(0) }}
       />
       <Tab.Screen name="Noticias" component={NewsScreen} />
-      <Tab.Screen
-        name="Biblioteca"
-        component={ListsScreen}
-        options={({ navigation }) => ({
-          headerShown: true,
-          headerStyle: { backgroundColor: '#000000' },
-          headerTintColor: '#FFFFFF',
-          headerTitleStyle: { fontWeight: 'bold' },
-          headerLeft: () => (
-            <TouchableOpacity onPress={() => navigation.navigate('PublicLists')} style={{ paddingHorizontal: 14 }} hitSlop={8}>
-              <MaterialIcons name="explore" size={24} color="#FFFFFF" />
-            </TouchableOpacity>
-          ),
-        })}
-      />
+      <Tab.Screen name="Biblioteca" component={BibliotecaScreen} />
       <Tab.Screen name="Perfil" component={ProfileScreen} />
     </Tab.Navigator>
   );
@@ -194,26 +180,10 @@ const AppNavigator = ({ user }) => {
         />
 
         {/* Detail Screens */}
-        <Stack.Screen
-          name="GameDetails"
-          component={GameDetailsScreen}
-          options={{ title: t('details.gameDetails') }}
-        />
-        <Stack.Screen
-          name="MovieDetails"
-          component={MovieDetailsScreen}
-          options={{ title: t('details.movieDetails') }}
-        />
-        <Stack.Screen
-          name="TVDetails"
-          component={TVDetailsScreen}
-          options={{ title: t('details.tvDetails') }}
-        />
-        <Stack.Screen
-          name="BookDetails"
-          component={BookDetailsScreen}
-          options={{ title: t('details.bookDetails') }}
-        />
+        <Stack.Screen name="GameDetails" component={FichaGame} options={{ headerShown: false }} />
+        <Stack.Screen name="MovieDetails" component={FichaMovie} options={{ headerShown: false }} />
+        <Stack.Screen name="TVDetails" component={FichaTV} options={{ headerShown: false }} />
+        <Stack.Screen name="BookDetails" component={FichaBook} options={{ headerShown: false }} />
 
         {/* Other Screens */}
         <Stack.Screen
@@ -231,6 +201,8 @@ const AppNavigator = ({ user }) => {
           component={UserProfileScreen}
           options={{ title: t('profile.title') }}
         />
+        <Stack.Screen name="Search" component={SearchScreen} options={{ headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Ajustes' }} />
         <Stack.Screen name="Missions" component={MissionsScreen} options={{ title: 'Misiones' }} />
         <Stack.Screen name="PublicLists" component={PublicListsScreen} options={{ title: 'Explorar listas' }} />
         <Stack.Screen name="PublicList" component={PublicListScreen} options={{ title: '' }} />

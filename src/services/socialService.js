@@ -24,13 +24,20 @@ export const activityId = (ownerId, type, itemId) => `${ownerId}_${type}_${safeI
 
 // ---------- Preferencias (categorías activadas) ----------
 let prefsCache = null;
+export const invalidateEnabledTypes = () => { prefsCache = null; };
 export const getEnabledTypes = async (force = false) => {
   if (!force && prefsCache && Date.now() - prefsCache.t < 5 * 60 * 1000) return prefsCache.types;
   let types = ['movie', 'tv', 'game', 'book'];
   try {
     const prefs = await getUserPreferences();
+    // Las preferencias se han guardado con dos formatos según la versión:
+    // 'movie'/'tv'/'game'/'book' o 'MOVIES'/'TV'/'GAMES'/'BOOKS'
+    const MAP = { MOVIES: 'movie', MOVIE: 'movie', TV: 'tv', GAMES: 'game', GAME: 'game', BOOKS: 'book', BOOK: 'book' };
     if (Array.isArray(prefs?.favoriteCategories) && prefs.favoriteCategories.length) {
-      types = prefs.favoriteCategories.filter((x) => FIELD_BY_TYPE[x]);
+      const norm = [...new Set(prefs.favoriteCategories
+        .map((x) => MAP[String(x).toUpperCase()] || String(x).toLowerCase())
+        .filter((x) => FIELD_BY_TYPE[x]))];
+      if (norm.length) types = ['movie', 'tv', 'game', 'book'].filter((t) => norm.includes(t));
     }
   } catch (e) { /* por defecto, todas */ }
   prefsCache = { t: Date.now(), types };

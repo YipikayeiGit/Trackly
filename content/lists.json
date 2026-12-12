@@ -17,7 +17,8 @@
         },
         "pages": 5
       },
-      "limit": 100
+      "limit": 100,
+      "category": "Rankings"
     },
     {
       "id": "oscar-2026",
@@ -71,7 +72,8 @@
             2025
           ]
         ]
-      }
+      },
+      "category": "Premios"
     },
     {
       "id": "navidad",
@@ -86,7 +88,8 @@
         "sort_by": "vote_count.desc",
         "pages": 2
       },
-      "limit": 30
+      "limit": 30,
+      "category": "Temporada"
     },
     {
       "id": "hitchcock",
@@ -99,7 +102,8 @@
         "kind": "director",
         "person": "Alfred Hitchcock"
       },
-      "limit": 15
+      "limit": 15,
+      "category": "Directores"
     },
     {
       "id": "clasicos",
@@ -118,7 +122,8 @@
         },
         "pages": 2
       },
-      "limit": 30
+      "limit": 30,
+      "category": "Clásicos"
     },
     {
       "id": "ghibli",
@@ -133,7 +138,8 @@
         "sort_by": "vote_count.desc",
         "pages": 1
       },
-      "limit": 15
+      "limit": 15,
+      "category": "Estudios"
     },
     {
       "id": "nolan",
@@ -146,7 +152,8 @@
         "kind": "director",
         "person": "Christopher Nolan"
       },
-      "limit": 15
+      "limit": 15,
+      "category": "Directores"
     },
     {
       "id": "series-top",
@@ -164,7 +171,8 @@
         },
         "pages": 3
       },
-      "limit": 50
+      "limit": 50,
+      "category": "Rankings"
     }
   ]
 }
