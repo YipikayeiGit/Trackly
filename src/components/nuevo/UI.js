@@ -4,6 +4,8 @@ import { View, Text, TouchableOpacity, Image, ScrollView, StyleSheet } from 'rea
 import { MaterialIcons } from '@expo/vector-icons';
 import { C, TYPE_META } from '../../config/theme';
 import { useLibraryStatus } from '../../services/libraryStatus';
+import { saveItem } from '../../services/storageService';
+import { normalizeItem } from '../../config/theme';
 
 export function Chips({ items, value, onChange, style }) {
   return (
@@ -53,10 +55,10 @@ export function TypeTag({ type, style }) {
 
 // Icono de estado en mi biblioteca: pendiente, en curso, terminado o abandonado
 const STATUS_LOOK = {
-  Watchlist: { icon: 'bookmark', bg: '#5B8DEF', label: 'Pendiente' },
-  Watching: { icon: 'play-arrow', bg: '#E8A33D', label: 'En curso' },
-  Playing: { icon: 'play-arrow', bg: '#E8A33D', label: 'En curso' },
-  Reading: { icon: 'play-arrow', bg: '#E8A33D', label: 'En curso' },
+  Watchlist: { icon: 'bookmark', bg: '#F2C14E', fg: '#1A1A1E', label: 'Pendiente' },
+  Watching: { icon: 'play-arrow', bg: '#5B8DEF', label: 'En curso' },
+  Playing: { icon: 'play-arrow', bg: '#5B8DEF', label: 'En curso' },
+  Reading: { icon: 'play-arrow', bg: '#5B8DEF', label: 'En curso' },
   Watched: { icon: 'check', bg: '#4CAF50', label: 'Visto' },
   Played: { icon: 'check', bg: '#4CAF50', label: 'Terminado' },
   Read: { icon: 'check', bg: '#4CAF50', label: 'Leído' },
@@ -76,7 +78,7 @@ export function StatusBadge({ status, size = 24, style, onAdd }) {
   }
   return (
     <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: look.bg, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#0F0F11' }, style]}>
-      <MaterialIcons name={look.icon} size={size * 0.62} color="#fff" />
+      <MaterialIcons name={look.icon} size={size * 0.62} color={look.fg || '#fff'} />
     </View>
   );
 }
@@ -89,7 +91,11 @@ export function PosterCard({ card, onPress, width = 108, meta, style, showType =
       <View>
         <Poster uri={card.image} type={card.type} width={width} height={width * 1.45} />
         {showType ? <TypeTag type={card.type} style={{ position: 'absolute', top: 6, left: 6 }} /> : null}
-        <StatusBadge status={st} style={{ position: 'absolute', right: 5, bottom: 5 }} />
+        <StatusBadge
+          status={st}
+          onAdd={() => saveItem(card.type, normalizeItem(card.type, card.raw || card), 'Watchlist').catch(() => {})}
+          style={{ position: 'absolute', right: 5, bottom: 5 }}
+        />
       </View>
       <Text style={ui.cardTitle} numberOfLines={2}>{card.title}</Text>
       <Text style={ui.cardMeta} numberOfLines={1}>{meta || [TYPE_META[card.type]?.label, card.year].filter(Boolean).join(' · ')}</Text>

@@ -40,15 +40,15 @@ export function MissionCard({ m, onPress }) {
   );
 }
 
+// Las de temporada ya salen dentro de su tarjeta
 const TABS = [
-  { id: 'season', label: 'Temporada' },
   { id: 'permanent', label: 'Permanentes' },
   { id: 'done', label: 'Completadas' },
 ];
 
 export default function MissionsScreen({ navigation }) {
   const [g, setG] = useState(null);
-  const [tab, setTab] = useState('season');
+  const [tab, setTab] = useState('permanent');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -111,8 +111,22 @@ export default function MissionsScreen({ navigation }) {
               <Text style={styles.mCount}>{Math.min(season.completedMissions, season.required)}/{season.required}</Text>
             </View>
             <Text style={styles.dotsText}>
-              {season.done ? '¡Insignia conseguida!' : `Completa ${season.required} de sus ${own.length} misiones para la insignia${season.badge ? ` «${season.badge.name}»` : ''}`}
+              {season.done ? '¡Insignia conseguida!' : `Completa ${season.required} de estas ${own.length} misiones para la insignia${season.badge ? ` «${season.badge.name}»` : ''}:`}
             </Text>
+            {/* Las misiones que forman la temporada */}
+            {own.map((m) => (
+              <TouchableOpacity
+                key={m.id}
+                style={styles.seasonMission}
+                onPress={() => (m.listId ? navigation.navigate('PublicList', { listId: m.listId, missionId: m.id }) : navigation.navigate('MissionItems', { missionId: m.id }))}
+                activeOpacity={0.8}
+              >
+                <MaterialIcons name={m.completed ? 'check-circle' : 'radio-button-unchecked'} size={20} color={m.completed ? C.green : C.faint} />
+                <Text style={[styles.seasonMissionTitle, m.completed && { color: C.muted }]} numberOfLines={1}>{m.title}</Text>
+                <Text style={styles.seasonMissionCount}>{m.progress}/{m.target}</Text>
+                <MaterialIcons name="chevron-right" size={18} color={C.faint} />
+              </TouchableOpacity>
+            ))}
           </View>
         );
       })())}
@@ -156,6 +170,9 @@ const styles = StyleSheet.create({
   seasonHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   seasonKicker: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8, flex: 1 },
   seasonPts: { color: C.gold, fontWeight: '800' },
+  seasonMission: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border, marginTop: 4 },
+  seasonMissionTitle: { color: C.text, flex: 1, marginLeft: 10, fontWeight: '600' },
+  seasonMissionCount: { color: C.muted, fontSize: 12, marginHorizontal: 6 },
   dots: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
   dot: { width: 22, height: 6, borderRadius: 3, backgroundColor: C.surface2, marginRight: 6 },
   dotsText: { color: C.muted, fontSize: 12, marginTop: 6 },

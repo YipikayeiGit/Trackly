@@ -16,7 +16,7 @@ import {
 } from '../../services/catalogService';
 import { getMyGamification } from '../../services/discoverService';
 import { ProgressBar } from './MissionsScreen';
-import { saveItem, saveItemsBulk, invalidateLocalListCache } from '../../services/storageService';
+import { saveItem, invalidateLocalListCache } from '../../services/storageService';
 import { checkForNewVersion } from '../../services/versionService';
 import { completedOf, FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import VersionUpdateModal from '../../components/VersionUpdateModal';
@@ -102,16 +102,17 @@ export default function InicioScreen({ navigation }) {
     setFollowed(f);
     // Dos listas sugeridas al azar (primero las que no sigues)
     const all = Object.values(pl || {}).filter((l) => t.includes(l.type));
-    const pick = [...all.filter((l) => !f.includes(l.id)).sort(() => Math.random() - 0.5), ...all.filter((l) => f.includes(l.id))].slice(0, 2);
-    setLists(pick);
+    // Orden al azar (estable mientras la pantalla está abierta); se eligen por categoría al pintar
+    setLists([...all.filter((l) => !f.includes(l.id)).sort(() => Math.random() - 0.5), ...all.filter((l) => f.includes(l.id))]);
     t.forEach((type) => getTrending(type).then((list) => setTrending((prev) => ({ ...prev, [type]: list }))));
     if (t.includes('game')) gameRows.forEach((r) => getGameRow(r).then((items) => setExtraItems((p) => ({ ...p, [r.title]: items }))));
     if (t.includes('book')) bookRows.forEach((r) => getBookRow(r).then((items) => setExtraItems((p) => ({ ...p, [r.title]: items }))));
     // Una misión de temporada al azar, con su lista
     getMyGamification().then((g) => {
-      const options = (g?.missions || []).filter((mm) => mm.kind === 'season' && mm.active && !mm.completed && mm.listId && g.lists?.[mm.listId]);
-      const pick = options[Math.floor(Math.random() * options.length)];
-      setSeasonMission(pick ? { mission: pick, list: g.lists[pick.listId] } : null);
+      // Misiones pendientes con lista: primero las de temporada, luego las permanentes (al azar)
+      const withList = (g?.missions || []).filter((mm) => !mm.completed && mm.listId && g.lists?.[mm.listId] && (mm.kind === 'permanent' || mm.active));
+      const shuffled = withList.sort(() => Math.random() - 0.5).sort((a, b) => (a.kind === 'season' ? 0 : 1) - (b.kind === 'season' ? 0 : 1));
+      setSeasonMission(shuffled.map((mm) => ({ mission: mm, list: g.lists[mm.listId] })));
     }).catch(() => {});
     const screen = t.filter((x) => x === 'movie' || x === 'tv');
     if (screen.length) {
@@ -190,7 +191,9 @@ export default function InicioScreen({ navigation }) {
     return [...list.filter((n) => n.matched), ...list.filter((n) => !n.matched)].slice(0, 3);
   }, [news, cat]);
   const friendsShown = friendsAct.filter((a) => a.kind !== 'mission' && (cat === 'all' || a.type === cat)).slice(0, 10);
-  const listsShown = lists.filter((l) => cat === 'all' || l.type === cat);
+  // Una misión y una lista de la categoría elegida (en Todo, de cualquiera)
+  const missionShown = (seasonMission || []).find((x) => cat === 'all' || x.list.type === cat) || null;
+  const listsShown = lists.filter((l) => (cat === 'all' || l.type === cat) && l.id !== missionShown?.list?.id).slice(0, cat === 'all' ? 2 : 1);
 
   const refreshMine = async (type) => {
     invalidateLocalListCache(LOCAL_KEYS[type]);
@@ -206,27 +209,16 @@ export default function InicioScreen({ navigation }) {
     }
   };
 
-  const addWholeList = (l) => {
-    const pending = (l.items || []).filter((i) => !savedKeys.has(`${l.type}-${i.id}`));
-    Alert.alert(
-      l.title,
-      pending.length ? `Se añadirán ${pending.length} ${pending.length === 1 ? 'título' : 'títulos'} a tus pendientes y la lista quedará en tu biblioteca.` : 'Ya tienes todos sus títulos. La lista quedará en tu biblioteca.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Añadir',
-          onPress: async () => {
-            try {
-              await saveItemsBulk(l.type, pending.map((i) => normalizeItem(l.type, i)));
-              if (!isGuest && !followed.includes(l.id)) { await setFollowList(l.id, true); setFollowed((f) => [...f, l.id]); }
-              await refreshMine(l.type);
-            } catch (e) {
-              Alert.alert('No se pudo añadir la lista');
-            }
-          },
-        },
-      ]
-    );
+  // "Añadir la lista" la guarda en Mis listas (Biblioteca); no toca tus pendientes
+  const addWholeList = async (l) => {
+    if (isGuest) { Alert.alert('Necesitas una cuenta', 'Crea una cuenta para guardar listas.'); return; }
+    try {
+      const on = followed.includes(l.id);
+      await setFollowList(l.id, !on);
+      setFollowed((f) => (on ? f.filter((x) => x !== l.id) : [...f, l.id]));
+    } catch (e) {
+      Alert.alert('No se pudo guardar la lista');
+    }
   };
 
   const chips = [{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))];
@@ -278,7 +270,7 @@ export default function InicioScreen({ navigation }) {
                     <Text style={styles.heroMeta}>{[c.year, c.rating ? `★ ${c.rating.toFixed(1).replace('.', ',')}` : null].filter(Boolean).join(' · ')}</Text>
                     {overview ? <Text style={styles.heroOverview} numberOfLines={2}>{overview}</Text> : null}
                     <TouchableOpacity style={[styles.heroBtn, look && { backgroundColor: look.bg }]} onPress={() => !st && addToList(c)} activeOpacity={0.85}>
-                      <Text style={[styles.heroBtnText, look && { color: '#fff' }]}>{look ? `✓ ${look.label}` : '+ Mi lista'}</Text>
+                      <Text style={[styles.heroBtnText, look && { color: look.fg || '#fff' }]}>{look ? `✓ ${look.label}` : '+ Mi lista'}</Text>
                     </TouchableOpacity>
                   </View>
                 </TouchableOpacity>
@@ -329,12 +321,12 @@ export default function InicioScreen({ navigation }) {
         ) : null}
 
         {/* Misión de temporada con su lista */}
-        {seasonMission && (cat === 'all' || cat === seasonMission.list.type) ? (() => {
-          const { mission: mm, list: l } = seasonMission;
+        {missionShown ? (() => {
+          const { mission: mm, list: l } = missionShown;
           return (
             <View style={[styles.listCard, { borderWidth: 1, borderColor: mm.badge?.color || C.gold }]}>
               <TouchableOpacity onPress={() => navigation.navigate('PublicList', { listId: l.id, missionId: mm.id })} activeOpacity={0.85}>
-                <Text style={[styles.listKicker, { color: C.gold }]}>MISIÓN DE TEMPORADA · +{mm.points} PUNTOS</Text>
+                <Text style={[styles.listKicker, { color: C.gold }]}>{mm.kind === 'season' ? 'MISIÓN DE TEMPORADA' : 'MISIÓN'} · +{mm.points} PUNTOS</Text>
                 <Text style={styles.listTitle}>{mm.title}</Text>
                 <Text style={styles.muted}>{mm.description}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
@@ -356,9 +348,9 @@ export default function InicioScreen({ navigation }) {
                 })}
               </ScrollView>
               <View style={styles.listFoot}>
-                <Text style={styles.muted}>Cuenta lo que termines durante la temporada</Text>
-                <TouchableOpacity style={styles.listBtn} onPress={() => addWholeList(l)}>
-                  <Text style={styles.listBtnText}>Añadir toda la lista</Text>
+                <Text style={[styles.muted, { flex: 1, marginRight: 8 }]}>{mm.kind === 'season' ? 'Cuenta lo que termines durante la temporada' : `Llevas ${mm.progress} de ${mm.target}`}</Text>
+                <TouchableOpacity style={[styles.listBtn, followed.includes(l.id) && styles.listBtnOn]} onPress={() => addWholeList(l)}>
+                  <Text style={[styles.listBtnText, followed.includes(l.id) && { color: C.green }]}>{followed.includes(l.id) ? '✓ En mis listas' : 'Añadir a mis listas'}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -389,8 +381,8 @@ export default function InicioScreen({ navigation }) {
               </ScrollView>
               <View style={styles.listFoot}>
                 <Text style={styles.muted}>Tienes {seen} de {(l.items || []).length}</Text>
-                <TouchableOpacity style={styles.listBtn} onPress={() => addWholeList(l)}>
-                  <Text style={styles.listBtnText}>Añadir toda la lista</Text>
+                <TouchableOpacity style={[styles.listBtn, followed.includes(l.id) && styles.listBtnOn]} onPress={() => addWholeList(l)}>
+                  <Text style={[styles.listBtnText, followed.includes(l.id) && { color: C.green }]}>{followed.includes(l.id) ? '✓ En mis listas' : 'Añadir a mis listas'}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -481,6 +473,7 @@ const styles = StyleSheet.create({
   addDot: { position: 'absolute', right: 4, top: 96 },
   listFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
   listBtn: { backgroundColor: C.text, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8 },
+  listBtnOn: { backgroundColor: C.surface2 },
   listBtnText: { color: C.bg, fontWeight: '800', fontSize: 13 },
   newsRow: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 14 },
   newsThumb: { width: 64, height: 64, borderRadius: 10, backgroundColor: C.surface2 },

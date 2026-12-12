@@ -1,3 +1,3 @@
-Trackly 1.6.0
+Trackly 1.6.1
 
-Iconos distintos para pendiente, en curso y visto en todas las tarjetas, tendencias en scroll que avanza solo, listas y misiones de libros y del GOTY 2026, misiones que se abren con lo que cuenta y arreglos varios.
+Botón + en todas las tarjetas, nuevos colores de estado, las listas se guardan en Mis listas sin llenar tus pendientes, misiones de temporada más claras y mejores filtros y filas de juegos.

@@ -426,7 +426,9 @@ export const discoverFiltered = async (types, f, page = 1) => {
     const params = {
       sort_by: sortMap[f.sort || 'popular'],
       page,
-      'vote_count.gte': f.sort === 'rating' ? '300' : '20',
+      // Para "mejor valoradas" hacen falta muchos votos (si no, salen estrenos con pocos votos por encima de Cadena perpetua)
+      'vote_count.gte': f.sort === 'rating' ? (t === 'movie' ? '3000' : '1000') : '20',
+      [`${dateKey}.lte`]: new Date().toISOString().slice(0, 10),
     };
     if (ids.length) params.with_genres = ids.join('|');
     if (f.minRating) params['vote_average.gte'] = String(f.minRating);
@@ -460,12 +462,13 @@ const yearStartSec = () => Math.floor(new Date(new Date().getFullYear(), 0, 1).g
 const F = 'fields name,cover.url,first_release_date,total_rating;';
 
 export const GAME_ROWS = [
-  { title: 'Los más esperados', q: () => `${F} where first_release_date > ${nowSec()} & cover != null & hypes > 3; sort hypes desc; limit 20;` },
-  { title: `Lo mejor de ${new Date().getFullYear()}`, q: () => `${F} where first_release_date >= ${yearStartSec()} & first_release_date < ${nowSec()} & total_rating_count > 5 & cover != null; sort total_rating desc; limit 20;` },
-  { title: 'Joyas indie', q: () => `${F} where genres = (32) & total_rating_count > 80 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 40)};` },
-  { title: 'Clásicos del videojuego', q: () => `${F} where first_release_date < 946684800 & total_rating_count > 150 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 30)};` },
-  { title: 'Rol para perderse', q: () => `${F} where genres = (12) & total_rating_count > 150 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 30)};` },
-  { title: 'Para jugar con amigos', q: () => `${F} where game_modes = (3) & total_rating_count > 200 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 30)};` },
+  { title: 'Los más esperados', q: () => `${F} where first_release_date > ${nowSec()} & cover != null & hypes > 20; sort hypes desc; limit 20;` },
+  // Solo juegos con muchas valoraciones y buena nota, ordenados por cuántos los han valorado
+  { title: `Lo mejor de ${new Date().getFullYear()}`, q: () => `${F} where first_release_date >= ${yearStartSec()} & first_release_date < ${nowSec()} & total_rating_count >= 25 & total_rating >= 75 & cover != null; sort total_rating_count desc; limit 20;` },
+  { title: 'Joyas indie', q: () => `${F} where genres = (32) & total_rating_count > 300 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
+  { title: 'Clásicos del videojuego', q: () => `${F} where first_release_date < 946684800 & total_rating_count > 300 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
+  { title: 'Rol para perderse', q: () => `${F} where genres = (12) & total_rating_count > 500 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
+  { title: 'Para jugar con amigos', q: () => `${F} where game_modes = (3) & total_rating_count > 500 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
 ];
 
 export const BOOK_ROWS = [
