@@ -72,6 +72,22 @@ for (const doc of users.docs) {
   const v = doc.data().appVersion || '1.0.18 o anterior';
   versions[v] = (versions[v] || 0) + 1;
 }
+// Datos técnicos para la auditoría (solo números)
+const legacy = {};
+for (const c of ['movies','tvshows','games','books','music','userMovies','userTVShows','userGames','userBooks','userMusic','customLists','friendRequests','publicProfiles']) {
+  legacy[c] = (await db.collection(c).count().get()).data().count;
+}
+let maxBytes = 0, sumBytes = 0, withFriends = 0, maxItems = 0, docsWithData = 0;
+for (const doc of users.docs) {
+  const d = doc.data();
+  const bytes = Buffer.byteLength(JSON.stringify(d));
+  maxBytes = Math.max(maxBytes, bytes); sumBytes += bytes;
+  if (Array.isArray(d.friends) && d.friends.length) withFriends++;
+  const n = LISTS.reduce((a, l) => a + (Array.isArray(d[l]) ? d[l].length : 0), 0);
+  if (n) docsWithData++;
+  maxItems = Math.max(maxItems, n);
+}
+const techRows = Object.entries(legacy).map(([c, n]) => `| Colección ${c} | ${n} docs |`).join('\n');
 const versionRows = Object.entries(versions).sort().map(([v, n]) => `| ${v} | ${n} |`).join('\n');
 const active = activeDays.size;
 const routine = [...activeDays.values()].filter((s) => s.size >= ROUTINE_MIN_DAYS).length;
@@ -95,6 +111,17 @@ const report = `## Actividad de Trackly (últimos ${DAYS} días)
 | Versión | Usuarios |
 |---|---|
 ${versionRows || '| - | 0 |'}
+
+### Datos técnicos
+
+| Dato | Valor |
+|---|---|
+| Documento de usuario más grande | ${Math.round(maxBytes / 1024)} KB (límite 1024 KB) |
+| Tamaño medio | ${Math.round(sumBytes / Math.max(1, users.size) / 1024 * 10) / 10} KB |
+| Usuarios con algún elemento en listas | ${docsWithData} |
+| Máximo de elementos de un usuario | ${maxItems} |
+| Usuarios con amigos | ${withFriends} |
+${techRows}
 `;
 console.log(report);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
