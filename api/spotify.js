@@ -19,7 +19,7 @@ export default async function handler(req, res) {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (r.status === 404) return res.status(404).json(null);
-      if (!r.ok) return res.status(r.status === 429 ? 429 : 502).json({ error: 'Error en Spotify' });
+      if (!r.ok) return res.status(r.status === 429 ? 429 : 502).json({ error: 'Error en Spotify', upstream: r.status });
       res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600');
       return res.json(await r.json());
     }
@@ -30,7 +30,7 @@ export default async function handler(req, res) {
       const token = await getSpotifyToken();
       const url = `https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=${encodeURIComponent(type || 'track')}&limit=20`;
       const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-      if (!r.ok) return res.status(502).json({ error: 'Error en Spotify' });
+      if (!r.ok) return res.status(502).json({ error: 'Error en Spotify', upstream: r.status });
       return res.json(await r.json());
     }
 
