@@ -69,7 +69,8 @@ const resolvers = {
     if (!person) throw new Error(`Persona no encontrada: ${s.person}`);
     const credits = await tmdb(`/person/${person.id}/movie_credits`);
     return (credits?.crew || [])
-      .filter((c) => c.job === 'Director' && c.release_date && !(c.genre_ids || []).includes(99))
+      .filter((c) => c.job === 'Director' && c.release_date && c.release_date <= new Date().toISOString().slice(0, 10)
+        && !(c.genre_ids || []).includes(99))
       .sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0));
   },
 };
