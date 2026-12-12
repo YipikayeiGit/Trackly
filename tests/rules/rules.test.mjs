@@ -9,12 +9,14 @@ import {
 } from 'firebase/firestore';
 
 let env;
+const RULES = process.env.RULES_FILE || 'firestore.rules';
+const LEGACY = RULES.includes('transition'); // lectura de /users abierta
 const db = (uid, opts) => (uid ? env.authenticatedContext(uid, opts) : env.unauthenticatedContext()).firestore();
 
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: 'trackly-rules-test',
-    firestore: { rules: readFileSync('../../firestore.rules', 'utf8') },
+    firestore: { rules: readFileSync(`../../${RULES}`, 'utf8') },
   });
   await env.withSecurityRulesDisabled(async (ctx) => {
     const a = ctx.firestore();
@@ -35,16 +37,19 @@ after(async () => env && env.cleanup());
 test('usuarios: dueño y amigos confirmados leen; el resto no', async () => {
   await assertSucceeds(getDoc(doc(db('alice'), 'users/alice')));
   await assertSucceeds(getDoc(doc(db('bob'), 'users/alice')));
-  await assertFails(getDoc(doc(db('eve'), 'users/alice')));   // amistad no confirmada por Alice
-  await assertFails(getDoc(doc(db('carol'), 'users/alice')));
+  const strict = LEGACY ? assertSucceeds : assertFails;
+  await strict(getDoc(doc(db('eve'), 'users/alice')));   // amistad no confirmada por Alice
+  await strict(getDoc(doc(db('carol'), 'users/alice')));
   await assertFails(getDoc(doc(db(null), 'users/alice')));
-  await assertFails(getDoc(doc(db('anon', { firebase: { sign_in_provider: 'anonymous' } }), 'users/alice')));
-  await assertFails(getDoc(doc(db('alice'), 'users/carol'))); // Carol no tiene a Alice
+  await strict(getDoc(doc(db('anon', { firebase: { sign_in_provider: 'anonymous' } }), 'users/alice')));
+  await strict(getDoc(doc(db('alice'), 'users/carol'))); // Carol no tiene a Alice
 });
 
 test('usuarios: nadie puede descargar la colección entera', async () => {
-  await assertFails(getDocs(collection(db('alice'), 'users')));
-  await assertFails(getDocs(collection(db('carol'), 'users')));
+  const strict = LEGACY ? assertSucceeds : assertFails;
+  await strict(getDocs(collection(db('alice'), 'users')));
+  await strict(getDocs(collection(db('carol'), 'users')));
+  await assertFails(getDocs(collection(db(null), 'users')));
 });
 
 test('usuarios: solo el dueño escribe', async () => {

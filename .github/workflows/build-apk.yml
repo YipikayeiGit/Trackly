@@ -11,6 +11,7 @@ on:
       - 'README.md'
       - 'tests/**'
       - 'firestore.rules'
+      - 'firestore.transition.rules'
       - '.github/workflows/rules-test.yml'
   workflow_dispatch:
 

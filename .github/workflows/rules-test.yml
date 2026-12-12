@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'firestore.rules'
+      - 'firestore.transition.rules'
       - 'tests/rules/**'
       - '.github/workflows/rules-test.yml'
   workflow_dispatch:
@@ -31,3 +32,4 @@ jobs:
         run: |
           cp ../../firestore.rules ./firestore.rules
           npx firebase emulators:exec --only firestore --project trackly-rules-test "npm test"
+          RULES_FILE=firestore.transition.rules npx firebase emulators:exec --only firestore --project trackly-rules-test "npm test"

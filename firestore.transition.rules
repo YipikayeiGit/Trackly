@@ -1,0 +1,112 @@
+rules_version = '2';
+
+// Reglas de seguridad de Trackly — VERSIÓN DE TRANSICIÓN.
+// Igual que firestore.rules salvo la lectura de /users (abierta a usuarios con sesión).
+// Principios:
+//  - Cada usuario solo escribe sus propios datos.
+//  - Los datos completos de un usuario (listas, correo) solo los ve él y sus
+//    amigos, y la amistad cuenta solo si ESE usuario te tiene en su lista
+//    (no basta con que tú le añadas a la tuya).
+//  - Los demás solo ven el perfil público: nombre, foto y totales.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMe(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // El documento de usuario `uid` me tiene en su lista de amigos
+    function listsMeAsFriend(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && request.auth.uid in get(/databases/$(database)/documents/users/$(uid)).data.get('friends', []);
+    }
+
+    function canReadOwnedBy(uid) {
+      return isMe(uid) || listsMeAsFriend(uid);
+    }
+
+    // ---------- Usuarios ----------
+    match /users/{userId} {
+      // TRANSICIÓN: mientras queden usuarios con versiones antiguas de la app
+      // (que leen la colección entera), cualquiera con sesión puede leer.
+      // Cuando todos estén en la 1.0.19 o superior, publica firestore.rules.
+      allow read: if signedIn();
+      allow create, update, delete: if isMe(userId);
+    }
+
+    // ---------- Perfil público (sin correo ni listas) ----------
+    match /publicProfiles/{userId} {
+      allow read: if signedIn();
+      allow create, update: if isMe(userId)
+        && request.resource.data.keys().hasOnly(['displayName', 'keywords', 'photoURL', 'stats', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 60
+        && request.resource.data.keywords is list
+        && request.resource.data.keywords.size() <= 100;
+      allow delete: if isMe(userId);
+    }
+
+    // ---------- Solicitudes de amistad ----------
+    match /friendRequests/{requestId} {
+      allow read: if signedIn()
+        && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+
+      // Solo puedes enviar solicitudes en tu nombre, y siempre pendientes
+      allow create: if signedIn()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.receiverId is string
+        && request.resource.data.receiverId != request.auth.uid
+        && request.resource.data.status == 'pendiente';
+
+      // Solo quien la recibe la acepta o rechaza, sin cambiar quién es quién
+      allow update: if signedIn()
+        && resource.data.receiverId == request.auth.uid
+        && request.resource.data.senderId == resource.data.senderId
+        && request.resource.data.receiverId == resource.data.receiverId
+        && request.resource.data.status in ['aceptada', 'rechazada'];
+
+      allow delete: if signedIn()
+        && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+    }
+
+    // ---------- Listas personalizadas ----------
+    match /customLists/{listId} {
+      allow read: if signedIn() && canReadOwnedBy(resource.data.userId);
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // ---------- Colecciones de elementos (actuales y antiguas) ----------
+    match /{coll}/{itemId} {
+      allow read: if coll in ['movies', 'tvshows', 'games', 'books', 'music',
+                              'userMovies', 'userTVShows', 'userGames', 'userBooks', 'userMusic']
+        && signedIn() && canReadOwnedBy(resource.data.userId);
+      allow create: if coll in ['movies', 'tvshows', 'games', 'books', 'music',
+                                'userMovies', 'userTVShows', 'userGames', 'userBooks', 'userMusic']
+        && signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if coll in ['movies', 'tvshows', 'games', 'books', 'music',
+                                'userMovies', 'userTVShows', 'userGames', 'userBooks', 'userMusic']
+        && signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if coll in ['movies', 'tvshows', 'games', 'books', 'music',
+                                'userMovies', 'userTVShows', 'userGames', 'userBooks', 'userMusic']
+        && signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // ---------- Datos públicos (aviso de versión, contadores globales) ----------
+    // Solo se escriben desde la consola o desde la tarea programada de GitHub.
+    match /publicData/{document=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

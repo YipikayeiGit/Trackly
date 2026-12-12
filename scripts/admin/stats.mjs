@@ -47,10 +47,12 @@ const mark = (uid, ms) => {
   activeDays.get(uid).add(dayKey(ms));
 };
 let itemsChanged = 0;
+const versions = {}; // versión de la app entre usuarios activos
 const users = await db.collection('users').get();
 for (const doc of users.docs) {
   const d = doc.data();
   mark(doc.id, toMs(d.lastUpdated));
+  mark(doc.id, toMs(d.lastActiveAt));
   for (const list of LISTS) {
     for (const it of Array.isArray(d[list]) ? d[list] : []) {
       const ms = Math.max(toMs(it?.updatedAt), toMs(it?.timestamp), toMs(it?.addedAt));
@@ -65,6 +67,12 @@ for (const doc of custom.docs) {
   if (owner) mark(owner, toMs(d.updatedAt));
 }
 
+for (const doc of users.docs) {
+  if (!activeDays.has(doc.id)) continue;
+  const v = doc.data().appVersion || '1.0.18 o anterior';
+  versions[v] = (versions[v] || 0) + 1;
+}
+const versionRows = Object.entries(versions).sort().map(([v, n]) => `| ${v} | ${n} |`).join('\n');
 const active = activeDays.size;
 const routine = [...activeDays.values()].filter((s) => s.size >= ROUTINE_MIN_DAYS).length;
 const once = [...activeDays.values()].filter((s) => s.size === 1).length;
@@ -81,6 +89,12 @@ const report = `## Actividad de Trackly (últimos ${DAYS} días)
 | **Uso habitual (actividad en ${ROUTINE_MIN_DAYS}+ días distintos)** | **${routine}** |
 | Solo actividad un día | ${once} |
 | Elementos añadidos o modificados | ${itemsChanged} |
+
+### Versión de la app (usuarios activos)
+
+| Versión | Usuarios |
+|---|---|
+${versionRows || '| - | 0 |'}
 `;
 console.log(report);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
