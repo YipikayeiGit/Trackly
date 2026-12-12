@@ -6,6 +6,7 @@ on:
     paths-ignore:
       - 'scripts/admin/**'
       - '.github/workflows/stats.yml'
+      - '.github/workflows/aggregate.yml'
       - 'docs/**'
       - 'README.md'
       - 'tests/**'
@@ -89,12 +90,13 @@ jobs:
         working-directory: android
         env:
           NODE_ENV: production
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        run: ./gradlew assembleRelease bundleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
       - name: Preparar APK
         run: |
           mkdir -p out
           cp android/app/build/outputs/apk/release/app-release.apk "out/Trackly-v${{ steps.ver.outputs.version }}.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/Trackly-v${{ steps.ver.outputs.version }}-playstore.aab"
 
       - name: Borrar claves del runner
         if: always()
@@ -103,7 +105,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Trackly-v${{ steps.ver.outputs.version }}
-          path: out/*.apk
+          path: out/*
 
       - name: ¿Existe ya la release?
         id: rel
@@ -123,4 +125,4 @@ jobs:
           tag_name: v${{ steps.ver.outputs.version }}
           name: Trackly ${{ steps.ver.outputs.version }}
           body_path: CHANGELOG-latest.md
-          files: out/*.apk
+          files: out/*

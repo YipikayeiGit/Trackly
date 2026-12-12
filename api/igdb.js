@@ -1,79 +1,50 @@
-export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+import { handleCors, requireUser, isStrict } from './_lib/auth.js';
+import { getIgdbToken } from './_lib/tokens.js';
 
-  if (req.method === 'OPTIONS') {
-    res.status(200).end();
-    return;
-  }
+// Endpoints de IGDB que usa la app (lista cerrada).
+const ALLOWED = new Set([
+  'games', 'covers', 'genres', 'platforms', 'screenshots', 'artworks',
+  'involved_companies', 'companies', 'game_modes', 'themes', 'release_dates',
+  'search', 'popularity_primitives', 'game_videos', 'websites', 'franchises',
+  'collections', 'age_ratings', 'multiquery',
+]);
+
+export default async function handler(req, res) {
+  if (handleCors(req, res)) return;
+  if ((await requireUser(req, res)) === false) return;
 
   try {
-    const { action, endpoint, query } = req.method === 'GET' ? req.query : req.body;
+    const { action, endpoint, query } = req.method === 'GET' ? req.query : req.body || {};
 
-    if (action === 'token') {
-      // Obtener token de IGDB
-      const clientId = process.env.IGDB_CLIENT_ID;
-      const clientSecret = process.env.IGDB_CLIENT_SECRET;
-
-      if (!clientId || !clientSecret) {
-        return res.status(500).json({ error: 'Credenciales de IGDB no configuradas' });
+    // La app hace la consulta y el servidor responde con los resultados.
+    if (action === 'query') {
+      if (!ALLOWED.has(endpoint) || typeof query !== 'string' || query.length > 4000) {
+        return res.status(400).json({ error: 'Consulta no válida' });
       }
-
-      const formData = new URLSearchParams();
-      formData.append('client_id', clientId);
-      formData.append('client_secret', clientSecret);
-      formData.append('grant_type', 'client_credentials');
-
-      const response = await fetch('https://id.twitch.tv/oauth2/token', {
+      const token = await getIgdbToken();
+      const r = await fetch(`https://api.igdb.com/v4/${endpoint}`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/x-www-form-urlencoded'
+          Accept: 'application/json',
+          'Client-ID': process.env.IGDB_CLIENT_ID,
+          Authorization: `Bearer ${token}`,
         },
-        body: formData.toString()
+        body: query,
       });
-
-      if (!response.ok) {
-        throw new Error(`IGDB Auth Error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      res.json({ 
-        access_token: data.access_token,
-        client_id: clientId
-      });
-
-    } else if (action === 'search') {
-      // Realizar búsqueda en IGDB
-      const { token, clientId } = req.method === 'GET' ? req.query : req.body;
-
-      if (!token || !clientId || !endpoint || !query) {
-        return res.status(400).json({ error: 'Token, clientId, endpoint y query requeridos' });
-      }
-
-      const response = await fetch(`https://api.igdb.com/v4/${endpoint}`, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Client-ID': clientId,
-          'Authorization': `Bearer ${token}`
-        },
-        data: query
-      });
-
-      if (!response.ok) {
-        throw new Error(`IGDB API Error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      res.json(data);
-
-    } else {
-      res.status(400).json({ error: 'Acción no válida' });
+      if (!r.ok) return res.status(r.status === 429 ? 429 : 502).json({ error: 'Error en IGDB' });
+      return res.json(await r.json());
     }
 
+    // Compatibilidad con versiones antiguas de la app (entregan el token).
+    // Se desactiva automáticamente en modo estricto.
+    if (action === 'token' && !isStrict()) {
+      const token = await getIgdbToken();
+      return res.json({ access_token: token, client_id: process.env.IGDB_CLIENT_ID });
+    }
+
+    return res.status(400).json({ error: 'Acción no válida' });
   } catch (error) {
-    console.error('Error en IGDB proxy:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    console.error('Error en IGDB proxy:', error.message);
+    return res.status(500).json({ error: 'Error interno del servidor' });
   }
-} 
+}

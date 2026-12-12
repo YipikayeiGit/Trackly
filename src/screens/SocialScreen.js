@@ -18,6 +18,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MaterialIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { auth, db } from '../config/firebase';
+import { getUserSnap, searchUsers } from '../services/userDirectory';
 import { 
   collection, 
   getDocs, 
@@ -328,7 +329,7 @@ const SocialScreen = () => {
       // Obtener datos del usuario actual
       try {
         const userDocRef = doc(db, 'users', currentUser.uid);
-        const userDocSnap = await getDoc(userDocRef);
+        const userDocSnap = await getUserSnap(userDocRef.id);
         
         if (!userDocSnap.exists()) {
           // Si no existe el documento, lo creamos con valores por defecto
@@ -354,7 +355,7 @@ const SocialScreen = () => {
           // Si hubo reparación, volver a cargar datos
           if (wasRepaired) {
             console.log('Se repararon datos del usuario, recargando...');
-            const updatedDocSnap = await getDoc(userDocRef);
+            const updatedDocSnap = await getUserSnap(userDocRef.id);
             if (updatedDocSnap.exists()) {
               const updatedData = updatedDocSnap.data();
               setCurrentUserData(updatedData);
@@ -455,7 +456,7 @@ const SocialScreen = () => {
     for (const friendId of validFriends) {
       try {
         const friendDocRef = doc(db, 'users', friendId);
-        const friendDocSnap = await getDoc(friendDocRef);
+        const friendDocSnap = await getUserSnap(friendDocRef.id);
         
         if (friendDocSnap.exists()) {
           const friendData = friendDocSnap.data();
@@ -515,7 +516,7 @@ const SocialScreen = () => {
           
           // Obtener datos del remitente
           const senderDocRef = doc(db, 'users', requestData.senderId);
-          const senderDocSnap = await getDoc(senderDocRef);
+          const senderDocSnap = await getUserSnap(senderDocRef.id);
           
           if (senderDocSnap.exists()) {
             const senderData = senderDocSnap.data();
@@ -559,28 +560,15 @@ const SocialScreen = () => {
     setIsSearching(true);
     
     try {
-      // Buscar usuarios solo por displayName (no por email)
-      const usersRef = collection(db, 'users');
-      const usersSnapshot = await getDocs(usersRef);
-      
       const currentUser = auth.currentUser;
       if (!currentUser) {
         setIsSearching(false);
         return;
       }
-      
-      // Filtrar usuarios que coincidan con la búsqueda solo por nombre
-      const results = usersSnapshot.docs
-        .map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }))
-        .filter(user => 
-          user && 
-          user.id !== currentUser.uid && 
-          user.displayName && 
-          user.displayName.toLowerCase().includes(text.toLowerCase())
-        );
+
+      // Búsqueda segura: solo perfiles públicos (nombre y foto), por el
+      // principio de cualquier palabra del nombre.
+      const results = await searchUsers(text);
       
       // Asegurarse de que friends es un array de strings
       let safetyFriends = [];
@@ -673,7 +661,7 @@ const SocialScreen = () => {
           
           // Obtener datos del usuario
           const userRef = doc(db, 'users', userId);
-          const userSnap = await getDoc(userRef);
+          const userSnap = await getUserSnap(userRef.id);
           
           if (userSnap.exists()) {
             const userData = userSnap.data();
@@ -736,7 +724,7 @@ const SocialScreen = () => {
       let userData = null;
         try {
           const userRef = doc(db, 'users', userId);
-          const userSnap = await getDoc(userRef);
+          const userSnap = await getUserSnap(userRef.id);
           
           if (userSnap.exists()) {
           userData = userSnap.data();
@@ -821,7 +809,7 @@ const SocialScreen = () => {
       
       // Recuperar amigos actuales
       const userRef = doc(db, 'users', currentUser.uid);
-      const userSnap = await getDoc(userRef);
+      const userSnap = await getUserSnap(userRef.id);
       
       if (!userSnap.exists()) {
         console.warn('No se encontró el documento del usuario para sincronizar');
@@ -906,7 +894,7 @@ const SocialScreen = () => {
       // 3. Añadir el remitente a nuestra lista de amigos
       try {
         const currentUserRef = doc(db, 'users', currentUser.uid);
-        const currentUserSnap = await getDoc(currentUserRef);
+        const currentUserSnap = await getUserSnap(currentUserRef.id);
         
         if (!currentUserSnap.exists()) {
           throw new Error('Tu perfil de usuario no existe');
@@ -951,7 +939,7 @@ const SocialScreen = () => {
         // Intentar obtener datos del remitente para actualizar UI
         try {
           const senderRef = doc(db, 'users', senderId);
-          const senderSnap = await getDoc(senderRef);
+          const senderSnap = await getUserSnap(senderRef.id);
           
           if (senderSnap.exists()) {
             const senderData = senderSnap.data();
@@ -1132,7 +1120,7 @@ const SocialScreen = () => {
         
         try {
           const receiverRef = doc(db, 'users', receiverId);
-          const receiverSnap = await getDoc(receiverRef);
+          const receiverSnap = await getUserSnap(receiverRef.id);
           
           if (receiverSnap.exists()) {
             const receiverData = receiverSnap.data();
@@ -1330,7 +1318,7 @@ const SocialScreen = () => {
       
       // Obtener datos frescos del usuario
       const userDocRef = doc(db, 'users', currentUser.uid);
-      const userDocSnap = await getDoc(userDocRef);
+      const userDocSnap = await getUserSnap(userDocRef.id);
       
       if (userDocSnap.exists()) {
         const userData = userDocSnap.data();
@@ -1381,7 +1369,7 @@ const SocialScreen = () => {
           
           try {
             const receiverRef = doc(db, 'users', receiverId);
-            const receiverSnap = await getDoc(receiverRef);
+            const receiverSnap = await getUserSnap(receiverRef.id);
             
             if (receiverSnap.exists()) {
               const receiverData = receiverSnap.data();
@@ -1491,7 +1479,7 @@ const SocialScreen = () => {
           
           // Obtener los datos del amigo primero para tener su información
           const friendRef = doc(db, 'users', friendId);
-          const friendSnap = await getDoc(friendRef);
+          const friendSnap = await getUserSnap(friendRef.id);
           
           if (!friendSnap.exists()) {
             console.warn(`No existe el usuario con ID: ${friendId}`);
@@ -2352,7 +2340,7 @@ const SocialScreen = () => {
         
         // 2. Para cada solicitud aceptada, nos aseguramos de tener el destinatario como amigo
         const userRef = doc(db, 'users', currentUser.uid);
-        const userSnap = await getDoc(userRef);
+        const userSnap = await getUserSnap(userRef.id);
         
         if (!userSnap.exists()) {
           console.log('No existe el documento del usuario actual');
@@ -2441,7 +2429,7 @@ const SocialScreen = () => {
       for (const friendId of targetFriends) {
         try {
           const friendDocRef = doc(db, 'users', friendId);
-          const friendDocSnap = await getDoc(friendDocRef);
+          const friendDocSnap = await getUserSnap(friendDocRef.id);
           
           if (friendDocSnap.exists()) {
             const friendData = friendDocSnap.data();

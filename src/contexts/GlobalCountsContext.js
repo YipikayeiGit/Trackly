@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
-import { collection, getDocs } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
+import { fetchGlobalCounts, itemTimestamp } from '../services/globalCountsService';
 import { db, auth } from '../config/firebase';
 import { ITEM_STATUS } from '../services/storageService';
 import { markStartupMilestone } from '../utils/startupTiming';
@@ -57,36 +58,35 @@ export const GlobalCountsProvider = ({ children }) => {
     isFetchingRef.current = true;
     markStartupMilestone('global_counts_scan_start');
     try {
-      const usersSnapshot = await getDocs(collection(db, 'users'));
-      markStartupMilestone(`global_counts_scan_done (${usersSnapshot.size} docs)`);
-      const newCountsMap = {};
+      // Contadores agregados (sin leer los datos de otros usuarios)
+      const { counts, generatedAt } = await fetchGlobalCounts();
+      markStartupMilestone('global_counts_loaded');
+      const newCountsMap = counts;
       const newIncludedMap = {};
+
+      // Qué estados del usuario actual ya estaban incluidos cuando se
+      // calcularon los contadores (para no sumarlos dos veces)
       const currentUid = auth.currentUser?.uid;
-
-      usersSnapshot.forEach(userDoc => {
-        const userData = userDoc.data();
-        const isCurrentUser = userDoc.id === currentUid;
-
+      if (currentUid) {
+        const mySnap = await getDoc(doc(db, 'users', currentUid));
+        const userData = mySnap.exists() ? mySnap.data() : {};
         Object.entries(CATEGORY_CONFIG).forEach(([type, config]) => {
           const items = userData?.[config.firestoreCollection];
           if (!Array.isArray(items)) return;
-
           items.forEach(entry => {
             if (!entry || entry.id === undefined || entry.id === null) return;
+            const ts = itemTimestamp(entry);
+            if (generatedAt && ts && ts > generatedAt) return; // cambiado después del cálculo
             const key = `${type}-${entry.id}`;
-            if (!newCountsMap[key]) {
-              newCountsMap[key] = { ...EMPTY_COUNTS };
+            if (!newIncludedMap[key]) {
               newIncludedMap[key] = { watchlist: false, playing: false, listening: false, completed: false };
             }
             for (const [statusName, countKey] of Object.entries(config.countKeys)) {
-              if (entry.status === config.statuses[statusName]) {
-                newCountsMap[key][countKey] += 1;
-                if (isCurrentUser) newIncludedMap[key][countKey] = true;
-              }
+              if (entry.status === config.statuses[statusName]) newIncludedMap[key][countKey] = true;
             }
           });
         });
-      });
+      }
 
       setCountsMap(newCountsMap);
       setIncludedMap(newIncludedMap);

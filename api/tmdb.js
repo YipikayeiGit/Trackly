@@ -1,13 +1,8 @@
-export default async function handler(req, res) {
-  // Configurar CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+import { handleCors, requireUser } from './_lib/auth.js';
 
-  if (req.method === 'OPTIONS') {
-    res.status(200).end();
-    return;
-  }
+export default async function handler(req, res) {
+  if (handleCors(req, res)) return;
+  if ((await requireUser(req, res)) === false) return;
 
   // Cachear en el CDN de Vercel (solo aplica a GET): contenido público de
   // TMDB, no cambia segundo a segundo. 30 min fresco, hasta 1h sirviendo

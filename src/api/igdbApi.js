@@ -1,60 +1,17 @@
-import axios from 'axios';
-import { getIGDBToken } from '../config/secureConfig';
+import { apiFetch } from '../config/apiClient';
 
-const BASE_URL = 'https://api.igdb.com/v4';
-
-// Token de acceso
-let accessToken = null;
-let tokenExpiration = null;
-let clientId = null;
-
-// Función para obtener el token de acceso
-const getAccessToken = async () => {
-  // Si ya tenemos un token válido, lo devolvemos
-  if (accessToken && tokenExpiration && new Date() < tokenExpiration) {
-    return { accessToken, clientId };
-  }
-
-  try {
-    // Solicitar nuevo token usando nuestra función segura
-    const authData = await getIGDBToken();
-    
-    // Guardar el token y calcular su expiración (1 hora por defecto)
-    accessToken = authData.accessToken;
-    clientId = authData.clientId;
-    tokenExpiration = new Date(new Date().getTime() + 3600 * 1000);
-    
-    return { accessToken, clientId };
-  } catch (error) {
-    console.error('Error obteniendo token de IGDB:', error);
-    throw error;
-  }
-};
-
-// Función para hacer peticiones a la API de IGDB
+// Las consultas a IGDB se hacen a través de nuestro servidor, que guarda el
+// token de Twitch. La app nunca lo recibe.
 const igdbRequest = async (endpoint, query) => {
-  try {
-    const { accessToken, clientId } = await getAccessToken();
-    
-    const response = await axios({
-      url: `${BASE_URL}/${endpoint}`,
-      method: 'POST',
-      headers: {
-        'Accept': 'application/json',
-        'Client-ID': clientId,
-        'Authorization': `Bearer ${accessToken}`
-      },
-      data: query
-    });
-    
-    return response.data;
-  } catch (error) {
-    console.error(`Error en petición a IGDB (${endpoint}):`, {
-      query: query,
-      error: error.response?.data || error.message
-    });
-    throw error;
+  const response = await apiFetch('/igdb', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'query', endpoint, query }),
+  });
+  if (!response.ok) {
+    throw new Error(`Error en IGDB (${endpoint}): ${response.status}`);
   }
+  return response.json();
 };
 
 // Función para obtener juegos populares
@@ -175,6 +132,7 @@ export const getGames = async (page = 1, limit = 20) => {
     console.error('Error obteniendo juegos de IGDB:', error);
     
     // En caso de error, intentamos con una consulta más simple
+    const threeMonthsAgo = Math.floor(Date.now() / 1000) - 90 * 24 * 60 * 60;
     try {
       const simpleQuery = `
         fields name, cover.url, first_release_date, rating, aggregated_rating, 

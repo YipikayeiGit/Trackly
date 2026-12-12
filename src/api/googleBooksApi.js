@@ -1,4 +1,4 @@
-import { fetchFromGoogleBooks, getApiKey } from '../config/secureConfig';
+import { fetchFromGoogleBooks } from '../config/secureConfig';
 
 // Obtener fecha actual y hace 30 días para filtrar por reciente
 const getCurrentDate = () => {

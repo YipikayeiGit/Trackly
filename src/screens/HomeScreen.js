@@ -3624,53 +3624,6 @@ const HomeScreen = () => {
     }, 2000);
   };
 
-  // Función para borrar todas las listas
-  const handleClearStorage = async () => {
-    Alert.alert(
-      'Confirmar borrado',
-      '¿Estás seguro que quieres borrar TODOS los datos de usuarios en Firebase? Esta acción eliminará los contadores globales y no se puede deshacer.',
-      [
-        {
-          text: 'Cancelar',
-          style: 'cancel',
-        },
-        {
-          text: 'Borrar Todo',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              // Mostrar indicador de carga
-              setIsLoading(true);
-              
-              // Limpiar datos locales y todos los datos en Firestore
-              const { deleteAllFirestoreData } = require('../services/storageService');
-              const success = await deleteAllFirestoreData();
-              
-              setIsLoading(false);
-              
-              if (success) {
-                // Esperar un poco para que se completen las operaciones asíncronas
-                setTimeout(() => {
-                  // Recargar contenido
-                  loadContent(1, false);
-                  // Mostrar mensaje de éxito
-                  Alert.alert('Éxito', 'Todos los datos de usuarios han sido borrados de Firebase');
-                }, 300);
-              } else {
-                Alert.alert('Error', 'No se pudieron borrar todos los datos. Verifica tu conexión a internet e inténtalo de nuevo.');
-              }
-            } catch (error) {
-              setIsLoading(false);
-              console.error('Error clearing storage:', error);
-              Alert.alert('Error', 'No se pudieron borrar los datos');
-            }
-          },
-        },
-      ],
-      { cancelable: true }
-    );
-  };
-
   // Funciones para manejar el modal de versión
   const handleDownloadUpdate = (downloadUrl) => {
     setShowVersionModal(false);

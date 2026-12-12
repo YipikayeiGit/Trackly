@@ -1,12 +1,8 @@
-export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+import { handleCors, requireUser } from './_lib/auth.js';
 
-  if (req.method === 'OPTIONS') {
-    res.status(200).end();
-    return;
-  }
+export default async function handler(req, res) {
+  if (handleCors(req, res)) return;
+  if ((await requireUser(req, res)) === false) return;
 
   // Cachear en el CDN de Vercel (solo aplica a GET): esta consulta hace
   // varias llamadas secuenciales al NYT (y a Google Books para localizar

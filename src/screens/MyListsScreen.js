@@ -9,6 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from '../i18n/useTranslation';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { fetchGlobalCounts } from '../services/globalCountsService';
 // Importar las APIs para enriquecer datos
 import { getGameDetails as getRAWGGameDetails } from '../api/rawgApi';
 import { getGameDetails as getIGDBGameDetails } from '../api/igdbApi';
@@ -514,109 +515,18 @@ const MyListsScreen = ({ navigation, route }) => {
       try {
         console.log("Consultando Firestore para conteo global...");
         
-        // Obtener colección de usuarios
-        const usersCollection = collection(db, 'users');
-        const usersSnapshot = await getDocs(usersCollection);
-        
-        if (usersSnapshot.empty) {
-          console.log("No se encontraron usuarios en Firestore");
-          // Inicializar todos los contadores a cero cuando no hay usuarios
-          const zeroCountsMap = {};
-          uniqueItemIds.forEach(itemId => {
-            zeroCountsMap[itemId] = { watchlist: 0, playing: 0, completed: 0 };
-          });
-          
-          // Asignar contadores a cero
-          Object.keys(userLists).forEach(status => {
-            userLists[status] = userLists[status].map(item => ({
-              ...item,
-              totalCounts: { watchlist: 0, playing: 0, completed: 0 }
-            }));
-          });
-          
-          setLists(userLists);
-          setIsLoading(false);
-          return;
-        }
-        
-        console.log(`Se encontraron ${usersSnapshot.size} usuarios en Firestore`);
-        
-        // Determinar la colección de Firestore según el tipo
-        const firestoreCollection = 
-          typeToLoad === 'game' ? 'playedGames' :
-          typeToLoad === 'movie' ? 'watchedMovies' :
-          typeToLoad === 'tv' ? 'watchedTVShows' :
-          typeToLoad === 'book' ? 'readBooks' :
-          typeToLoad === 'music' ? 'listenedMusic' : '';
-        
-        // Mapear contadores para cada ID
-        const totalCountsMap = {};
-        uniqueItemIds.forEach(itemId => {
-          totalCountsMap[itemId] = { watchlist: 0, playing: 0, completed: 0 };
-        });
-        
-        // Para evitar contar elementos duplicados
-        const processedItems = new Set();
-        
-        // Contar elementos por usuario
-        usersSnapshot.forEach(userDoc => {
-          const userData = userDoc.data();
-          const userId = userDoc.id;
-          
-          // Verificar si el usuario tiene la colección correspondiente
-          if (userData && userData[firestoreCollection] && Array.isArray(userData[firestoreCollection])) {
-            const userItems = userData[firestoreCollection];
-            
-            // Para cada elemento del usuario, actualizar contadores si coincide ID
-            userItems.forEach(item => {
-              if (!item || !item.id) return; // Ignorar elementos inválidos
-              
-              // Generar un ID único para este elemento y usuario para evitar duplicados
-              const uniqueItemKey = `${userId}:${item.id}:${item.status}`;
-              
-              // Si ya procesamos este item exacto para este usuario, ignorarlo
-              if (processedItems.has(uniqueItemKey)) return;
-              processedItems.add(uniqueItemKey);
-              
-              if (uniqueItemIds.includes(item.id)) {
-                // Determinar en qué contador incrementar
-                if (item.status === ITEM_STATUS[typeToLoad.toUpperCase()].WATCHLIST) {
-                  totalCountsMap[item.id].watchlist += 1;
-                } else if (
-                  (typeToLoad === 'game' && item.status === ITEM_STATUS.GAME.PLAYING) ||
-                  (typeToLoad === 'tv' && item.status === ITEM_STATUS.TV.WATCHING) ||
-                  (typeToLoad === 'book' && item.status === ITEM_STATUS.BOOK.READING) ||
-                  (typeToLoad === 'music' && item.status === ITEM_STATUS.MUSIC.LISTENING)
-                ) {
-                  totalCountsMap[item.id].playing += 1;
-                } else if (
-                  (typeToLoad === 'game' && item.status === ITEM_STATUS.GAME.PLAYED) ||
-                  (typeToLoad === 'movie' && item.status === ITEM_STATUS.MOVIE.WATCHED) ||
-                  (typeToLoad === 'tv' && item.status === ITEM_STATUS.TV.WATCHED) ||
-                  (typeToLoad === 'book' && item.status === ITEM_STATUS.BOOK.READ) ||
-                  (typeToLoad === 'music' && item.status === ITEM_STATUS.MUSIC.LISTENED)
-                ) {
-                  totalCountsMap[item.id].completed += 1;
-                }
-              }
-            });
-          }
-        });
-        
-        // Debug: mostrar contadores
-        Object.keys(totalCountsMap).forEach(itemId => {
-          const counts = totalCountsMap[itemId];
-          console.log(`Contadores globales para ${itemId}: Watchlist=${counts.watchlist}, Playing=${counts.playing}, Completed=${counts.completed}`);
-        });
-        
-        // Asignar los contadores totales a cada elemento en las listas
+        // Contadores globales agregados (sin leer datos de otros usuarios)
+        const { counts } = await fetchGlobalCounts();
         Object.keys(userLists).forEach(status => {
           userLists[status] = userLists[status].map(item => {
-            const counts = totalCountsMap[item.id] || { watchlist: 0, playing: 0, completed: 0 };
-            console.log(`Asignando contadores a ${item.name || item.id}: ${JSON.stringify(counts)}`);
+            const c = counts[`${typeToLoad}-${item.id}`] || {};
             return {
               ...item,
-              totalCounts: counts
+              totalCounts: {
+                watchlist: c.watchlist || 0,
+                playing: (c.playing || 0) + (c.listening || 0),
+                completed: c.completed || 0,
+              },
             };
           });
         });

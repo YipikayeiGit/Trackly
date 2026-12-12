@@ -2,7 +2,7 @@
 // Las API keys están protegidas en el servidor - NO HAY CLAVES EXPUESTAS
 
 // URL de la API segura
-const API_BASE_URL = 'https://track-all-verce.vercel.app/api';
+import { apiFetch } from './apiClient';
 
 // Caché en memoria para respuestas de APIs externas. Vive mientras la app
 // está abierta (se pierde al cerrarla del todo, que es justo lo que
@@ -35,7 +35,7 @@ export const fetchFromTMDB = async (endpoint, params = {}) => {
       endpoint,
       params: JSON.stringify(params)
     });
-    const response = await fetch(`${API_BASE_URL}/tmdb?${queryParams}`, {
+    const response = await apiFetch(`/tmdb?${queryParams}`, {
       method: 'GET'
     });
 
@@ -63,7 +63,7 @@ export const fetchFromRAWG = async (endpoint, params = {}) => {
     console.log(`[RAWG] Iniciando petición para endpoint: ${endpoint}`);
     console.log(`[RAWG] Parámetros recibidos:`, params);
 
-    const response = await fetch(`${API_BASE_URL}/rawg`, {
+    const response = await apiFetch(`/rawg`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -102,7 +102,7 @@ export const fetchFromGoogleBooks = async (endpoint, params = {}) => {
       endpoint,
       params: JSON.stringify(params)
     });
-    const response = await fetch(`${API_BASE_URL}/googlebooks?${queryParams}`, {
+    const response = await apiFetch(`/googlebooks?${queryParams}`, {
       method: 'GET'
     });
 
@@ -126,7 +126,7 @@ export const fetchFromGoogleBooks = async (endpoint, params = {}) => {
 
 export const fetchFromOpenCritic = async (endpoint, params = {}) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/opencritic`, {
+    const response = await apiFetch(`/opencritic`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -153,70 +153,7 @@ export const fetchFromOpenCritic = async (endpoint, params = {}) => {
   }
 };
 
-export const getSpotifyToken = async () => {
-  try {
-    console.log('Obteniendo token de Spotify...');
 
-    const response = await fetch(`${API_BASE_URL}/spotify`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        action: 'token'
-      })
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Error en respuesta de Spotify:', response.status, errorText);
-      throw new Error(`Error en Spotify API: ${response.status} ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    console.log('Token de Spotify obtenido correctamente');
-    return data.access_token;
-  } catch (error) {
-    console.error('Error obteniendo token de Spotify:', error);
-    return '';
-  }
-};
-
-export const getIGDBToken = async () => {
-  try {
-    console.log('Obteniendo token de IGDB...');
-
-    const response = await fetch(`${API_BASE_URL}/igdb`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        action: 'token'
-      })
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Error obteniendo token de IGDB:', response.status, errorText);
-      throw new Error(`Error en IGDB Auth API: ${response.status} ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    console.log('Token de IGDB obtenido correctamente');
-
-    return {
-      accessToken: data.access_token,
-      clientId: data.client_id
-    };
-  } catch (error) {
-    console.error('Error obteniendo token de IGDB:', error);
-    return {
-      accessToken: '',
-      clientId: ''
-    };
-  }
-};
 
 export const fetchFromNYTimes = async (endpoint, params = {}) => {
   const cacheKey = `nytimes:${JSON.stringify(params)}`;
@@ -233,7 +170,7 @@ export const fetchFromNYTimes = async (endpoint, params = {}) => {
       action: 'bestsellers',
       ...params
     });
-    const response = await fetch(`${API_BASE_URL}/nytimes?${queryParams}`, {
+    const response = await apiFetch(`/nytimes?${queryParams}`, {
       method: 'GET'
     });
 
@@ -262,7 +199,7 @@ export const fetchFromNYTimes = async (endpoint, params = {}) => {
 // Función para verificar la conectividad con el servidor
 export const checkServerHealth = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/health`);
+    const response = await apiFetch(`/health`);
     return response.ok;
   } catch (error) {
     console.error('Error verificando salud del servidor:', error);

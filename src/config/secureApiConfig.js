@@ -3,12 +3,12 @@
 
 // URL base de tus funciones serverless
 // IMPORTANTE: Cambiar por tu dominio real de Vercel
-let API_BASE_URL = 'https://track-all-verce.vercel.app/api'; // Dominio correcto de Vercel
+import { apiFetch } from './apiClient';
 
 // Funciones para hacer peticiones seguras a las APIs
 export const fetchFromTMDB = async (endpoint, params = {}) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/tmdb`, {
+    const response = await apiFetch(`/tmdb`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -32,7 +32,7 @@ export const fetchFromTMDB = async (endpoint, params = {}) => {
 
 export const fetchFromRAWG = async (endpoint, params = {}) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/rawg`, {
+    const response = await apiFetch(`/rawg`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -54,63 +54,7 @@ export const fetchFromRAWG = async (endpoint, params = {}) => {
   }
 };
 
-export const getSpotifyToken = async () => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/spotify`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        action: 'token'
-      })
-    });
 
-    if (!response.ok) {
-      throw new Error(`Error obteniendo token de Spotify: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data.access_token;
-  } catch (error) {
-    console.error('Error obteniendo token de Spotify:', error);
-    return '';
-  }
-};
-
-export const searchSpotify = async (query, type = 'track') => {
-  try {
-    // Primero obtener el token
-    const token = await getSpotifyToken();
-    if (!token) {
-      throw new Error('No se pudo obtener token de Spotify');
-    }
-
-    const response = await fetch(`${API_BASE_URL}/spotify`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        action: 'search',
-        params: {
-          token,
-          query,
-          type
-        }
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error(`Error en búsqueda de Spotify: ${response.status}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error('Error en búsqueda de Spotify:', error);
-    return { tracks: { items: [] } };
-  }
-};
 
 // Funciones para APIs que no requieren autenticación especial
 export const fetchFromGoogleBooks = async (endpoint, params = {}) => {
@@ -158,7 +102,7 @@ export const fetchFromNYTimes = async (endpoint, params = {}) => {
     
     console.log('[NYT Client] Request body:', requestBody);
     
-    const response = await fetch(`${API_BASE_URL}/nytimes`, {
+    const response = await apiFetch(`/nytimes`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -200,15 +144,10 @@ export const fetchFromNYTimes = async (endpoint, params = {}) => {
   }
 };
 
-// Función de configuración para establecer la URL base
-export const setApiBaseUrl = (url) => {
-  API_BASE_URL = url;
-};
-
 // Función para verificar la conectividad con el servidor
 export const checkServerHealth = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/health`);
+    const response = await apiFetch(`/health`);
     return response.ok;
   } catch (error) {
     console.error('Error verificando salud del servidor:', error);

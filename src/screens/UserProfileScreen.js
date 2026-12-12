@@ -12,6 +12,7 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { auth, db } from '../config/firebase';
+import { getUserSnap, searchUsers } from '../services/userDirectory';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 
 const UserProfileScreen = () => {
@@ -40,7 +41,7 @@ const UserProfileScreen = () => {
         
         // Obtener datos del usuario del perfil desde Firebase
         const userDocRef = doc(db, 'users', userId);
-        const userDocSnap = await getDoc(userDocRef);
+        const userDocSnap = await getUserSnap(userDocRef.id);
         
         if (!userDocSnap.exists()) {
           console.error('No existe el documento del usuario');
@@ -179,6 +180,11 @@ const UserProfileScreen = () => {
             console.error('Error al consultar música:', error.message);
           }
 
+          // Si no sois amigos solo se ve el perfil público (con sus totales)
+          if (userData.isPublicProfile && userData.publicStats) {
+            Object.assign(stats, userData.publicStats);
+          }
+
           console.log(`Estadísticas totales para usuario ${userId}:`, {
             movies: stats.movies,
             tvShows: stats.tvShows,
@@ -194,7 +200,7 @@ const UserProfileScreen = () => {
         try {
           // Verificar si ya es amigo
           const currentUserRef = doc(db, 'users', currentUser.uid);
-          const currentUserSnap = await getDoc(currentUserRef);
+          const currentUserSnap = await getUserSnap(currentUserRef.id);
           
           if (currentUserSnap.exists()) {
             const currentUserData = currentUserSnap.data();
@@ -272,7 +278,7 @@ const UserProfileScreen = () => {
         // Verificar si el usuario actual tiene al usuario del perfil como amigo
         try {
           const currentUserRef = doc(db, 'users', currentUser.uid);
-          const currentUserSnap = await getDoc(currentUserRef);
+          const currentUserSnap = await getUserSnap(currentUserRef.id);
           
           if (currentUserSnap.exists()) {
             const currentUserData = currentUserSnap.data();
@@ -299,7 +305,7 @@ const UserProfileScreen = () => {
       
       // Obtener documento del usuario para verificar si tiene datos en el documento del usuario
       const userRef = doc(db, 'users', userId);
-      const userSnap = await getDoc(userRef);
+      const userSnap = await getUserSnap(userRef.id);
       let userData = {};
       
       if (userSnap.exists()) {

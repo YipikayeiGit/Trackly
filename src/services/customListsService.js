@@ -135,6 +135,7 @@ class CustomListsService {
       if (error.code === 'failed-precondition') {
         try {
           console.log('Índice no disponible, intentando sin ordenar...');
+          const userId = this.getCurrentUserId();
           const listsRef = collection(db, this.collectionName);
           const q = query(
             listsRef, 

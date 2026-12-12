@@ -6,6 +6,7 @@ import { enableScreens } from 'react-native-screens';
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { auth } from './src/config/firebase';
 import { initializeSyncProcess, handleLogin } from './src/services/storageService';
+import { syncMyPublicProfile } from './src/services/userDirectory';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { initI18n } from './src/i18n/i18n';
 import { useTranslation } from './src/i18n/useTranslation';
@@ -345,7 +346,11 @@ export default function App() {
         if (user) {
           console.log('[APP-AUTH] Usuario detectado, iniciando sincronización en segundo plano...');
           initializeSyncProcess()
-            .then(() => markStartupMilestone('sync_process_done'))
+            .then(() => {
+              markStartupMilestone('sync_process_done');
+              // Perfil público (nombre/foto, sin correo) y versión de la app
+              syncMyPublicProfile();
+            })
             .catch(error => {
               console.error('[APP-AUTH] Error inicializando sincronización:', error);
               markStartupMilestone('sync_process_error');

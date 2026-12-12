@@ -1,16 +1,14 @@
-export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+import { handleCors } from './_lib/auth.js';
 
-  if (req.method === 'OPTIONS') {
-    res.status(200).end();
-    return;
-  }
+export default async function handler(req, res) {
+  if (handleCors(req, res)) return;
 
   res.status(200).json({ 
     status: 'ok', 
     message: 'TRACKLY API funcionando correctamente',
+    apiVersion: 2,
+    authMode: (process.env.AUTH_MODE || 'soft').toLowerCase(),
+    authConfigured: !!process.env.FIREBASE_PROJECT_ID,
     timestamp: new Date().toISOString()
   });
 } 

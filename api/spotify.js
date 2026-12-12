@@ -1,73 +1,47 @@
-export default async function handler(req, res) {
-  // Configurar CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+import { handleCors, requireUser, isStrict } from './_lib/auth.js';
+import { getSpotifyToken } from './_lib/tokens.js';
 
-  if (req.method === 'OPTIONS') {
-    res.status(200).end();
-    return;
-  }
+export default async function handler(req, res) {
+  if (handleCors(req, res)) return;
+  if ((await requireUser(req, res)) === false) return;
 
   try {
-    const { action, endpoint, params } = req.method === 'GET' ? req.query : req.body;
+    const { action, endpoint, params } = req.method === 'GET' ? req.query : req.body || {};
 
-    if (action === 'token') {
-      // Obtener token de Spotify
-      const clientId = process.env.SPOTIFY_CLIENT_ID;
-      const clientSecret = process.env.SPOTIFY_CLIENT_SECRET;
-
-      if (!clientId || !clientSecret) {
-        return res.status(500).json({ error: 'Credenciales de Spotify no configuradas' });
+    // La app pide un recurso de la API de Spotify (solo lectura) y el
+    // servidor lo consulta con su propio token.
+    if (action === 'api') {
+      if (typeof endpoint !== 'string' || !/^\/[A-Za-z0-9/_\-?=&%.,:+!*'()~]*$/.test(endpoint) || endpoint.includes('..')) {
+        return res.status(400).json({ error: 'Endpoint no válido' });
       }
-
-      const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
-
-      const response = await fetch('https://accounts.spotify.com/api/token', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Authorization': `Basic ${credentials}`
-        },
-        body: 'grant_type=client_credentials'
+      const token = await getSpotifyToken();
+      const r = await fetch(`https://api.spotify.com/v1${endpoint}`, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-
-      if (!response.ok) {
-        throw new Error(`Spotify Auth Error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      res.json({ access_token: data.access_token });
-
-    } else if (action === 'search') {
-      // Realizar búsqueda en Spotify
-      const { token, query, type } = params;
-
-      if (!token || !query) {
-        return res.status(400).json({ error: 'Token y query requeridos' });
-      }
-
-      const searchUrl = `https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=${type || 'track'}&limit=20`;
-
-      const response = await fetch(searchUrl, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error(`Spotify API Error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      res.json(data);
-
-    } else {
-      res.status(400).json({ error: 'Acción no válida' });
+      if (r.status === 404) return res.status(404).json(null);
+      if (!r.ok) return res.status(r.status === 429 ? 429 : 502).json({ error: 'Error en Spotify' });
+      res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600');
+      return res.json(await r.json());
     }
 
+    if (action === 'search') {
+      const { query, type } = params || {};
+      if (!query) return res.status(400).json({ error: 'query requerido' });
+      const token = await getSpotifyToken();
+      const url = `https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=${encodeURIComponent(type || 'track')}&limit=20`;
+      const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (!r.ok) return res.status(502).json({ error: 'Error en Spotify' });
+      return res.json(await r.json());
+    }
+
+    // Compatibilidad con versiones antiguas de la app. Se desactiva en modo estricto.
+    if (action === 'token' && !isStrict()) {
+      return res.json({ access_token: await getSpotifyToken() });
+    }
+
+    return res.status(400).json({ error: 'Acción no válida' });
   } catch (error) {
-    console.error('Error en Spotify proxy:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    console.error('Error en Spotify proxy:', error.message);
+    return res.status(500).json({ error: 'Error interno del servidor' });
   }
-} 
+}

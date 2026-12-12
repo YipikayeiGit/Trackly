@@ -1,11 +1,7 @@
 // API de Spotify para obtener música popular
-import { getSpotifyToken } from '../config/secureConfig';
+import { apiFetch } from '../config/apiClient';
 
-const BASE_URL = 'https://api.spotify.com/v1';
 
-// Token de acceso y su tiempo de expiración
-let accessToken = null;
-let tokenExpirationTime = 0;
 
 // Lista predefinida de géneros musicales populares en español
 const DEFAULT_GENRES = [
@@ -22,32 +18,6 @@ const DEFAULT_GENRES = [
 ];
 
 /**
- * Obtiene un token de acceso utilizando el flujo Client Credentials
- * @returns {Promise<string>} Token de acceso
- */
-const getAccessToken = async () => {
-  try {
-    // Verificar si ya tenemos un token válido
-    const now = Date.now();
-    if (accessToken && tokenExpirationTime > now) {
-      return accessToken;
-    }
-
-    // Obtener un nuevo token usando nuestra función segura
-    const token = await getSpotifyToken();
-    
-    // Guardar el token y su tiempo de expiración (1 hora menos 60 segundos para evitar problemas)
-    accessToken = token;
-    tokenExpirationTime = now + (3600 - 60) * 1000;
-    
-    return accessToken;
-  } catch (error) {
-    console.error('Error en getAccessToken:', error);
-    throw error;
-  }
-};
-
-/**
  * Realiza una solicitud a la API de Spotify
  * @param {string} endpoint - Endpoint de la API
  * @param {Object} options - Opciones adicionales para fetch
@@ -55,14 +25,11 @@ const getAccessToken = async () => {
  */
 const fetchFromSpotify = async (endpoint, options = {}) => {
   try {
-    const token = await getAccessToken();
-    
-    const response = await fetch(`${BASE_URL}${endpoint}`, {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        ...options.headers
-      },
-      ...options
+    // El servidor consulta Spotify con su propio token (la app no lo recibe)
+    const response = await apiFetch('/spotify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'api', endpoint }),
     });
 
     // Verificar si la respuesta es válida
