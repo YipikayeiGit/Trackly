@@ -339,9 +339,12 @@
       "color": "#ECF0F1",
       "category": "Estudios",
       "source": {
-        "kind": "company",
-        "company": "A24",
-        "sort_by": "vote_count.desc",
+        "kind": "discover",
+        "endpoint": "/discover/movie",
+        "params": {
+          "with_companies": "41077",
+          "sort_by": "vote_count.desc"
+        },
         "pages": 2
       },
       "limit": 30
@@ -356,7 +359,7 @@
       "category": "Sagas",
       "source": {
         "kind": "collection",
-        "collection": "Star Wars"
+        "id": 10
       }
     },
     {

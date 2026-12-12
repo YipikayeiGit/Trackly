@@ -66,8 +66,11 @@ const resolvers = {
     return out;
   },
   async collection(s) {
-    const c = await tmdb('/search/collection', { query: s.collection });
-    const hit = (c?.results || [])[0];
+    let hit = s.id ? { id: s.id } : null;
+    if (!hit) {
+      const c = await tmdb('/search/collection', { query: s.collection });
+      hit = (c?.results || []).find((x) => !/lego/i.test(x.name)) || null;
+    }
     if (!hit) throw new Error(`Saga no encontrada: ${s.collection}`);
     const d = await tmdb(`/collection/${hit.id}`);
     return (d?.parts || []).filter((p) => p.release_date && p.release_date <= new Date().toISOString().slice(0, 10))
