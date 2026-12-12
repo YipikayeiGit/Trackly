@@ -1,15 +1,15 @@
 // Misma regla que compactSavedItem de la app (src/services/storageService.js):
 // la sinopsis se guarda una vez en `description`; overview y description_raw
-// solo se conservan si su texto es distinto.
+// se eliminan (misma sinopsis repetida; se conserva la versión en texto plano).
 export function compactItem(saved) {
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return saved;
   const out = { ...saved };
-  const desc = out.description || out.overview || out.description_raw || '';
+  // Si hay versión en texto plano (description_raw, p. ej. juegos de RAWG),
+  // es la que se conserva: es la misma sinopsis sin etiquetas HTML.
+  const desc = out.description_raw || out.description || out.overview || '';
   out.description = desc;
-  if (!out.overview || out.overview === desc) delete out.overview;
-  if (!out.description_raw || out.description_raw === desc || out.description_raw === out.overview) {
-    delete out.description_raw;
-  }
+  delete out.description_raw;
+  if (!out.overview || out.overview === desc || out.overview === saved.description) delete out.overview;
   return out;
 }
 

@@ -1522,7 +1522,7 @@ export const clearUserPreferences = async () => {
 };
 
 // Función para construir el objeto a guardar con todos los campos relevantes
-export const buildSavedItem = (item, status, rating) => {
+const buildFullSavedItem = (item, status, rating) => {
   const now = Date.now();
   return {
     id: item.id,
@@ -1567,4 +1567,24 @@ export const buildSavedItem = (item, status, rating) => {
     categories: item.categories || item.genres || [],
     // Puedes añadir más campos si lo deseas
   };
-}; 
+};
+
+// Los textos largos (sinopsis) se guardaban hasta tres veces en cada elemento
+// (overview, description y description_raw) y eran ~70% del tamaño del
+// documento del usuario. Se guarda una sola copia en `description` (la de texto
+// plano si existe). Las pantallas leen la sinopsis con alternativas
+// (description || overview || description_raw), así que se ve igual.
+export const compactSavedItem = (saved) => {
+  if (!saved || typeof saved !== 'object') return saved;
+  const out = { ...saved };
+  // Si hay versión en texto plano (description_raw, p. ej. juegos de RAWG),
+  // es la que se conserva: es la misma sinopsis sin etiquetas HTML.
+  const desc = out.description_raw || out.description || out.overview || '';
+  out.description = desc;
+  delete out.description_raw;
+  if (!out.overview || out.overview === desc || out.overview === saved.description) delete out.overview;
+  return out;
+};
+
+export const buildSavedItem = (item, status, rating) =>
+  compactSavedItem(buildFullSavedItem(item, status, rating));

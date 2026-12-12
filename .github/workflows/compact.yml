@@ -18,7 +18,7 @@ jobs:
   compact:
     runs-on: ubuntu-latest
     env:
-      MODE: dry   # cambiar a "apply" para ejecutar de verdad
+      MODE: dry    # cambiar a "apply" para ejecutar de verdad
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
