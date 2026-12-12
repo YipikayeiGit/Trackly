@@ -115,70 +115,7 @@ const UserProfileScreen = () => {
             console.log(`Música escuchando en documento: ${userData.listeningMusic.length}`);
           }
           
-          // Películas - Corregir nombres de colecciones
-          try {
-            const moviesQuery = query(
-              collection(db, 'movies'),
-              where('userId', '==', userId)
-            );
-            const moviesSnapshot = await getDocs(moviesQuery);
-            stats.movies += moviesSnapshot.docs.length;
-            console.log(`Películas en colección: ${moviesSnapshot.docs.length}`);
-          } catch (error) {
-            console.error('Error al consultar películas:', error.message);
-          }
-          
-          // Series - Corregir nombres de colecciones
-          try {
-            const tvQuery = query(
-              collection(db, 'tvshows'),
-              where('userId', '==', userId)
-            );
-            const tvSnapshot = await getDocs(tvQuery);
-            stats.tvShows += tvSnapshot.docs.length;
-            console.log(`Series en colección: ${tvSnapshot.docs.length}`);
-          } catch (error) {
-            console.error('Error al consultar series:', error.message);
-          }
-          
-          // Juegos - Corregir nombres de colecciones
-          try {
-            const gamesQuery = query(
-              collection(db, 'games'),
-              where('userId', '==', userId)
-            );
-            const gamesSnapshot = await getDocs(gamesQuery);
-            stats.games += gamesSnapshot.docs.length;
-            console.log(`Juegos en colección: ${gamesSnapshot.docs.length}`);
-          } catch (error) {
-            console.error('Error al consultar juegos:', error.message);
-          }
-          
-          // Libros - Corregir nombres de colecciones
-          try {
-            const booksQuery = query(
-              collection(db, 'books'),
-              where('userId', '==', userId)
-            );
-            const booksSnapshot = await getDocs(booksQuery);
-            stats.books += booksSnapshot.docs.length;
-            console.log(`Libros en colección: ${booksSnapshot.docs.length}`);
-          } catch (error) {
-            console.error('Error al consultar libros:', error.message);
-          }
-          
-          // Música - Corregir nombres de colecciones
-          try {
-            const musicQuery = query(
-              collection(db, 'music'),
-              where('userId', '==', userId)
-            );
-            const musicSnapshot = await getDocs(musicQuery);
-            stats.music += musicSnapshot.docs.length;
-            console.log(`Música en colección: ${musicSnapshot.docs.length}`);
-          } catch (error) {
-            console.error('Error al consultar música:', error.message);
-          }
+          // (Las colecciones sueltas movies/tvshows/... están vacías: todo vive en el documento del usuario)
 
           // Si no sois amigos solo se ve el perfil público (con sus totales)
           if (userData.isPublicProfile && userData.publicStats) {
@@ -427,12 +364,8 @@ const UserProfileScreen = () => {
       }
       
       // Buscar actividad en diferentes colecciones (nombres nuevos)
-      const collections = [
-        { name: 'movies', type: 'movie' },
-        { name: 'tvshows', type: 'tvshow' },
-        { name: 'games', type: 'game' },
-        { name: 'books', type: 'book' }
-      ];
+      // Colecciones sueltas antiguas: vacías, ya no se consultan
+      const collections = [];
       
       // Crear una función reutilizable para consultar colecciones
       const queryCollection = async (collectionName, idVariation, itemType) => {
@@ -541,12 +474,7 @@ const UserProfileScreen = () => {
       }
       
       // Si no encontramos nada, intentar con las colecciones antiguas
-      const oldCollections = [
-        { name: 'userMovies', type: 'movie' },
-        { name: 'userTVShows', type: 'tvshow' },
-        { name: 'userGames', type: 'game' },
-        { name: 'userBooks', type: 'book' }
-      ];
+      const oldCollections = [];
       
       for (const col of oldCollections) {
         for (const idVariation of userIdVariations) {

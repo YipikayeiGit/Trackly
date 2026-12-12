@@ -182,7 +182,7 @@ const GameDetailsScreen = () => {
             setItem({
               ...item, // Mantener todos los datos originales
               // Solo actualizar campos que probablemente estén vacíos
-              description_raw: apiData.description_raw || item.description_raw || t('details.noDescription'),
+              description_raw: apiData.description_raw || item.description_raw || item.description || item.overview || t('details.noDescription'),
               background_image: item.background_image || apiData.background_image,
               rating: item.rating || apiData.rating || 0,
               platforms: item.platforms && item.platforms.length > 0 ? item.platforms : (apiData.platforms || []),
@@ -201,7 +201,7 @@ const GameDetailsScreen = () => {
             // Mantener datos existentes con valores por defecto mejorados
             setItem({
               ...item,
-              description_raw: item.description_raw || t('details.noDescription'),
+              description_raw: item.description_raw || item.description || item.overview || t('details.noDescription'),
               rating: item.rating || 0,
               platforms: item.platforms || [],
               genres: item.genres || [],

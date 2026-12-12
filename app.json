@@ -2,7 +2,7 @@
   "expo": {
     "name": "TRACKLY",
     "slug": "TrackApp",
-    "version": "1.0.22",
+    "version": "1.0.23",
     "orientation": "portrait",
     "icon": "./assets/iconAppTrackly.png",
     "userInterfaceStyle": "light",
@@ -21,7 +21,7 @@
         "backgroundColor": "#ffffff"
       },
       "package": "com.yipikayei.TrackApp",
-      "versionCode": 24,
+      "versionCode": 25,
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",

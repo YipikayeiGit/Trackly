@@ -124,7 +124,7 @@ const BookDetailsScreen = () => {
     
     // Si el item viene de actividad de amigo y le faltan datos importantes, cargar desde API
     if (typeof item.id === 'string' && item.id.startsWith('fb-') &&
-        (!item.description_raw || !item.released || !item.authors)) {
+        (!(item.description_raw || item.description || item.overview) || !item.released || !item.authors)) {
       console.log('Item de actividad incompleto, cargando datos desde API...');
       try {
         const completeBookDetails = await getBookDetails(bookId);
@@ -282,10 +282,10 @@ const BookDetailsScreen = () => {
         <View style={styles.descriptionContainer}>
           <Text style={styles.description}>
             {showFullDescription 
-              ? (item.description_raw || 'No hay descripción disponible.')
-              : getTruncatedDescription(item.description_raw || '')}
+              ? (item.description_raw || item.description || item.overview || 'No hay descripción disponible.')
+              : getTruncatedDescription(item.description_raw || item.description || item.overview || '')}
           </Text>
-          {item.description_raw?.length > 150 && (
+          {(item.description_raw || item.description || item.overview || '').length > 150 && (
             <TouchableOpacity 
               style={styles.expandButton}
               onPress={() => setShowFullDescription(!showFullDescription)}

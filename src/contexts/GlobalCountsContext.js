@@ -3,7 +3,6 @@ import { doc, getDoc } from 'firebase/firestore';
 import { fetchGlobalCounts, itemTimestamp } from '../services/globalCountsService';
 import { db, auth } from '../config/firebase';
 import { ITEM_STATUS } from '../services/storageService';
-import { markStartupMilestone } from '../utils/startupTiming';
 
 // Configuración de cada categoría: colección de Firestore donde se guardan los
 // items del usuario, y a qué clave de contador (watchlist/playing/completed)
@@ -52,11 +51,9 @@ export const GlobalCountsProvider = ({ children }) => {
   const refreshCounts = useCallback(async () => {
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
-    markStartupMilestone('global_counts_scan_start');
     try {
       // Contadores agregados (sin leer los datos de otros usuarios)
       const { counts, generatedAt } = await fetchGlobalCounts();
-      markStartupMilestone('global_counts_loaded');
       const newCountsMap = counts;
       const newIncludedMap = {};
 

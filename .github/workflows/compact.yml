@@ -18,7 +18,7 @@ jobs:
   compact:
     runs-on: ubuntu-latest
     env:
-      MODE: apply  # "dry" solo calcula; "apply" compacta (con copia de seguridad)
+      MODE: dry    # "dry" solo calcula; "apply" compacta (con copia de seguridad). Ya aplicado el 12-12-2026
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

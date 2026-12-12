@@ -124,37 +124,6 @@ export const fetchFromGoogleBooks = async (endpoint, params = {}) => {
   }
 };
 
-export const fetchFromOpenCritic = async (endpoint, params = {}) => {
-  try {
-    const response = await apiFetch(`/opencritic`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        endpoint,
-        params
-      })
-    });
-
-    if (response.status === 404) {
-      console.log(`Recurso no encontrado en OpenCritic: ${endpoint}`);
-      return [];
-    }
-
-    if (!response.ok) {
-      throw new Error(`Error en OpenCritic API: ${response.status} ${response.statusText}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error('Error en fetchFromOpenCritic:', error);
-    return endpoint.includes('search') ? [] : null;
-  }
-};
-
-
-
 export const fetchFromNYTimes = async (endpoint, params = {}) => {
   const cacheKey = `nytimes:${JSON.stringify(params)}`;
   const cached = getCached(cacheKey, 30 * 60 * 1000); // 30 min - las listas del NYT solo cambian semanalmente

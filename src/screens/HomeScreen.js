@@ -5,7 +5,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { getGames as getIGDBGames, searchGames as searchIGDBGames } from '../api/igdbApi';
 import { getMovies, searchMovies, getTVShows, getMoviesByProvider, getTVShowsByProvider, searchTVShows, searchPeople, getTopRatedMovies, getTopRatedTVShows, getMoviesByGenre, getTVShowsByGenre, PROVIDERS } from '../api/tmdbApi';
 import { getBooks, searchBooks } from '../api/googleBooksApi';
-import { getBestsellers, searchBestsellers, testNYTConfiguration, testNYTAPI, NYT_LISTS } from '../api/nytimesApi';
+import { getBestsellers, searchBestsellers, testNYTConfiguration, NYT_LISTS } from '../api/nytimesApi';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -41,7 +41,6 @@ import { useTranslation } from '../i18n/useTranslation';
 import { changeLanguage } from '../i18n/i18n'; // 🔥 IMPORTAR changeLanguage para sincronización
 import { navigateToDetails } from '../utils/navigationUtils';
 import { useGlobalCounts } from '../contexts/GlobalCountsContext';
-import { markStartupMilestone } from '../utils/startupTiming';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const GRID_PADDING = 16; // Incrementado para mejor centrado
@@ -2739,12 +2738,6 @@ const HomeScreen = () => {
           const currentLang = require('../i18n/i18n').getCurrentLanguage();
           console.log(`[HOME] 🌍 Idioma actual: ${currentLang} - ${currentLang === 'es' ? 'Se aplicará localización de títulos' : 'Títulos en inglés original'}`);
           
-          // Prueba directa para diagnosticar
-          if (page === 2) {
-            console.log('[HOME] Ejecutando prueba directa para página 2...');
-            const testResult = await testNYTAPI();
-            console.log('[HOME] Resultado de prueba directa:', testResult);
-          }
             
             const bestsellers = await getBestsellers(NYT_LISTS.ALL, page, 20);
             console.log(`[HOME] NYT respuesta completa:`, bestsellers);
@@ -2806,7 +2799,6 @@ const HomeScreen = () => {
         // Para la primera carga, ordenar (sortContent ya elimina duplicados)
         const sortedResults = sortContent(finalResults, sortBy);
         console.log(`📊 Primera carga normal: ${sortedResults.length} elementos`);
-        markStartupMilestone(`home_content_ready (${requestedCategory}, ${sortedResults.length} items)`);
         setContent(sortedResults);
       } else {
         const existingIds = new Set(content.map(item => item.id));

@@ -1,6 +1,3 @@
-// Debe ser el primer import: fija el instante "cero" del que cuelgan todas
-// las marcas de tiempo del arranque (ver src/utils/startupTiming.js).
-import './src/utils/startupTiming';
 import 'react-native-gesture-handler';
 import { registerRootComponent } from 'expo';
 

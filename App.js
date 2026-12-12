@@ -12,7 +12,6 @@ import { initI18n } from './src/i18n/i18n';
 import { useTranslation } from './src/i18n/useTranslation';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GlobalCountsProvider } from './src/contexts/GlobalCountsContext';
-import { markStartupMilestone } from './src/utils/startupTiming';
 
 // Importaciones directas de todas las pantallas ORIGINALES
 import HomeScreen from './src/screens/HomeScreen';
@@ -203,6 +202,17 @@ export default function App() {
         return;
       }
       
+      // Esperar a que Firebase restaure la sesión guardada en el móvil antes de
+      // decidir nada: si se comprueba demasiado pronto, auth.currentUser aún es
+      // null aunque haya sesión, y se podía "reutilizar" un invitado sin sesión
+      // real en Firebase (sus cambios no se subían a la nube).
+      try {
+        await Promise.race([
+          auth.authStateReady(),
+          new Promise((resolve) => setTimeout(resolve, 4000)),
+        ]);
+      } catch (e) {}
+
       // Verificar primero si ya hay un usuario de Firebase activo
       const currentFirebaseUser = auth.currentUser;
       if (currentFirebaseUser) {
@@ -222,7 +232,7 @@ export default function App() {
       
       // 🔥 NUEVO: Verificar si ya existe un usuario anónimo para este dispositivo
       const deviceGuestUID = await AsyncStorage.getItem('deviceGuestUID');
-      if (deviceGuestUID) {
+      if (deviceGuestUID && auth.currentUser && auth.currentUser.uid === deviceGuestUID) {
         console.log('[APP] Usuario anónimo existente encontrado para este dispositivo:', deviceGuestUID);
         try {
           // Intentar usar el usuario anónimo existente
@@ -267,14 +277,12 @@ export default function App() {
 
   useEffect(() => {
     console.log('=== TRACKLY APP STARTING ===');
-    markStartupMilestone('app_effect_start');
 
     // Inicializar i18n primero
     const initializeApp = async () => {
       try {
         console.log('[APP] Inicializando sistema de internacionalización...');
         const i18nSuccess = await initI18n();
-        markStartupMilestone('i18n_ready');
         if (i18nSuccess) {
           console.log('[APP] Sistema i18n inicializado exitosamente');
           setI18nReady(true);
@@ -287,7 +295,6 @@ export default function App() {
         // IMPORTANTE: Esto debe ejecutarse ANTES del onAuthStateChanged
         if (!hasCheckedFirstTime) {
           await handleAutoGuestLogin();
-          markStartupMilestone('auto_guest_login_done');
           setHasCheckedFirstTime(true);
         }
       } catch (error) {
@@ -324,7 +331,6 @@ export default function App() {
     try {
       const unsubscribe = onAuthStateChanged(auth, (user) => {
         console.log('[APP-AUTH] Auth state changed:', user ? `User logged in: ${user.uid}` : 'User logged out');
-        markStartupMilestone(user ? 'auth_state_resolved_logged_in' : 'auth_state_resolved_logged_out');
 
         // Actualizar el estado del usuario y dejar pasar a la app
         // inmediatamente: la sincronización con Firestore (o la limpieza
@@ -335,19 +341,16 @@ export default function App() {
         // apertura de la app.
         setUser(user);
         setLoading(false);
-        markStartupMilestone('splash_dismissed');
 
         if (user) {
           console.log('[APP-AUTH] Usuario detectado, iniciando sincronización en segundo plano...');
           initializeSyncProcess()
             .then(() => {
-              markStartupMilestone('sync_process_done');
               // Perfil público (nombre/foto, sin correo) y versión de la app
               syncMyPublicProfile();
             })
             .catch(error => {
               console.error('[APP-AUTH] Error inicializando sincronización:', error);
-              markStartupMilestone('sync_process_error');
             });
         } else {
           // Usuario deslogueado, limpiar datos locales y hacer auto-guest login

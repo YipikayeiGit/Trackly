@@ -6,6 +6,7 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { compactUserData } from './compact-lib.mjs';
 
 initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const db = getFirestore();
@@ -84,9 +85,26 @@ for (const docSnap of users.docs) {
 }
 if (ops) await batch.commit();
 
+// Mantenimiento: compactar elementos que se hayan guardado con la sinopsis
+// repetida (p. ej. desde versiones antiguas de la app). En transacción.
+let compacted = 0;
+for (const docSnap of users.docs) {
+  if (Object.keys(compactUserData(docSnap.data()).changes).length === 0) continue;
+  try {
+    await db.runTransaction(async (tx) => {
+      const fresh = await tx.get(docSnap.ref);
+      const { changes } = compactUserData(fresh.data());
+      if (Object.keys(changes).length) tx.update(docSnap.ref, changes);
+    });
+    compacted++;
+  } catch (e) {
+    console.error('No se pudo compactar un documento:', e.message);
+  }
+}
+
 const payload = { counts, generatedAt, users: users.size };
 const size = Buffer.byteLength(JSON.stringify(counts));
 if (size > 900_000) throw new Error(`Los contadores ocupan demasiado (${size} bytes)`);
 await db.doc('publicData/globalCounts').set(payload);
 
-console.log(`Contadores: ${Object.keys(counts).length} elementos (${Math.round(size / 1024)} KB). Perfiles públicos: ${profiles}.`);
+console.log(`Contadores: ${Object.keys(counts).length} elementos (${Math.round(size / 1024)} KB). Perfiles públicos: ${profiles}. Documentos compactados: ${compacted}.`);

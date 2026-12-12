@@ -1491,12 +1491,8 @@ const SocialScreen = () => {
           console.log(`Usuario encontrado: ${displayName}`);
           
           // Buscar actividad en diferentes colecciones (películas, series, juegos, etc.)
-          const collections = [
-            { name: 'movies', type: 'MOVIE', mappedCollection: 'userMovies' },
-            { name: 'tvshows', type: 'TV', mappedCollection: 'userTVShows' },
-            { name: 'games', type: 'GAME', mappedCollection: 'userGames' },
-            { name: 'books', type: 'BOOK', mappedCollection: 'userBooks' }
-          ];
+          // Colecciones sueltas antiguas: vacías (la actividad está en el documento del usuario)
+          const collections = [];
           
           for (const collectionObj of collections) {
             try {
@@ -1908,7 +1904,7 @@ const SocialScreen = () => {
                     rating: book.userRating || null,
                     collection: 'userBooks',
                     // Añadir campos adicionales para mostrar correctamente en la pantalla de detalles
-                    description: book.description || '',
+                    description: book.description || book.overview || book.description_raw || '',
                     genres: book.genres || [],
                     background_image: book.background_image || book.coverUrl || DEFAULT_BOOK_IMAGE,
                     coverUrl: book.coverUrl || book.background_image || DEFAULT_BOOK_IMAGE,
@@ -1960,7 +1956,7 @@ const SocialScreen = () => {
                     rating: game.userRating || null,
                     collection: 'userGames',
                     // Añadir campos adicionales completos para mostrar correctamente en la pantalla de detalles
-                    description: game.description || game.description_raw || 'No hay descripción disponible.',
+                    description: game.description || game.description_raw || game.overview || 'No hay descripción disponible.',
                     description_raw: game.description_raw || game.description || 'No hay descripción disponible.',
                     genres: game.genres || [],
                     background_image: game.background_image || DEFAULT_BOOK_IMAGE,
@@ -2244,22 +2240,6 @@ const SocialScreen = () => {
   };
 
   // Función que filtra usuarios
-  const filteredUsers = () => {
-    // Asegurarnos de que users es un array
-    if (!Array.isArray(users)) {
-      return [];
-    }
-    
-    if (activeTab === 'social') {
-      // Mostrar amigos y solicitudes pendientes enviadas
-      return users.filter(user => 
-        user && 
-        (user.status === 'amigo' || user.status === 'pendiente')
-      );
-    } else {
-      return [];
-    }
-  };
 
   // Función para procesar actualizaciones pendientes de amigos
   const processPendingFriendUpdates = async () => {

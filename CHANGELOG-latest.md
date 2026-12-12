@@ -1,6 +1,4 @@
-- Seguridad: tus datos (correo y listas) solo los ven tú y tus amigos confirmados.
-- Buscador de amigos nuevo: busca por el principio de cualquier palabra del nombre.
-- Contadores globales más rápidos: la app ya no descarga datos de otros usuarios.
-- Las consultas a TMDB e IGDB pasan siempre por el servidor de Trackly.
-- Se retira la sección de música.
-- Se recupera el icono de siempre y se quitan los mensajes de diagnóstico.
+- Optimización interna: los datos de tus listas ocupan menos y se guardan más rápido.
+- Social y perfiles cargan más rápido (se han quitado consultas que no hacían nada).
+- Corrección en la sesión de invitado.
+- Limpieza de código que ya no se usaba.
