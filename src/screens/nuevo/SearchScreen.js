@@ -6,14 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { C, TYPE_META, openItem } from '../../config/theme';
 import { getEnabledTypes } from '../../services/socialService';
-import { searchCatalog, getTrending, getByProvider, STREAMING } from '../../services/catalogService';
+import { searchCatalog, searchAll, getTrending, getByProviderMixed, STREAMING } from '../../services/catalogService';
 import { Chips, PosterCard } from '../../components/nuevo/UI';
 
 // Buscador de todo el catálogo. Sin texto, enseña lo que está en tendencia.
 export default function SearchScreen({ navigation, route }) {
   const { width } = useWindowDimensions();
   const [types, setTypes] = useState([]);
-  const [cat, setCat] = useState(route.params?.type || 'movie');
+  const [cat, setCat] = useState(route.params?.type || 'all');
   const [q, setQ] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -25,7 +25,6 @@ export default function SearchScreen({ navigation, route }) {
   useEffect(() => {
     getEnabledTypes().then((t) => {
       setTypes(t);
-      if (!route.params?.type && t.length && !t.includes(cat)) setCat(t[0]);
     });
   }, []);
 
@@ -35,17 +34,27 @@ export default function SearchScreen({ navigation, route }) {
     let alive = true;
     setLoading(true);
     timer.current = setTimeout(async () => {
-      const byProvider = provider !== 'all' && (cat === 'movie' || cat === 'tv');
-      const r = text.length >= 2 ? await searchCatalog(cat, text) : byProvider ? await getByProvider(cat, provider) : await getTrending(cat);
+      const pool = cat === 'all' ? (types.length ? types : ['movie', 'tv']) : [cat];
+      const screen = pool.filter((x) => x === 'movie' || x === 'tv');
+      const byProvider = provider !== 'all' && screen.length > 0;
+      let r;
+      if (text.length >= 2) r = cat === 'all' ? await searchAll(pool, text) : await searchCatalog(cat, text);
+      else if (byProvider) r = await getByProviderMixed(provider, screen);
+      else {
+        const lists = await Promise.all(pool.map((x) => getTrending(x)));
+        r = [];
+        for (let i = 0; r.length < 60 && lists.some((l) => l[i]); i++) for (const l of lists) if (l[i]) r.push(l[i]);
+      }
       if (alive) {
         setResults((r || []).filter(Boolean));
         setLoading(false);
       }
     }, text ? 400 : 0);
     return () => { alive = false; clearTimeout(timer.current); };
-  }, [q, cat, provider]);
+  }, [q, cat, provider, types.join(',')]);
 
-  const chips = (types.length ? types : ['movie', 'tv', 'game', 'book']).map((t) => ({ id: t, label: TYPE_META[t].plural }));
+  const chips = [{ id: 'all', label: 'Todo' }, ...(types.length ? types : ['movie', 'tv', 'game', 'book']).map((t) => ({ id: t, label: TYPE_META[t].plural }))];
+  const screenCat = cat === 'all' || cat === 'movie' || cat === 'tv';
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -60,7 +69,7 @@ export default function SearchScreen({ navigation, route }) {
             value={q}
             onChangeText={setQ}
             autoFocus
-            placeholder={`Buscar ${TYPE_META[cat].plural.toLowerCase()}…`}
+            placeholder={cat === 'all' ? 'Películas, series, juegos, libros…' : `Buscar ${TYPE_META[cat].plural.toLowerCase()}…`}
             placeholderTextColor={C.faint}
             returnKeyType="search"
           />
@@ -70,7 +79,7 @@ export default function SearchScreen({ navigation, route }) {
         </View>
       </View>
       <Chips items={chips} value={cat} onChange={setCat} style={{ flexGrow: 0, marginBottom: 6 }} />
-      {(cat === 'movie' || cat === 'tv') && q.trim().length < 2 ? (
+      {screenCat && q.trim().length < 2 ? (
         <Chips
           items={[{ id: 'all', label: 'Tendencia' }, ...STREAMING]}
           value={provider}
@@ -80,8 +89,8 @@ export default function SearchScreen({ navigation, route }) {
       ) : null}
       <Text style={styles.label}>
         {q.trim().length >= 2 ? 'Resultados'
-          : provider !== 'all' && (cat === 'movie' || cat === 'tv') ? `Lo más visto en ${STREAMING.find((p) => p.id === provider)?.label}`
-          : `${TYPE_META[cat].plural} en tendencia`}
+          : provider !== 'all' && screenCat ? `Lo más visto en ${STREAMING.find((p) => p.id === provider)?.label}`
+          : cat === 'all' ? 'En tendencia' : `${TYPE_META[cat].plural} en tendencia`}
       </Text>
       {loading && !results.length ? (
         <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />
@@ -95,7 +104,7 @@ export default function SearchScreen({ navigation, route }) {
           keyboardShouldPersistTaps="handled"
           renderItem={({ item: c }) => (
             <View style={{ width: cardW, marginBottom: 16 }}>
-              <PosterCard card={c} width={cardW} style={{ marginRight: 0 }} onPress={() => openItem(navigation, c.type, c.raw)} meta={c.year || ' '} />
+              <PosterCard card={c} width={cardW} style={{ marginRight: 0 }} showType={cat === 'all'} onPress={() => openItem(navigation, c.type, c.raw)} meta={c.year || ' '} />
             </View>
           )}
           ListEmptyComponent={<Text style={styles.empty}>{q.trim().length >= 2 ? 'No hay resultados.' : ''}</Text>}

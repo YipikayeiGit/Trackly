@@ -39,10 +39,24 @@ export function Poster({ uri, type, width = 108, height = 156, radius = 12, styl
   );
 }
 
-export function PosterCard({ card, onPress, width = 108, meta, style }) {
+export function TypeTag({ type, style }) {
+  const m = TYPE_META[type];
+  if (!m) return null;
+  return (
+    <View style={[ui.typeTag, { backgroundColor: m.color }, style]}>
+      <MaterialIcons name={m.icon} size={10} color="#0F0F11" />
+      <Text style={ui.typeTagText}>{m.label.toUpperCase()}</Text>
+    </View>
+  );
+}
+
+export function PosterCard({ card, onPress, width = 108, meta, style, showType = false }) {
   return (
     <TouchableOpacity style={[{ width, marginRight: 12 }, style]} onPress={onPress} activeOpacity={0.85}>
-      <Poster uri={card.image} type={card.type} width={width} height={width * 1.45} />
+      <View>
+        <Poster uri={card.image} type={card.type} width={width} height={width * 1.45} />
+        {showType ? <TypeTag type={card.type} style={{ position: 'absolute', top: 6, left: 6 }} /> : null}
+      </View>
       <Text style={ui.cardTitle} numberOfLines={2}>{card.title}</Text>
       <Text style={ui.cardMeta} numberOfLines={1}>{meta || [TYPE_META[card.type]?.label, card.year].filter(Boolean).join(' · ')}</Text>
     </TouchableOpacity>
@@ -88,6 +102,8 @@ export const ui = StyleSheet.create({
   secHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginTop: 26, marginBottom: 12 },
   secTitle: { color: C.text, fontSize: 19, fontWeight: '800', flex: 1, marginRight: 10 },
   secAction: { color: C.accent, fontWeight: '700', fontSize: 14 },
+  typeTag: { flexDirection: 'row', alignItems: 'center', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2 },
+  typeTagText: { color: '#0F0F11', fontSize: 9, fontWeight: '900', marginLeft: 3 },
   cardTitle: { color: C.text, fontSize: 13, fontWeight: '700', marginTop: 6 },
   cardMeta: { color: C.muted, fontSize: 12, marginTop: 1 },
 });

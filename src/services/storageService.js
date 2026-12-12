@@ -649,6 +649,17 @@ export const saveItem = async (type, item, status, userRating = null, watchedEpi
     if (existingItem && existingItem.addedAt) {
       normalizedItem.addedAt = existingItem.addedAt;
     }
+    // Conservar la fecha en que se terminó y el comentario corto si la pantalla no los manda
+    if (existingItem) {
+      for (const k of ['watchedAt', 'comment', 'timestamp']) {
+        if (normalizedItem[k] === undefined && existingItem[k] !== undefined) normalizedItem[k] = existingItem[k];
+      }
+    }
+    // Al marcarlo como terminado por primera vez se apunta la fecha (se puede cambiar en la ficha)
+    const DONE_BY_TYPE = { movie: 'Watched', tv: 'Watched', game: 'Played', book: 'Read' };
+    if (status && status === DONE_BY_TYPE[type] && (!existingItem || existingItem.status !== status) && !normalizedItem.watchedAt) {
+      normalizedItem.watchedAt = new Date().toISOString();
+    }
     
     // Crear el objeto a guardar usando buildSavedItem
     const itemToSave = status === null ? null : buildSavedItem(normalizedItem, status, userRating);
@@ -1542,6 +1553,9 @@ const buildFullSavedItem = (item, status, rating) => {
     original_title: item.original_title || '',
     userRating: rating || item.userRating || null,
     status: status,
+    // Fecha en que se terminó (ISO) o 'long_ago' ("hace tiempo"); comentario corto para amigos
+    watchedAt: item.watchedAt || null,
+    comment: typeof item.comment === 'string' ? item.comment.slice(0, 140) : '',
     // Mantener la fecha original de adición si ya existe, o crear una nueva
     addedAt: item.addedAt || now,
     // Mantener el timestamp original para ordenación cronológica
@@ -1588,3 +1602,36 @@ export const compactSavedItem = (saved) => {
 
 export const buildSavedItem = (item, status, rating) =>
   compactSavedItem(buildFullSavedItem(item, status, rating));
+
+// Añade varios elementos de golpe (p. ej. "añadir toda la lista") con una sola
+// escritura local y una sola en Firestore. Los que ya están no se tocan.
+export const saveItemsBulk = async (type, items, status = 'Watchlist') => {
+  const user = auth.currentUser;
+  if (!user || !Array.isArray(items) || !items.length) return 0;
+  const storageKey =
+    type === 'game' ? STORAGE_KEYS.GAMES :
+    type === 'movie' ? STORAGE_KEYS.MOVIES :
+    type === 'tv' ? STORAGE_KEYS.TV :
+    STORAGE_KEYS.BOOKS;
+  const raw = await AsyncStorage.getItem(storageKey);
+  const list = raw ? JSON.parse(raw) : [];
+  const have = new Set(list.map((i) => String(i?.id)));
+  let added = 0;
+  for (const it of items) {
+    if (!it || it.id === undefined || it.id === null || have.has(String(it.id))) continue;
+    const saved = buildSavedItem({ ...it, type, media_type: type }, status, null);
+    if (type === 'tv') saved.additionalInfo = { watchedEpisodes: [] };
+    list.push(saved);
+    have.add(String(it.id));
+    added++;
+  }
+  if (!added) return 0;
+  await AsyncStorage.setItem(storageKey, JSON.stringify(list));
+  invalidateLocalListCache(storageKey);
+  try {
+    await updateDoc(doc(db, 'users', user.uid), { [getFirestoreCollectionName(type)]: list, lastUpdated: serverTimestamp() });
+  } catch (e) {
+    console.log('saveItemsBulk: guardado solo en el móvil por ahora');
+  }
+  return added;
+};

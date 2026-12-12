@@ -86,7 +86,108 @@ export const getByProvider = async (type, providerId) => {
   }
 };
 
+// Lo más visto en una plataforma, mezclando películas y series
+export const getByProviderMixed = async (providerId, types = ['movie', 'tv']) => {
+  const lists = await Promise.all(types.filter((t) => t === 'movie' || t === 'tv').map((t) => getByProvider(t, providerId)));
+  const out = [];
+  for (let i = 0; out.length < 20 && lists.some((l) => l[i]); i++) for (const l of lists) if (l[i]) out.push(l[i]);
+  return out;
+};
+
+const discover = async (type, params) => {
+  try {
+    const d = await fetchFromTMDB(`/discover/${type}`, { language: LANG, include_adult: 'false', ...params });
+    return (d?.results || []).map((x) => toCard(type, x)).filter((c) => c && c.image);
+  } catch (e) {
+    return [];
+  }
+};
+
+const isoDaysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+
+// Estrenos recientes en plataformas digitales (España)
+export const getDigitalReleases = () => discover('movie', {
+  region: 'ES',
+  with_release_type: '4',
+  'release_date.gte': isoDaysAgo(60),
+  'release_date.lte': isoDaysAgo(0),
+  sort_by: 'popularity.desc',
+  'vote_count.gte': '20',
+});
+
+// Fila de temporada automática según la fecha
+export const seasonalTheme = (date = new Date()) => {
+  const m = date.getMonth() + 1;
+  const d = date.getDate();
+  if ((m === 12) || (m === 1 && d <= 6)) return { id: 'xmas', title: 'Especial Navidad', icon: 'ac-unit', keyword: 'christmas' };
+  if ((m === 10 && d >= 1) || (m === 11 && d <= 2)) return { id: 'halloween', title: 'Noche de terror', icon: 'dark-mode', params: { with_genres: '27', 'vote_count.gte': '300' } };
+  if (m === 2 && d <= 15) return { id: 'valentin', title: 'Para San Valentín', icon: 'favorite', params: { with_genres: '10749', 'vote_count.gte': '300' } };
+  if (m === 7 || m === 8) return { id: 'verano', title: 'Cine de verano', icon: 'wb-sunny', params: { with_genres: '12,10751', 'vote_count.gte': '500' } };
+  if (m === 3 && d >= 1 && d <= 20) return { id: 'oscars', title: 'Temporada de premios', icon: 'emoji-events', params: { 'primary_release_date.gte': `${date.getFullYear() - 1}-01-01`, 'vote_count.gte': '500', sort_by: 'vote_average.desc' } };
+  return null;
+};
+
+let keywordCache = {};
+export const getSeasonal = async (theme) => {
+  if (!theme) return [];
+  if (theme.keyword) {
+    let kid = keywordCache[theme.keyword];
+    if (!kid) {
+      try {
+        const k = await fetchFromTMDB('/search/keyword', { query: theme.keyword });
+        kid = ((k?.results || []).find((x) => x.name.toLowerCase() === theme.keyword) || k?.results?.[0])?.id;
+        if (kid) keywordCache[theme.keyword] = kid;
+      } catch (e) { /* nada */ }
+    }
+    if (!kid) return [];
+    const [movies, tv] = await Promise.all([
+      discover('movie', { with_keywords: String(kid), sort_by: 'popularity.desc', 'vote_count.gte': '100' }),
+      discover('tv', { with_keywords: String(kid), sort_by: 'popularity.desc' }),
+    ]);
+    return [...movies.slice(0, 14), ...tv.slice(0, 4)];
+  }
+  return discover('movie', { sort_by: 'popularity.desc', ...theme.params });
+};
+
+// Filas de géneros al azar (cambian cada vez que abres la app)
+const GENRE_ROWS = [
+  { title: 'Cine clásico', type: 'movie', params: { 'primary_release_date.lte': '1975-12-31', 'vote_count.gte': '800', sort_by: 'vote_average.desc' } },
+  { title: 'Acción', type: 'movie', params: { with_genres: '28', 'vote_count.gte': '1500', sort_by: 'popularity.desc' } },
+  { title: 'Ciencia ficción', type: 'movie', params: { with_genres: '878', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
+  { title: 'Comedias', type: 'movie', params: { with_genres: '35', 'vote_count.gte': '1500', sort_by: 'popularity.desc' } },
+  { title: 'Animación', type: 'movie', params: { with_genres: '16', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
+  { title: 'Thrillers', type: 'movie', params: { with_genres: '53', 'vote_count.gte': '1500', sort_by: 'popularity.desc' } },
+  { title: 'Fantasía', type: 'movie', params: { with_genres: '14', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
+  { title: 'Cine de crímenes', type: 'movie', params: { with_genres: '80', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
+  { title: 'Documentales', type: 'movie', params: { with_genres: '99', 'vote_count.gte': '300', sort_by: 'vote_average.desc' } },
+  { title: 'Cine español', type: 'movie', params: { with_origin_country: 'ES', 'vote_count.gte': '300', sort_by: 'vote_average.desc' } },
+  { title: 'Series de crímenes', type: 'tv', params: { with_genres: '80', 'vote_count.gte': '500', sort_by: 'vote_average.desc' } },
+  { title: 'Series de ciencia ficción y fantasía', type: 'tv', params: { with_genres: '10765', 'vote_count.gte': '500', sort_by: 'vote_average.desc' } },
+  { title: 'Series de comedia', type: 'tv', params: { with_genres: '35', 'vote_count.gte': '500', sort_by: 'vote_average.desc' } },
+  { title: 'Miniseries y dramas', type: 'tv', params: { with_genres: '18', 'vote_count.gte': '800', sort_by: 'vote_average.desc' } },
+];
+const shuffled = [...GENRE_ROWS].sort(() => Math.random() - 0.5);
+export const pickGenreRows = (types, n = 3) => shuffled.filter((g) => types.includes(g.type)).slice(0, n);
+export const getGenreRow = async (row) => {
+  const page = 1 + Math.floor(Math.random() * 3);
+  return discover(row.type, { ...row.params, page });
+};
+
+// Enlace de Steam del juego (página de la tienda, donde está el botón de deseados)
+export const steamUrlFor = (details) => {
+  const url = (details?.raw?.websites || []).find((u) => typeof u === 'string' && /store\.steampowered\.com\/app\//.test(u));
+  return url || null;
+};
+
 // ---------- Búsqueda ----------
+// Busca en varias categorías a la vez y mezcla los resultados
+export const searchAll = async (types, q) => {
+  const lists = await Promise.all(types.map((t) => searchCatalog(t, q)));
+  const out = [];
+  for (let i = 0; out.length < 60 && lists.some((l) => l[i]); i++) for (const l of lists) if (l[i]) out.push(l[i]);
+  return out.filter((c) => c && c.title);
+};
+
 export const searchCatalog = async (type, q) => {
   try {
     if (type === 'movie') return (await searchMovies(q)).map((x) => toCard('movie', x));

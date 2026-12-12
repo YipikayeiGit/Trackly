@@ -36,7 +36,13 @@ const toTime = (v) => {
 };
 
 // Fecha en la que se terminó (o se tocó por última vez) un elemento
-export const doneTime = (it) => toTime(it?.updatedAt) || toTime(it?.timestamp) || toTime(it?.addedAt);
+// 'long_ago' = el usuario lo marcó como visto "hace tiempo": sin fecha (no cuenta en temporadas)
+export const doneTime = (it) => {
+  if (it?.watchedAt === 'long_ago') return 0;
+  return toTime(it?.watchedAt) || toTime(it?.updatedAt) || toTime(it?.timestamp) || toTime(it?.addedAt);
+};
+// Para ordenar la actividad: cuándo se tocó por última vez
+export const touchTime = (it) => toTime(it?.updatedAt) || toTime(it?.timestamp) || toTime(it?.addedAt);
 
 // Elementos terminados de un tipo, como [{ id, t }]
 export const completedOf = (userData, type) => {

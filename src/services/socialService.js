@@ -7,7 +7,7 @@ import {
 } from 'firebase/firestore';
 import { getUserSnap } from './userDirectory';
 import { getUserPreferences } from './storageService';
-import { FIELD_BY_TYPE, doneTime } from '../shared/missionsEngine';
+import { FIELD_BY_TYPE, doneTime, touchTime } from '../shared/missionsEngine';
 import { imageOfItem, titleOfItem, yearOfItem } from '../config/theme';
 
 const ACTIVE_STATUS = {
@@ -103,7 +103,7 @@ export const buildActivity = (friends, enabledTypes, max = 80) => {
       const arr = Array.isArray(f.data[FIELD_BY_TYPE[type]]) ? f.data[FIELD_BY_TYPE[type]] : [];
       for (const it of arr) {
         if (!it || it.id === undefined || !ACTIVE_STATUS[type].includes(it.status)) continue;
-        const t = doneTime(it);
+        const t = it.status === DONE[type] ? doneTime(it) : touchTime(it);
         out.push({
           aid: activityId(f.id, type, it.id),
           ownerId: f.id,
@@ -112,6 +112,7 @@ export const buildActivity = (friends, enabledTypes, max = 80) => {
           type,
           done: it.status === DONE[type],
           rating: Number(it.userRating) > 0 ? Math.round(Number(it.userRating)) : null,
+          comment: typeof it.comment === 'string' ? it.comment : '',
           t,
           item: it,
           title: titleOfItem(it),
@@ -134,7 +135,7 @@ export const friendsRatingsFor = async (type, itemId) => {
     const it = arr.find((x) => x && String(x.id) === id);
     if (!it) continue;
     const r = Number(it.userRating) > 0 ? Math.round(Number(it.userRating)) : null;
-    out.push({ id: f.id, name: f.name, photo: f.photo, rating: r, status: it.status });
+    out.push({ id: f.id, name: f.name, photo: f.photo, rating: r, status: it.status, comment: typeof it.comment === 'string' ? it.comment : '' });
   }
   return out.sort((a, b) => (b.rating || 0) - (a.rating || 0));
 };

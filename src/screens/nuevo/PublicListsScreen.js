@@ -46,10 +46,7 @@ export default function PublicListsScreen({ navigation }) {
 
   const featured = lists.find((l) => l.featured) || lists[0];
   const cats = [...new Set(lists.map((l) => l.category).filter(Boolean))];
-  const people = (l) => {
-    const n = followers[l.id] || 0;
-    return n ? ` · ${n} ${n === 1 ? 'persona la sigue' : 'personas la siguen'}` : '';
-  };
+  const people = () => '';
   const mineFirst = [...lists].filter((l) => cat === 'all' || l.category === cat).sort((a, b) => (followed.includes(b.id) ? 1 : 0) - (followed.includes(a.id) ? 1 : 0));
   const covers = (l, n) => (l.items || []).slice(0, n).map((i) => imageUrl(i.image, 'w185')).filter(Boolean);
 

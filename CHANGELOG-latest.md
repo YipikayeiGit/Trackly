@@ -1,9 +1,7 @@
-Trackly 1.2.0 — el nuevo Trackly, ahora completo
+Trackly 1.3.0
 
-- Inicio nuevo: tendencias, «Porque viste…», noticias para ti, lo que ven tus amigos y lo más añadido en Trackly.
-- Buscador nuevo de películas, series, juegos y libros (con lo más visto en Netflix, Prime Video, Disney+…).
-- Ficha nueva para todo: Pendiente / Viendo / Vista, tu nota, amigos que lo han visto, dónde verla, reparto, dirección y guion, tráiler dentro de la app y similares. En series, episodios por temporada.
-- Biblioteca nueva: tu año en Trackly, En curso / Pendientes / Terminados y tus listas.
-- Perfil con nivel, insignias, favoritos y compatibilidad con tus amigos. Ajustes (categorías, idioma, cerrar sesión) desde Perfil.
-- Social, Noticias, Misiones y Listas renovadas.
-- Arreglado: la actividad de amigos y las noticias no salían para algunas cuentas.
+- Inicio: amigos en carteles, fila de temporada automática (Navidad, Halloween…), lo más visto en cada plataforma, estrenos digitales, listas sugeridas (añade títulos sueltos o la lista entera), géneros al azar y «Porque te gustó…» al final. Fuera «lo más añadido en Trackly».
+- Social más visual y compacto: actividad en carteles de dos en dos; los comentarios se abren al tocar el bocadillo.
+- Ficha: opción discreta «Lo he dejado» (abandonado), fecha en que lo viste editable o «hace tiempo», comentario corto que ven tus amigos como bocadillo, solo opiniones de amigos, Steam para juegos. Sin enlaces de Amazon.
+- Buscar: películas, series, juegos y libros a la vez, con etiqueta de tipo.
+- Biblioteca: Terminados por meses, con filtros Este mes / Este año / Todo, y Abandonados.

@@ -1,17 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Linking, Alert, useWindowDimensions,
+  Modal, TextInput, Platform,
 } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { WebView } from 'react-native-webview';
 import { auth } from '../../config/firebase';
 import { C, TYPE_META, openItem } from '../../config/theme';
-import { getDetails, getSeasons, realId } from '../../services/catalogService';
-import { saveItem, getItemStatus, invalidateLocalListCache } from '../../services/storageService';
+import { getDetails, getSeasons, realId, steamUrlFor } from '../../services/catalogService';
+import { saveItem, getItemStatus, invalidateLocalListCache, getCachedLocalList } from '../../services/storageService';
 import { friendsRatingsFor } from '../../services/socialService';
-import { Ratings } from '../../components/social/ItemSocialBlock';
 import RecommendModal from '../../components/social/RecommendModal';
 import AddToCustomListsModal from '../../components/AddToCustomListsModal';
 import Avatar from '../../components/social/Avatar';
@@ -118,17 +119,31 @@ export default function FichaScreen({ navigation, route, type }) {
   const [recommendOpen, setRecommendOpen] = useState(false);
   const [listsOpen, setListsOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [watchedAt, setWatchedAt] = useState(null);
+  const [comment, setComment] = useState('');
+  const [commentDraft, setCommentDraft] = useState('');
+  const [editingComment, setEditingComment] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const isGuest = !auth.currentUser || auth.currentUser.isAnonymous;
   const id = realId(base.id);
 
   useEffect(() => {
     let alive = true;
     getDetails(type, base).then((x) => alive && setD(x)).catch(() => alive && setD({ type, id, raw: base, title: base.title || base.name || '', cast: [], crew: [], providers: [], videos: [], similar: [] }));
-    getItemStatus(type, id).then((s) => {
-      if (!alive || !s) return;
-      setStatus(s.status || null);
-      setRating(Number(s.userRating) || 0);
-      setWatched(Array.isArray(s.watchedEpisodes) ? s.watchedEpisodes : []);
+    // Primero lo guardado en el móvil (al momento); si no está, lo de la cuenta
+    getCachedLocalList(LOCAL_KEYS[type]).then(async (local) => {
+      let it = (local || []).find((x) => x && String(x.id) === String(id));
+      if (!it) {
+        const s = await getItemStatus(type, id).catch(() => null);
+        it = s?.status ? { ...(s.item || {}), status: s.status, userRating: s.userRating, additionalInfo: { watchedEpisodes: s.watchedEpisodes } } : null;
+      }
+      if (!alive || !it) return;
+      setStatus(it.status || null);
+      setRating(Number(it.userRating) || 0);
+      setWatched(Array.isArray(it.additionalInfo?.watchedEpisodes) ? it.additionalInfo.watchedEpisodes : []);
+      setWatchedAt(it.watchedAt || null);
+      setComment(typeof it.comment === 'string' ? it.comment : '');
     }).catch(() => {});
     friendsRatingsFor(type, id).then((f) => alive && setFriends(f)).catch(() => {});
     if (type === 'tv') getSeasons(id).then((s) => alive && setSeasons(s || []));
@@ -137,10 +152,14 @@ export default function FichaScreen({ navigation, route, type }) {
 
   const itemToSave = useCallback(() => ({ ...(d?.raw || base), id }), [d, base, id]);
 
-  const persist = async (newStatus, newRating = rating, newWatched = watched) => {
+  const persist = async (newStatus, newRating = rating, newWatched = watched, extra = {}) => {
     setSaving(true);
     try {
-      await saveItem(type, itemToSave(), newStatus, newStatus ? newRating || null : null, type === 'tv' ? (newStatus ? newWatched : []) : []);
+      const base = { ...itemToSave(), comment, ...extra };
+      // Si deja de estar terminado, se olvida la fecha
+      if (newStatus !== DONE[type] && extra.watchedAt === undefined) base.watchedAt = null;
+      else if (extra.watchedAt === undefined && watchedAt) base.watchedAt = watchedAt;
+      await saveItem(type, base, newStatus, newStatus ? newRating || null : null, type === 'tv' ? (newStatus ? newWatched : []) : []);
       invalidateLocalListCache(LOCAL_KEYS[type]);
     } catch (e) {
       Alert.alert('No se pudo guardar', 'Comprueba tu conexión e inténtalo de nuevo.');
@@ -162,16 +181,64 @@ export default function FichaScreen({ navigation, route, type }) {
     if (type === 'tv' && value === 'Watched' && seasons.length) w = allEpisodeIds();
     setStatus(value);
     setWatched(w);
-    await persist(value, rating, w);
+    if (value === DONE[type]) {
+      const when = watchedAt || new Date().toISOString();
+      setWatchedAt(when);
+      await persist(value, rating, w, { watchedAt: when });
+    } else {
+      setWatchedAt(null);
+      await persist(value, rating, w);
+    }
+  };
+
+  const changeDate = async (when) => {
+    setDateOpen(false);
+    setPickerOpen(false);
+    setWatchedAt(when);
+    const st = DONE[type];
+    setStatus(st);
+    await persist(st, rating, type === 'tv' && seasons.length ? allEpisodeIds() : watched, { watchedAt: when });
+  };
+
+  const saveComment = async () => {
+    const text = commentDraft.trim().slice(0, 140);
+    setComment(text);
+    setEditingComment(false);
+    if (status) await persist(status, rating, watched, { comment: text });
+  };
+
+  const toggleAbandoned = async () => {
+    if (status === 'Abandoned') {
+      setStatus('Watchlist');
+      await persist('Watchlist');
+    } else {
+      Alert.alert('¿Lo has dejado?', 'Se quedará en tu biblioteca como abandonado. No sale en la actividad de tus amigos.', [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Marcar como abandonado', onPress: async () => { setStatus('Abandoned'); setWatchedAt(null); await persist('Abandoned'); } },
+      ]);
+    }
+  };
+
+  const fmtDate = (v) => {
+    if (!v) return '';
+    if (v === 'long_ago') return 'hace tiempo';
+    const d = new Date(v);
+    return isNaN(d) ? '' : `el ${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   };
 
   const onRate = async (r) => {
     let st = status;
     // Puntuar algo que no estaba empezado lo marca como terminado
-    if (!st || st === 'Watchlist') st = DONE[type];
+    if (!st || st === 'Watchlist' || st === 'Abandoned') st = DONE[type];
     setRating(r);
     setStatus(st);
-    await persist(st, r);
+    if (st === DONE[type] && !watchedAt) {
+      const when = new Date().toISOString();
+      setWatchedAt(when);
+      await persist(st, r, watched, { watchedAt: when });
+    } else {
+      await persist(st, r);
+    }
   };
 
   const toggleEpisodes = async (ids, on) => {
@@ -188,9 +255,8 @@ export default function FichaScreen({ navigation, route, type }) {
   const meta = TYPE_META[type];
   const heroH = 300;
   const rated = friends.filter((f) => f.status && f.status !== 'Watchlist');
-  const amazonUrl = type === 'movie' || type === 'tv'
-    ? `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${encodeURIComponent(d?.title || '')}&tag=trackly-21`
-    : `https://www.amazon.es/s?k=${encodeURIComponent(`${d?.title || ''} ${type === 'game' ? 'juego' : 'libro'}`)}&tag=trackly-21`;
+  const steamUrl = type === 'game' && d ? (steamUrlFor(d) || `https://store.steampowered.com/search/?term=${encodeURIComponent(d.title || '')}`) : null;
+  const doneVerb = type === 'game' ? 'Terminado' : type === 'book' ? 'Leído' : 'Vista';
 
   return (
     <View style={styles.container}>
@@ -247,32 +313,87 @@ export default function FichaScreen({ navigation, route, type }) {
           })}
         </View>
 
-        {/* Tu nota */}
+        {/* Abandonado (discreto) y fecha */}
+        <View style={styles.subRow}>
+          {status === DONE[type] ? (
+            <TouchableOpacity onPress={() => setDateOpen(true)} style={styles.subBtn}>
+              <MaterialIcons name="event" size={15} color={C.muted} />
+              <Text style={styles.subText}>{doneVerb} {fmtDate(watchedAt) || 'sin fecha'} · <Text style={styles.subLink}>Cambiar</Text></Text>
+            </TouchableOpacity>
+          ) : status === 'Abandoned' ? (
+            <View style={styles.abandonPill}><Text style={styles.abandonText}>Abandonado</Text></View>
+          ) : <View />}
+          {status !== DONE[type] ? (
+            <TouchableOpacity onPress={toggleAbandoned} hitSlop={8}>
+              <Text style={styles.subLinkMuted}>{status === 'Abandoned' ? 'Deshacer' : 'Lo he dejado'}</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity onPress={() => changeDate('long_ago')} hitSlop={8}>
+              <Text style={styles.subLinkMuted}>{watchedAt === 'long_ago' ? '' : `${type === 'movie' || type === 'tv' ? 'La vi' : type === 'book' ? 'Lo leí' : 'Lo jugué'} hace tiempo`}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Tu nota y tu comentario corto */}
         <View style={styles.rateRow}>
           <Text style={styles.rateLabel}>Tu nota</Text>
           <Stars value={rating} onChange={onRate} size={30} />
           <Text style={styles.rateNum}>{rating ? `${rating}/10` : ''}</Text>
         </View>
-
-        {/* Amigos y comunidad */}
-        {rated.length ? (
-          <View style={styles.friendsBox}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ flexDirection: 'row' }}>
-                {rated.slice(0, 3).map((f, i) => (
-                  <Avatar key={f.id} name={f.name} photo={f.photo} size={30} style={{ marginLeft: i ? -8 : 0, borderWidth: 2, borderColor: C.surface }} />
-                ))}
+        {status ? (
+          editingComment ? (
+            <View style={styles.commentEdit}>
+              <TextInput
+                style={styles.commentInput}
+                value={commentDraft}
+                onChangeText={(v) => setCommentDraft(v.slice(0, 140))}
+                placeholder="Una frase para tus amigos (opcional)"
+                placeholderTextColor={C.faint}
+                autoFocus
+                multiline
+              />
+              <View style={styles.commentActions}>
+                <Text style={styles.commentCount}>{commentDraft.length}/140</Text>
+                <TouchableOpacity onPress={() => setEditingComment(false)} style={{ padding: 6 }}><Text style={styles.subLinkMuted}>Cancelar</Text></TouchableOpacity>
+                <TouchableOpacity onPress={saveComment} style={{ padding: 6, marginLeft: 8 }}><Text style={styles.subLink}>Guardar</Text></TouchableOpacity>
               </View>
-              <Text style={styles.friendsText} numberOfLines={2}>
-                <Text style={styles.bold}>{rated.slice(0, 2).map((f) => f.name).join(', ')}{rated.length > 2 ? ` y ${rated.length - 2} más` : ''}</Text>
-                {' '}{rated.length === 1 ? 'lo ha' : 'lo han'} {type === 'game' ? 'jugado' : type === 'book' ? 'leído' : 'visto'}
-              </Text>
             </View>
-          </View>
+          ) : (
+            <TouchableOpacity style={styles.myComment} onPress={() => { setCommentDraft(comment); setEditingComment(true); }} activeOpacity={0.85}>
+              <MaterialIcons name="chat-bubble-outline" size={16} color={comment ? C.text : C.muted} />
+              <Text style={[styles.myCommentText, !comment && { color: C.muted }]} numberOfLines={3}>
+                {comment ? `«${comment}»` : 'Añade un comentario corto para tus amigos'}
+              </Text>
+            </TouchableOpacity>
+          )
         ) : null}
-        <View style={{ marginHorizontal: 16 }}>
-          <Ratings type={type} id={id} />
-        </View>
+
+        {/* Lo que opinan tus amigos */}
+        {rated.length ? (
+          <>
+            <SectionHeader title="Tus amigos" />
+            <View style={{ marginHorizontal: 16 }}>
+              {rated.map((f) => (
+                <View key={f.id} style={styles.friendRow}>
+                  <Avatar name={f.name} photo={f.photo} size={36} />
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <Text style={styles.friendName}>{f.name}</Text>
+                      {f.rating ? <Text style={styles.friendStars}>{'★'.repeat(Math.floor(f.rating / 2))}{f.rating % 2 ? '½' : ''}</Text> : null}
+                      <Text style={styles.friendStatus}>{f.status === 'Abandoned' ? 'lo dejó' : f.status === DONE[type] ? (type === 'game' ? 'lo terminó' : type === 'book' ? 'lo leyó' : 'la vio') : 'en curso'}</Text>
+                    </View>
+                    {f.comment ? (
+                      <View style={styles.bubble}>
+                        <View style={styles.bubbleTip} />
+                        <Text style={styles.bubbleText}>{f.comment}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+              ))}
+            </View>
+          </>
+        ) : null}
 
         {/* Episodios */}
         {type === 'tv' && seasons.length ? (
@@ -282,10 +403,10 @@ export default function FichaScreen({ navigation, route, type }) {
           </>
         ) : null}
 
-        {/* Dónde verla */}
-        {d ? (
+        {/* Dónde verla / Steam */}
+        {d && (d.providers?.length || steamUrl) ? (
           <>
-            <SectionHeader title={type === 'movie' || type === 'tv' ? 'Dónde verla' : type === 'game' ? 'Dónde conseguirlo' : 'Dónde conseguirlo'} />
+            <SectionHeader title={type === 'game' ? 'Dónde conseguirlo' : 'Dónde verla'} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
               {(d.providers || []).map((p) => (
                 <TouchableOpacity key={p.id} style={styles.provider} onPress={() => p.url && Linking.openURL(p.url).catch(() => {})}>
@@ -293,11 +414,18 @@ export default function FichaScreen({ navigation, route, type }) {
                   <Text style={styles.providerText}>{p.name}</Text>
                 </TouchableOpacity>
               ))}
-              <TouchableOpacity style={styles.provider} onPress={() => Linking.openURL(amazonUrl).catch(() => {})}>
-                <MaterialIcons name={type === 'movie' || type === 'tv' ? 'play-circle-filled' : 'shopping-cart'} size={22} color="#00A8E1" />
-                <Text style={styles.providerText}>{type === 'movie' || type === 'tv' ? 'Alquilar en Prime Video' : 'Comprar en Amazon'}</Text>
-              </TouchableOpacity>
+              {steamUrl ? (
+                <TouchableOpacity style={styles.provider} onPress={() => Linking.openURL(steamUrl).catch(() => {})}>
+                  <MaterialIcons name="favorite-border" size={20} color="#66C0F4" />
+                  <Text style={styles.providerText}>{steamUrlFor(d) ? 'Añadir a deseados en Steam' : 'Buscar en Steam'}</Text>
+                </TouchableOpacity>
+              ) : null}
             </ScrollView>
+          </>
+        ) : d && (type === 'movie' || type === 'tv') ? (
+          <>
+            <SectionHeader title="Dónde verla" />
+            <Text style={[styles.subText, { marginHorizontal: 16 }]}>Ahora mismo no está en ninguna plataforma de suscripción en España.</Text>
           </>
         ) : null}
 
@@ -378,6 +506,32 @@ export default function FichaScreen({ navigation, route, type }) {
         ) : null}
       </ScrollView>
 
+      <Modal visible={dateOpen} transparent animationType="fade" onRequestClose={() => setDateOpen(false)}>
+        <TouchableOpacity style={styles.modalBg} activeOpacity={1} onPress={() => setDateOpen(false)}>
+          <View style={styles.modal}>
+            <Text style={styles.modalTitle}>¿Cuándo {type === 'movie' || type === 'tv' ? 'la viste' : type === 'book' ? 'lo leíste' : 'lo terminaste'}?</Text>
+            <TouchableOpacity style={styles.modalOpt} onPress={() => changeDate(new Date().toISOString())}><Text style={styles.modalOptText}>Hoy</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.modalOpt} onPress={() => changeDate(new Date(Date.now() - 86400000).toISOString())}><Text style={styles.modalOptText}>Ayer</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.modalOpt} onPress={() => setPickerOpen(true)}><Text style={styles.modalOptText}>Elegir fecha…</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.modalOpt} onPress={() => changeDate('long_ago')}><Text style={styles.modalOptText}>Hace tiempo (sin fecha)</Text></TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+      {pickerOpen ? (
+        <DateTimePicker
+          value={watchedAt && watchedAt !== 'long_ago' && !isNaN(new Date(watchedAt)) ? new Date(watchedAt) : new Date()}
+          mode="date"
+          maximumDate={new Date()}
+          display={Platform.OS === 'ios' ? 'inline' : 'default'}
+          onChange={(e, date) => {
+            setPickerOpen(false);
+            if (e?.type === 'set' && date) {
+              const noon = new Date(date); noon.setHours(12, 0, 0, 0);
+              changeDate(noon.toISOString());
+            }
+          }}
+        />
+      ) : null}
       {d ? <RecommendModal visible={recommendOpen} type={type} item={{ ...d.raw, id, title: d.title }} onClose={() => setRecommendOpen(false)} /> : null}
       <AddToCustomListsModal visible={listsOpen} onClose={() => setListsOpen(false)} item={itemToSave()} itemType={type} />
     </View>
@@ -408,6 +562,31 @@ const styles = StyleSheet.create({
   rateRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 14, marginHorizontal: 16, marginTop: 10, paddingHorizontal: 14, paddingVertical: 10 },
   rateLabel: { color: C.text, fontWeight: '700', fontSize: 15, marginRight: 12 },
   rateNum: { color: C.gold, fontWeight: '800', marginLeft: 'auto' },
+  subRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 16, marginTop: 8, minHeight: 24 },
+  subBtn: { flexDirection: 'row', alignItems: 'center' },
+  subText: { color: C.muted, fontSize: 13, marginLeft: 5 },
+  subLink: { color: C.accent, fontWeight: '700' },
+  subLinkMuted: { color: C.faint, fontSize: 12, fontWeight: '600' },
+  abandonPill: { backgroundColor: C.surface2, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  abandonText: { color: C.muted, fontSize: 12, fontWeight: '700' },
+  myComment: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: C.border, borderStyle: 'dashed' },
+  myCommentText: { color: C.text, marginLeft: 8, flex: 1, fontStyle: 'italic' },
+  commentEdit: { backgroundColor: C.surface, borderRadius: 12, marginHorizontal: 16, marginTop: 8, padding: 10 },
+  commentInput: { color: C.text, minHeight: 44, fontSize: 14 },
+  commentActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
+  commentCount: { color: C.faint, fontSize: 11, marginRight: 'auto' },
+  friendRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
+  friendName: { color: C.text, fontWeight: '700', fontSize: 14 },
+  friendStars: { color: C.gold, marginLeft: 8, fontSize: 14 },
+  friendStatus: { color: C.faint, fontSize: 12, marginLeft: 8 },
+  bubble: { alignSelf: 'flex-start', backgroundColor: C.surface, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, marginTop: 7, maxWidth: '100%' },
+  bubbleTip: { position: 'absolute', top: -5, left: 12, width: 10, height: 10, backgroundColor: C.surface, transform: [{ rotate: '45deg' }] },
+  bubbleText: { color: C.text, fontSize: 13, lineHeight: 18 },
+  modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 24 },
+  modal: { backgroundColor: C.surface, borderRadius: 16, padding: 16 },
+  modalTitle: { color: C.text, fontSize: 17, fontWeight: '800', marginBottom: 8 },
+  modalOpt: { paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border },
+  modalOptText: { color: C.text, fontSize: 15 },
   friendsBox: { backgroundColor: C.surface, borderRadius: 14, marginHorizontal: 16, marginTop: 10, padding: 12 },
   friendsText: { color: C.muted, fontSize: 13, marginLeft: 10, flex: 1 },
   bold: { color: C.text, fontWeight: '700' },
