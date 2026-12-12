@@ -10,6 +10,8 @@ on:
       - 'docs/**'
       - 'README.md'
       - 'tests/**'
+      - 'api/**'
+      - 'vercel.json'
       - 'firestore.rules'
       - 'firestore.transition.rules'
       - '.github/workflows/rules-test.yml'
