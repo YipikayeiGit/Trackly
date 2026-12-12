@@ -1,4 +1,5 @@
 import { handleCors } from './_lib/auth.js';
+// Comprobación de estado del servidor.
 
 export default async function handler(req, res) {
   if (handleCors(req, res)) return;
