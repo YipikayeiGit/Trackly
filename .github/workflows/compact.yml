@@ -1,0 +1,34 @@
+name: Compactar datos de usuarios
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/compact.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aggregate
+  cancel-in-progress: false
+
+jobs:
+  compact:
+    runs-on: ubuntu-latest
+    env:
+      MODE: dry   # cambiar a "apply" para ejecutar de verdad
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar
+        working-directory: scripts/admin
+        run: npm install --no-audit --no-fund
+      - name: Compactar (solo totales)
+        working-directory: scripts/admin
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node compact.mjs
