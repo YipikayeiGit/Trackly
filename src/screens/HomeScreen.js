@@ -42,7 +42,6 @@ import { changeLanguage } from '../i18n/i18n'; // 🔥 IMPORTAR changeLanguage p
 import { navigateToDetails } from '../utils/navigationUtils';
 import { useGlobalCounts } from '../contexts/GlobalCountsContext';
 import { markStartupMilestone } from '../utils/startupTiming';
-import StartupTimingOverlay from '../components/StartupTimingOverlay';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const GRID_PADDING = 16; // Incrementado para mejor centrado
@@ -3441,7 +3440,6 @@ const HomeScreen = () => {
         translucent={false}
         animated={true}
       />
-      <StartupTimingOverlay />
       {!categoriesLoaded ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#E50914" />

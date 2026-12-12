@@ -3,3 +3,4 @@
 - Contadores globales más rápidos: la app ya no descarga datos de otros usuarios.
 - Las consultas a TMDB e IGDB pasan siempre por el servidor de Trackly.
 - Se retira la sección de música.
+- Se recupera el icono de siempre y se quitan los mensajes de diagnóstico.
