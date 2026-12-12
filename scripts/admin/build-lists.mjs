@@ -1,0 +1,116 @@
+// Publica el contenido de content/ en Firestore:
+//  - content/lists.json    -> publicData/lists (listas públicas resueltas contra TMDB)
+//  - content/missions.json -> publicData/missions (temporadas y misiones)
+// TMDB se consulta a través del proxy de Vercel de Trackly: aquí no hay ninguna clave.
+import { readFileSync } from 'node:fs';
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+
+const API = 'https://track-all-verce.vercel.app/api/tmdb';
+const LANG = 'es-ES';
+
+const tmdb = async (endpoint, params = {}) => {
+  const url = `${API}?endpoint=${encodeURIComponent(endpoint)}&params=${encodeURIComponent(JSON.stringify({ language: LANG, ...params }))}`;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const r = await fetch(url);
+    if (r.ok) return r.json();
+    if (attempt === 3) throw new Error(`TMDB ${endpoint}: HTTP ${r.status}`);
+    await new Promise((res) => setTimeout(res, 1500 * attempt));
+  }
+};
+
+const toItem = (x) => ({
+  id: x.id,
+  title: String(x.title || x.name || '').slice(0, 200),
+  year: String(x.release_date || x.first_air_date || '').slice(0, 4),
+  image: x.poster_path || null,
+});
+
+const pages = async (endpoint, params, n) => {
+  const out = [];
+  for (let p = 1; p <= (n || 1); p++) {
+    const d = await tmdb(endpoint, { ...params, page: p });
+    out.push(...(d?.results || []));
+    if (!d || p >= (d.total_pages || 1)) break;
+  }
+  return out;
+};
+
+const resolvers = {
+  tmdb_pages: (s) => pages(s.endpoint, s.params || {}, s.pages),
+  discover: (s) => pages(s.endpoint, s.params || {}, s.pages),
+  async titles(s, list) {
+    const out = [];
+    const endpoint = list.type === 'tv' ? '/search/tv' : '/search/movie';
+    for (const [query, year] of s.items) {
+      const yearKey = list.type === 'tv' ? 'first_air_date_year' : 'primary_release_year';
+      let d = await tmdb(endpoint, year ? { query, [yearKey]: year } : { query });
+      if (!d?.results?.length && year) d = await tmdb(endpoint, { query });
+      if (d?.results?.length) out.push(d.results[0]);
+      else console.warn(`  No encontrado: ${query} (${year || ''})`);
+    }
+    return out;
+  },
+  async keyword(s) {
+    const k = await tmdb('/search/keyword', { query: s.keyword });
+    const hit = (k?.results || []).find((x) => x.name.toLowerCase() === s.keyword.toLowerCase()) || k?.results?.[0];
+    if (!hit) throw new Error(`Palabra clave no encontrada: ${s.keyword}`);
+    return pages('/discover/movie', { with_keywords: String(hit.id), sort_by: s.sort_by || 'vote_count.desc' }, s.pages);
+  },
+  async company(s) {
+    const c = await tmdb('/search/company', { query: s.company });
+    const hit = (c?.results || []).find((x) => x.name.toLowerCase() === s.company.toLowerCase()) || c?.results?.[0];
+    if (!hit) throw new Error(`Productora no encontrada: ${s.company}`);
+    return pages('/discover/movie', { with_companies: String(hit.id), sort_by: s.sort_by || 'vote_count.desc' }, s.pages);
+  },
+  async director(s) {
+    const p = await tmdb('/search/person', { query: s.person });
+    const person = (p?.results || []).find((x) => x.known_for_department === 'Directing') || p?.results?.[0];
+    if (!person) throw new Error(`Persona no encontrada: ${s.person}`);
+    const credits = await tmdb(`/person/${person.id}/movie_credits`);
+    return (credits?.crew || [])
+      .filter((c) => c.job === 'Director' && c.release_date && !(c.genre_ids || []).includes(99))
+      .sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0));
+  },
+};
+
+const { lists: defs } = JSON.parse(readFileSync('../../content/lists.json', 'utf8'));
+const missions = JSON.parse(readFileSync('../../content/missions.json', 'utf8'));
+delete missions._info;
+
+const lists = {};
+for (const def of defs) {
+  const resolve = resolvers[def.source?.kind];
+  if (!resolve) throw new Error(`Tipo de fuente desconocido en ${def.id}`);
+  const raw = await resolve(def.source, def);
+  const seen = new Set();
+  const items = [];
+  for (const x of raw) {
+    if (!x || seen.has(x.id)) continue;
+    seen.add(x.id);
+    items.push(toItem(x));
+    if (def.limit && items.length >= def.limit) break;
+  }
+  const { source, limit, ...meta } = def;
+  lists[def.id] = { ...meta, items };
+  console.log(`Lista ${def.id}: ${items.length} elementos`);
+}
+
+// Comprobar que las misiones apuntan a listas que existen
+for (const m of missions.missions) {
+  if (m.listId && !lists[m.listId]) throw new Error(`La misión ${m.id} usa una lista que no existe: ${m.listId}`);
+}
+
+const size = Buffer.byteLength(JSON.stringify(lists));
+if (size > 900_000) throw new Error(`Las listas ocupan demasiado (${size} bytes)`);
+
+if (process.env.DRY_RUN) {
+  console.log(`Simulación: ${Math.round(size / 1024)} KB, no se escribe nada.`);
+  process.exit(0);
+}
+
+initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+const db = getFirestore();
+await db.doc('publicData/lists').set({ lists, updatedAt: FieldValue.serverTimestamp() });
+await db.doc('publicData/missions').set({ ...missions, updatedAt: FieldValue.serverTimestamp() });
+console.log(`Publicado: ${Object.keys(lists).length} listas (${Math.round(size / 1024)} KB) y ${missions.missions.length} misiones.`);

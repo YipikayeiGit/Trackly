@@ -1,0 +1,97 @@
+{
+  "_info": "Listas públicas de Trackly. Las resuelve scripts/admin/build-lists.mjs contra TMDB y las publica en publicData/lists. Para añadir una lista, copia un bloque y cambia el id.",
+  "lists": [
+    {
+      "id": "top100",
+      "title": "Las 100 mejor valoradas",
+      "description": "Las películas con mejor nota en TMDB, la base de datos que usa Trackly.",
+      "type": "movie",
+      "icon": "emoji-events",
+      "color": "#F2C14E",
+      "source": { "kind": "tmdb_pages", "endpoint": "/movie/top_rated", "pages": 5 },
+      "limit": 100
+    },
+    {
+      "id": "oscar-2026",
+      "title": "Nominadas al Óscar 2026",
+      "description": "Las diez candidatas a mejor película en la 98.ª edición de los Óscar.",
+      "type": "movie",
+      "icon": "star",
+      "color": "#E5533D",
+      "featured": true,
+      "source": {
+        "kind": "titles",
+        "items": [
+          ["One Battle After Another", 2025], ["Sinners", 2025], ["Hamnet", 2025],
+          ["Marty Supreme", 2025], ["Frankenstein", 2025], ["Sentimental Value", 2025],
+          ["Bugonia", 2025], ["The Secret Agent", 2025], ["F1", 2025], ["Train Dreams", 2025]
+        ]
+      }
+    },
+    {
+      "id": "navidad",
+      "title": "Cine navideño",
+      "description": "Las películas de Navidad más vistas para estas fiestas.",
+      "type": "movie",
+      "icon": "ac-unit",
+      "color": "#7FC8F8",
+      "source": { "kind": "keyword", "keyword": "christmas", "sort_by": "vote_count.desc", "pages": 2 },
+      "limit": 30
+    },
+    {
+      "id": "hitchcock",
+      "title": "Especial Hitchcock",
+      "description": "Las películas más conocidas del maestro del suspense.",
+      "type": "movie",
+      "icon": "visibility",
+      "color": "#A3A3AD",
+      "source": { "kind": "director", "person": "Alfred Hitchcock" },
+      "limit": 15
+    },
+    {
+      "id": "clasicos",
+      "title": "Clásicos del cine",
+      "description": "Películas anteriores a 1975 que siguen siendo imprescindibles.",
+      "type": "movie",
+      "icon": "movie-filter",
+      "color": "#C9A46B",
+      "source": {
+        "kind": "discover",
+        "endpoint": "/discover/movie",
+        "params": { "primary_release_date.lte": "1974-12-31", "sort_by": "vote_count.desc", "vote_average.gte": "7.6" },
+        "pages": 2
+      },
+      "limit": 30
+    },
+    {
+      "id": "ghibli",
+      "title": "Studio Ghibli",
+      "description": "Los largometrajes del estudio de Miyazaki y Takahata.",
+      "type": "movie",
+      "icon": "park",
+      "color": "#6FBF73",
+      "source": { "kind": "company", "company": "Studio Ghibli", "sort_by": "vote_count.desc", "pages": 1 },
+      "limit": 15
+    },
+    {
+      "id": "nolan",
+      "title": "Filmografía de Christopher Nolan",
+      "description": "Todas sus películas como director.",
+      "type": "movie",
+      "icon": "hourglass-bottom",
+      "color": "#5B8DEF",
+      "source": { "kind": "director", "person": "Christopher Nolan" },
+      "limit": 15
+    },
+    {
+      "id": "series-top",
+      "title": "Series imprescindibles",
+      "description": "Las series mejor valoradas en TMDB.",
+      "type": "tv",
+      "icon": "tv",
+      "color": "#B388FF",
+      "source": { "kind": "tmdb_pages", "endpoint": "/tv/top_rated", "pages": 3 },
+      "limit": 50
+    }
+  ]
+}

@@ -6,7 +6,12 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { readFileSync } from 'node:fs';
 import { compactUserData } from './compact-lib.mjs';
+
+// El mismo motor de misiones que usa la app (src/shared/missionsEngine.js)
+const engineSrc = readFileSync(new URL('../../src/shared/missionsEngine.js', import.meta.url), 'utf8');
+const { computeGamification } = await import(`data:text/javascript;base64,${Buffer.from(engineSrc).toString('base64')}`);
 
 initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const db = getFirestore();
@@ -45,6 +50,13 @@ do {
 
 const generatedAt = Timestamp.now();
 const counts = {};
+// Puntuaciones de la gente: por elemento, cuántas notas hay de cada valor (1..10)
+const ratings = {};
+const missionsSnap = await db.doc('publicData/missions').get();
+const listsSnap = await db.doc('publicData/lists').get();
+const missionsCfg = missionsSnap.exists ? missionsSnap.data() : null;
+const listsCfg = listsSnap.exists ? listsSnap.data().lists || {} : {};
+let gamified = 0;
 const users = await db.collection('users').get();
 let batch = db.batch();
 let ops = 0, profiles = 0;
@@ -63,6 +75,12 @@ for (const docSnap of users.docs) {
       seen.add(`${key}:${countKey}`);
       counts[key] ??= { watchlist: 0, playing: 0, listening: 0, completed: 0 };
       counts[key][countKey] += 1;
+      const r = Math.round(Number(it.userRating));
+      if (r >= 1 && r <= 10 && !seen.has(`${key}:rated`)) {
+        seen.add(`${key}:rated`);
+        ratings[key] ??= [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        ratings[key][r - 1] += 1;
+      }
     }
   }
 
@@ -81,6 +99,20 @@ for (const docSnap of users.docs) {
     });
     profiles++;
     if (++ops >= 400) { await batch.commit(); batch = db.batch(); ops = 0; }
+
+    // Puntos, nivel e insignias (oficiales; la app solo los muestra)
+    if (missionsCfg) {
+      const g = computeGamification(d, missionsCfg, listsCfg, Date.now());
+      batch.set(db.collection('gamification').doc(docSnap.id), {
+        points: g.points,
+        level: g.level,
+        badges: g.badges.map((b) => ({ id: b.id, name: b.name, icon: b.icon || 'emoji-events', color: b.color || '#F2C14E' })),
+        completed: g.missions.filter((m) => m.completed).map((m) => m.id),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      gamified++;
+      if (++ops >= 400) { await batch.commit(); batch = db.batch(); ops = 0; }
+    }
   }
 }
 if (ops) await batch.commit();
@@ -106,5 +138,7 @@ const payload = { counts, generatedAt, users: users.size };
 const size = Buffer.byteLength(JSON.stringify(counts));
 if (size > 900_000) throw new Error(`Los contadores ocupan demasiado (${size} bytes)`);
 await db.doc('publicData/globalCounts').set(payload);
+const ratingsSize = Buffer.byteLength(JSON.stringify(ratings));
+if (ratingsSize < 900_000) await db.doc('publicData/ratings').set({ r: ratings, generatedAt });
 
-console.log(`Contadores: ${Object.keys(counts).length} elementos (${Math.round(size / 1024)} KB). Perfiles públicos: ${profiles}. Documentos compactados: ${compacted}.`);
+console.log(`Contadores: ${Object.keys(counts).length} elementos (${Math.round(size / 1024)} KB). Perfiles públicos: ${profiles}. Documentos compactados: ${compacted}. Elementos puntuados: ${Object.keys(ratings).length}. Puntos calculados: ${gamified}.`);

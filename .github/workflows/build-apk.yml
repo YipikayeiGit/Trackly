@@ -16,6 +16,8 @@ on:
       - 'firestore.rules'
       - 'firestore.transition.rules'
       - '.github/workflows/rules-test.yml'
+      - '.github/workflows/content.yml'
+      - 'content/**'
   workflow_dispatch:
 
 permissions:

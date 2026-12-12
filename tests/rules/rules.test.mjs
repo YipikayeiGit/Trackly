@@ -117,3 +117,67 @@ test('datos públicos: lectura libre, escritura bloqueada', async () => {
   await assertFails(setDoc(doc(db('alice'), 'appState/public'), { x: 1 }));
   await assertFails(setDoc(doc(db('alice'), 'otraColeccion/x'), { x: 1 }));
 });
+
+test('me gusta: solo el dueño y sus amigos, y cada uno solo se marca a sí mismo', async () => {
+  const aid = 'reactions/alice_movie_550';
+  await assertFails(setDoc(doc(db('eve'), aid), { ownerId: 'alice', likes: ['eve'] })); // Alice no tiene a Eve
+  await assertFails(setDoc(doc(db('bob'), aid), { ownerId: 'alice', likes: ['bob', 'carol'] }));
+  await assertFails(setDoc(doc(db('bob'), aid), { ownerId: 'bob', likes: ['bob'] }));
+  await assertSucceeds(setDoc(doc(db('bob'), aid), { ownerId: 'alice', likes: ['bob'], commentCount: 0, updatedAt: 1 }));
+  await assertSucceeds(getDoc(doc(db('alice'), aid)));
+  await assertSucceeds(getDoc(doc(db('bob'), aid)));
+  await assertFails(getDoc(doc(db('eve'), aid)));
+  await assertFails(getDoc(doc(db('carol'), aid)));
+  // Alice se añade; no puede quitar a Bob
+  await assertSucceeds(updateDoc(doc(db('alice'), aid), { likes: ['bob', 'alice'] }));
+  await assertFails(updateDoc(doc(db('alice'), aid), { likes: [] }));
+  // Bob se quita a sí mismo
+  await assertSucceeds(updateDoc(doc(db('bob'), aid), { likes: ['alice'] }));
+  await assertFails(updateDoc(doc(db('bob'), aid), { likes: ['alice'], hack: true }));
+  await assertFails(deleteDoc(doc(db('alice'), aid)));
+});
+
+test('comentarios: amigos del dueño, máximo 280 caracteres, borra el autor o el dueño', async () => {
+  const c = 'reactions/alice_movie_550/comments';
+  await assertSucceeds(setDoc(doc(db('bob'), `${c}/c1`), { authorId: 'bob', authorName: 'Bob', text: '¡Qué buena!', createdAt: 1 }));
+  await assertFails(setDoc(doc(db('bob'), `${c}/c2`), { authorId: 'alice', authorName: 'Alice', text: 'suplantado', createdAt: 1 }));
+  await assertFails(setDoc(doc(db('bob'), `${c}/c3`), { authorId: 'bob', authorName: 'Bob', text: 'x'.repeat(281), createdAt: 1 }));
+  await assertFails(setDoc(doc(db('bob'), `${c}/c4`), { authorId: 'bob', authorName: 'Bob', text: '', createdAt: 1 }));
+  await assertFails(setDoc(doc(db('eve'), `${c}/c5`), { authorId: 'eve', authorName: 'Eve', text: 'hola', createdAt: 1 }));
+  await assertSucceeds(getDocs(collection(db('alice'), c)));
+  await assertFails(getDocs(collection(db('eve'), c)));
+  await assertFails(updateDoc(doc(db('bob'), `${c}/c1`), { text: 'editado' }));
+  await assertFails(deleteDoc(doc(db('carol'), `${c}/c1`)));
+  await assertSucceeds(deleteDoc(doc(db('alice'), `${c}/c1`)));
+  await assertSucceeds(setDoc(doc(db('bob'), `${c}/c6`), { authorId: 'bob', authorName: 'Bob', text: 'otra', createdAt: 1 }));
+  await assertSucceeds(deleteDoc(doc(db('bob'), `${c}/c6`)));
+});
+
+test('recomendaciones: solo a quien te tiene como amigo; el destinatario solo cambia el estado', async () => {
+  const rec = (from, to, extra = {}) => ({
+    fromId: from, fromName: 'X', toId: to, message: 'Mírala',
+    item: { type: 'movie', id: 550, title: 'El club de la lucha', image: null, year: '1999' },
+    status: 'new', createdAt: 1, ...extra,
+  });
+  await assertSucceeds(setDoc(doc(db('bob'), 'recommendations/r1'), rec('bob', 'alice')));
+  await assertFails(setDoc(doc(db('eve'), 'recommendations/r2'), rec('eve', 'alice'))); // Alice no tiene a Eve
+  await assertFails(setDoc(doc(db('bob'), 'recommendations/r3'), rec('alice', 'bob')));
+  await assertFails(setDoc(doc(db('bob'), 'recommendations/r4'), rec('bob', 'alice', { status: 'added' })));
+  await assertFails(setDoc(doc(db('bob'), 'recommendations/r5'), rec('bob', 'alice', { message: 'x'.repeat(201) })));
+  await assertSucceeds(getDoc(doc(db('alice'), 'recommendations/r1')));
+  await assertFails(getDoc(doc(db('carol'), 'recommendations/r1')));
+  await assertSucceeds(getDocs(query(collection(db('alice'), 'recommendations'), where('toId', '==', 'alice'))));
+  await assertFails(getDocs(collection(db('alice'), 'recommendations')));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'recommendations/r1'), { status: 'added', updatedAt: 2 }));
+  await assertFails(updateDoc(doc(db('alice'), 'recommendations/r1'), { message: 'cambiado' }));
+  await assertFails(updateDoc(doc(db('bob'), 'recommendations/r1'), { status: 'seen' }));
+  await assertSucceeds(deleteDoc(doc(db('alice'), 'recommendations/r1')));
+});
+
+test('denuncias y puntos', async () => {
+  await assertSucceeds(addDoc(collection(db('bob'), 'reports'), { reporterId: 'bob', kind: 'comment', path: 'reactions/a/comments/c', reason: 'spam', createdAt: 1 }));
+  await assertFails(addDoc(collection(db('bob'), 'reports'), { reporterId: 'alice', kind: 'comment', path: 'x', reason: 'spam' }));
+  await assertFails(getDocs(collection(db('bob'), 'reports')));
+  await assertSucceeds(getDoc(doc(db('carol'), 'gamification/alice')));
+  await assertFails(setDoc(doc(db('alice'), 'gamification/alice'), { points: 999999 }));
+});

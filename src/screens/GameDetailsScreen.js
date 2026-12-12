@@ -7,6 +7,7 @@ import StarRating from '../components/StarRating';
 import AmazonGameCard from '../components/AmazonGameCard';
 import AddToCustomListsModal, { isItemInCustomLists } from '../components/AddToCustomListsModal';
 import { saveItem, getItemStatus, ITEM_STATUS } from '../services/storageService';
+import ItemSocialBlock from '../components/social/ItemSocialBlock';
 import { getGameDetails } from '../api/rawgApi';
 import { doc, getDoc } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -641,6 +642,7 @@ const GameDetailsScreen = () => {
         item={item}
         itemType="game"
       />
+      <ItemSocialBlock type="game" item={item} />
     </ScrollView>
   );
 };

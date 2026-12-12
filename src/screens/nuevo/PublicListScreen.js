@@ -1,0 +1,144 @@
+import React, { useCallback, useLayoutEffect, useState } from 'react';
+import { View, Text, FlatList, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Alert, useWindowDimensions } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
+import { auth } from '../../config/firebase';
+import { C, imageUrl, openItem, normalizeItem } from '../../config/theme';
+import { getPublicLists, getFollowedLists, setFollowList, getMyLocalData, getMyGamification } from '../../services/discoverService';
+import { saveItem, invalidateLocalListCache } from '../../services/storageService';
+import { listProgress } from './PublicListsScreen';
+import { ProgressBar, MissionCard } from './MissionsScreen';
+
+const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
+const FIELD = { movie: 'watchedMovies', tv: 'watchedTVShows', game: 'playedGames', book: 'readBooks' };
+
+export default function PublicListScreen({ route, navigation }) {
+  const { listId, missionId } = route.params || {};
+  const [list, setList] = useState(null);
+  const [mine, setMine] = useState({});
+  const [mission, setMission] = useState(null);
+  const [followed, setFollowed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const { width } = useWindowDimensions();
+  const cols = 3;
+  const cardW = (width - 16 * 2 - 10 * (cols - 1)) / cols;
+  const isGuest = !auth.currentUser || auth.currentUser.isAnonymous;
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: list?.title || '' });
+  }, [navigation, list?.title]);
+
+  const load = useCallback(async () => {
+    const [lists, f, m] = await Promise.all([getPublicLists(), getFollowedLists(), getMyLocalData()]);
+    setList(lists?.[listId] || { items: [] });
+    setFollowed(f.includes(listId));
+    setMine(m);
+    if (missionId) {
+      const g = await getMyGamification();
+      setMission(g?.missions?.find((x) => x.id === missionId) || null);
+    }
+  }, [listId, missionId]);
+
+  useFocusEffect(useCallback(() => { load().catch(() => setList({ items: [] })); }, [load]));
+
+  if (!list) return <View style={styles.center}><ActivityIndicator color={C.accent} /></View>;
+
+  const p = listProgress(list, mine);
+  const inMyLists = new Set((mine[FIELD[list.type]] || []).map((x) => String(x?.id)));
+
+  const toggleFollow = async () => {
+    if (isGuest) { Alert.alert('Necesitas una cuenta', 'Crea una cuenta para guardar listas.'); return; }
+    setBusy(true);
+    try {
+      await setFollowList(listId, !followed);
+      setFollowed(!followed);
+    } catch (e) {
+      Alert.alert('No se pudo guardar', 'Inténtalo de nuevo.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addPending = async (it) => {
+    try {
+      await saveItem(list.type, normalizeItem(list.type, it), 'Watchlist');
+      invalidateLocalListCache(LOCAL_KEYS[list.type]);
+      setMine(await getMyLocalData());
+    } catch (e) {
+      Alert.alert('No se pudo añadir', 'Ábrelo y añádelo desde su ficha.');
+    }
+  };
+
+  const Header = (
+    <View style={{ paddingBottom: 10 }}>
+      {mission ? <MissionCard m={mission} /> : null}
+      {list.description ? <Text style={styles.desc}>{list.description}</Text> : null}
+      <View style={styles.progressRow}>
+        <View style={{ flex: 1 }}><ProgressBar value={p.seen} max={p.total} color={list.color || C.accent} height={8} /></View>
+        <Text style={styles.count}>{p.seen}/{p.total} vistas</Text>
+      </View>
+      <TouchableOpacity style={[styles.follow, followed && styles.followOn]} onPress={toggleFollow} disabled={busy}>
+        <MaterialIcons name={followed ? 'bookmark' : 'bookmark-add'} size={18} color={followed ? C.accent : '#fff'} />
+        <Text style={[styles.followText, followed && { color: C.accent }]}>{followed ? 'En mis listas' : 'Añadir a mis listas'}</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  return (
+    <FlatList
+      style={styles.container}
+      contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      data={list.items || []}
+      numColumns={cols}
+      keyExtractor={(i) => String(i.id)}
+      columnWrapperStyle={{ gap: 10 }}
+      ListHeaderComponent={Header}
+      renderItem={({ item: it, index }) => {
+        const seen = p.done.has(String(it.id));
+        const saved = inMyLists.has(String(it.id));
+        const img = imageUrl(it.image, 'w185');
+        return (
+          <TouchableOpacity style={{ width: cardW, marginBottom: 12 }} activeOpacity={0.85} onPress={() => openItem(navigation, list.type, it)}>
+            <View>
+              {img ? <Image source={{ uri: img }} style={[styles.poster, { height: cardW * 1.5 }, seen && styles.posterSeen]} /> : (
+                <View style={[styles.poster, styles.noImg, { height: cardW * 1.5 }]}><MaterialIcons name="movie" size={26} color={C.faint} /></View>
+              )}
+              <Text style={styles.rank}>{index + 1}</Text>
+              {seen ? (
+                <View style={styles.seenBadge}><MaterialIcons name="check" size={16} color="#fff" /></View>
+              ) : saved ? (
+                <View style={[styles.seenBadge, { backgroundColor: C.surface2 }]}><MaterialIcons name="bookmark" size={14} color={C.accent} /></View>
+              ) : (
+                <TouchableOpacity style={[styles.seenBadge, { backgroundColor: 'rgba(0,0,0,0.65)' }]} onPress={() => addPending(it)} hitSlop={6}>
+                  <MaterialIcons name="add" size={16} color="#fff" />
+                </TouchableOpacity>
+              )}
+            </View>
+            <Text style={styles.itemTitle} numberOfLines={2}>{it.title}</Text>
+            {it.year ? <Text style={styles.itemYear}>{it.year}</Text> : null}
+          </TouchableOpacity>
+        );
+      }}
+      ListEmptyComponent={<Text style={styles.empty}>Esta lista se está preparando.</Text>}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: C.bg },
+  center: { flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
+  desc: { color: C.muted, lineHeight: 20, marginTop: 6 },
+  progressRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
+  count: { color: C.muted, fontSize: 12, marginLeft: 10 },
+  follow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent, borderRadius: 12, paddingVertical: 12, marginTop: 14 },
+  followOn: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.accent },
+  followText: { color: '#fff', fontWeight: '700', marginLeft: 6 },
+  poster: { width: '100%', borderRadius: 8, backgroundColor: C.surface2 },
+  posterSeen: { opacity: 0.55 },
+  noImg: { alignItems: 'center', justifyContent: 'center' },
+  rank: { position: 'absolute', left: 6, top: 4, color: '#fff', fontWeight: '900', fontSize: 14, textShadowColor: '#000', textShadowRadius: 4 },
+  seenBadge: { position: 'absolute', right: 5, bottom: 5, width: 26, height: 26, borderRadius: 13, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
+  itemTitle: { color: C.text, fontSize: 12, fontWeight: '600', marginTop: 5 },
+  itemYear: { color: C.faint, fontSize: 11 },
+  empty: { color: C.muted, textAlign: 'center', marginTop: 30 },
+});

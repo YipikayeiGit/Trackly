@@ -1,3 +1,4 @@
+import HomeForYou from '../components/social/HomeForYou';
 import React, { useEffect, useState, useRef, useCallback, memo } from 'react';
 import { View, FlatList, StyleSheet, Text, Image, TouchableOpacity, Dimensions, TextInput, ScrollView, Animated, Easing, ActivityIndicator, RefreshControl, Platform, Modal, Alert, Switch, StatusBar, InteractionManager } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -1713,8 +1714,10 @@ const HomeScreen = () => {
         if (!currentUser) {
           console.log('[HOME-LOGOUT] Logout exitoso, forzando navegación a login...');
           // Forzar navegación directa si React Navigation está disponible
-          if (navigation && navigation.reset) {
-            navigation.reset({
+          // Inicio vive dentro de la barra de pestañas: el reset va al navegador principal
+          const rootNav = navigation?.getParent?.() || navigation;
+          if (rootNav && rootNav.reset) {
+            rootNav.reset({
               index: 0,
               routes: [{ name: 'Login' }],
             });
@@ -3425,7 +3428,7 @@ const HomeScreen = () => {
   }, [activeCategory, searchQuery, renderCategoryCard, t]);
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar
         barStyle="light-content"
         backgroundColor="#000000"
@@ -3720,6 +3723,7 @@ const HomeScreen = () => {
             data={searchQuery ? searchResults : content}
             keyExtractor={(item, index) => `${item.id || index}-${index}`}
             numColumns={2}
+            ListHeaderComponent={searchQuery ? null : <HomeForYou navigation={navigation} />}
             renderItem={renderGridItem}
             ListEmptyComponent={
               isLoading ? (

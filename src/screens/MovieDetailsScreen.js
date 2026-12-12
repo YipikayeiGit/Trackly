@@ -8,6 +8,7 @@ import StarRating from '../components/StarRating';
 import AmazonRentalCard from '../components/AmazonRentalCard';
 import AddToCustomListsModal, { isItemInCustomLists } from '../components/AddToCustomListsModal';
 import { saveItem, getItemStatus, ITEM_STATUS } from '../services/storageService';
+import ItemSocialBlock from '../components/social/ItemSocialBlock';
 import { getMovieProviders, getMovieDetails, getActorMovies, getPersonCredits, getActorDetails } from '../api/tmdbApi';
 import { useTranslation } from '../i18n/useTranslation';
 
@@ -1166,6 +1167,7 @@ const MovieDetailsScreen = () => {
             <InfoRow label="" value={item.adult ? '18+' : t('details.allAudiences')} />
           </View>
         </View>
+        <ItemSocialBlock type="movie" item={item} videos={movieDetails?.videos?.results} />
       </ScrollView>
 
       {/* Ventana flotante para la filmografía del actor */}

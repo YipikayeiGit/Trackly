@@ -6,6 +6,7 @@ import StarRating from '../components/StarRating';
 import AmazonBookCard from '../components/AmazonBookCard';
 import AddToCustomListsModal, { isItemInCustomLists } from '../components/AddToCustomListsModal';
 import { saveItem, getItemStatus, ITEM_STATUS } from '../services/storageService';
+import ItemSocialBlock from '../components/social/ItemSocialBlock';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getBookDetails } from '../api/googleBooksApi';
 import { useTranslation } from '../i18n/useTranslation';
@@ -415,6 +416,7 @@ const BookDetailsScreen = () => {
         item={item}
         itemType="book"
       />
+      <ItemSocialBlock type="book" item={item} />
     </ScrollView>
   );
 };

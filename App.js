@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, StatusBar, ActivityIndicator, LogBox, Image } from 'react-native';
+import { View, Text, StyleSheet, StatusBar, ActivityIndicator, LogBox, Image, TouchableOpacity } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { MaterialIcons } from '@expo/vector-icons';
 import { enableScreens } from 'react-native-screens';
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { auth } from './src/config/firebase';
@@ -28,6 +30,14 @@ import ActorDetailsScreen from './src/screens/ActorDetailsScreen';
 import CustomListDetailsScreen from './src/screens/CustomListDetailsScreen';
 import ListsScreen from './src/screens/ListsScreen';
 import MyCustomListsScreen from './src/screens/MyCustomListsScreen';
+// Nuevo Trackly
+import FeedScreen from './src/screens/nuevo/FeedScreen';
+import NewsScreen from './src/screens/nuevo/NewsScreen';
+import ProfileScreen from './src/screens/nuevo/ProfileScreen';
+import MissionsScreen from './src/screens/nuevo/MissionsScreen';
+import PublicListsScreen from './src/screens/nuevo/PublicListsScreen';
+import PublicListScreen from './src/screens/nuevo/PublicListScreen';
+import { getInbox } from './src/services/socialService';
 
 // Ignorar warnings específicos de Firebase
 LogBox.ignoreLogs([
@@ -62,6 +72,70 @@ LogBox.ignoreLogs([
 enableScreens();
 
 const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
+
+const TAB_ICONS = {
+  Inicio: 'home',
+  SocialTab: 'people',
+  Noticias: 'article',
+  Biblioteca: 'video-library',
+  Perfil: 'person',
+};
+
+// Barra inferior del nuevo Trackly. "Home" (la ruta de siempre) es ahora
+// este conjunto de pestañas, así que el resto de la app no cambia.
+const MainTabs = () => {
+  const [newRecs, setNewRecs] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const check = () => getInbox(true)
+      .then((l) => alive && setNewRecs(l.filter((r) => r.status === 'new').length))
+      .catch(() => {});
+    const first = setTimeout(check, 4000);
+    const timer = setInterval(check, 3 * 60 * 1000);
+    return () => { alive = false; clearTimeout(first); clearInterval(timer); };
+  }, []);
+
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: '#E5533D',
+        tabBarInactiveTintColor: '#8A8A94',
+        tabBarStyle: { backgroundColor: '#0F0F11', borderTopColor: '#2C2C33' },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarIcon: ({ color, size }) => <MaterialIcons name={TAB_ICONS[route.name]} size={size} color={color} />,
+        sceneStyle: { backgroundColor: '#0F0F11' },
+      })}
+    >
+      <Tab.Screen name="Inicio" component={HomeScreen} />
+      <Tab.Screen
+        name="SocialTab"
+        component={FeedScreen}
+        options={{ title: 'Social', tabBarBadge: newRecs > 0 ? newRecs : undefined }}
+        listeners={{ focus: () => setNewRecs(0) }}
+      />
+      <Tab.Screen name="Noticias" component={NewsScreen} />
+      <Tab.Screen
+        name="Biblioteca"
+        component={ListsScreen}
+        options={({ navigation }) => ({
+          headerShown: true,
+          headerStyle: { backgroundColor: '#000000' },
+          headerTintColor: '#FFFFFF',
+          headerTitleStyle: { fontWeight: 'bold' },
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => navigation.navigate('PublicLists')} style={{ paddingHorizontal: 14 }} hitSlop={8}>
+              <MaterialIcons name="explore" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+          ),
+        })}
+      />
+      <Tab.Screen name="Perfil" component={ProfileScreen} />
+    </Tab.Navigator>
+  );
+};
 
 // Componente interno que puede usar useTranslation
 const AppNavigator = ({ user }) => {
@@ -109,7 +183,7 @@ const AppNavigator = ({ user }) => {
         {/* Main Screens */}
         <Stack.Screen
           name="Home"
-          component={HomeScreen}
+          component={MainTabs}
           options={{
             title: 'TRACKLY',
             headerShown: false,
@@ -157,6 +231,9 @@ const AppNavigator = ({ user }) => {
           component={UserProfileScreen}
           options={{ title: t('profile.title') }}
         />
+        <Stack.Screen name="Missions" component={MissionsScreen} options={{ title: 'Misiones' }} />
+        <Stack.Screen name="PublicLists" component={PublicListsScreen} options={{ title: 'Explorar listas' }} />
+        <Stack.Screen name="PublicList" component={PublicListScreen} options={{ title: '' }} />
         <Stack.Screen
           name="Lists"
           component={ListsScreen}

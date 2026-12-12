@@ -1,0 +1,41 @@
+name: Listas y misiones
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'   # cada lunes, para refrescar las listas de TMDB
+  push:
+    branches: [main]
+    paths:
+      - 'content/**'
+      - 'scripts/admin/build-lists.mjs'
+      - '.github/workflows/content.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar
+        working-directory: scripts/admin
+        run: npm install --no-audit --no-fund
+      - name: Publicar listas y misiones
+        working-directory: scripts/admin
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::warning::Falta el secret FIREBASE_SERVICE_ACCOUNT"
+            exit 0
+          fi
+          node build-lists.mjs

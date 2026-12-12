@@ -102,6 +102,96 @@ service cloud.firestore {
         && signedIn() && resource.data.userId == request.auth.uid;
     }
 
+    // ---------- Me gusta y comentarios en la actividad de un amigo ----------
+    // El id es {dueño}_{tipo}_{elemento}: solo lo ven y lo usan el dueño de la
+    // actividad y las personas que él tiene como amigas.
+    function ownerOf(aid) {
+      return aid.split('_')[0];
+    }
+
+    match /reactions/{aid} {
+      allow read: if signedIn() && canReadOwnedBy(ownerOf(aid));
+      // Cada uno solo puede ponerse o quitarse a sí mismo de "me gusta"
+      allow create: if signedIn() && canReadOwnedBy(ownerOf(aid))
+        && request.resource.data.keys().hasOnly(['ownerId', 'likes', 'commentCount', 'lastComment', 'updatedAt'])
+        && request.resource.data.ownerId == ownerOf(aid)
+        && request.resource.data.likes is list
+        && request.resource.data.likes.toSet().difference([request.auth.uid].toSet()).size() == 0;
+      allow update: if signedIn() && canReadOwnedBy(ownerOf(aid))
+        && request.resource.data.keys().hasOnly(['ownerId', 'likes', 'commentCount', 'lastComment', 'updatedAt'])
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.likes is list
+        && request.resource.data.likes.size() <= 500
+        && request.resource.data.likes.toSet().difference(resource.data.likes.toSet()).hasOnly([request.auth.uid])
+        && resource.data.likes.toSet().difference(request.resource.data.likes.toSet()).hasOnly([request.auth.uid]);
+      allow delete: if false;
+
+      match /comments/{commentId} {
+        allow read: if signedIn() && canReadOwnedBy(ownerOf(aid));
+        allow create: if signedIn() && canReadOwnedBy(ownerOf(aid))
+          && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'authorPhoto', 'text', 'createdAt'])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() <= 60
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 280;
+        // Lo borra quien lo escribió o el dueño de la actividad
+        allow delete: if signedIn()
+          && (resource.data.authorId == request.auth.uid || isMe(ownerOf(aid)));
+        allow update: if false;
+      }
+    }
+
+    // ---------- Recomendaciones entre amigos ----------
+    match /recommendations/{recId} {
+      allow read: if signedIn()
+        && (resource.data.fromId == request.auth.uid || resource.data.toId == request.auth.uid);
+      // Solo en tu nombre y a alguien que te tiene como amigo
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['fromId', 'fromName', 'fromPhoto', 'toId', 'item', 'message', 'status', 'createdAt'])
+        && request.resource.data.fromId == request.auth.uid
+        && request.resource.data.toId is string
+        && request.resource.data.toId != request.auth.uid
+        && listsMeAsFriend(request.resource.data.toId)
+        && request.resource.data.status == 'new'
+        && request.resource.data.fromName is string
+        && request.resource.data.fromName.size() <= 60
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 200
+        && request.resource.data.item is map
+        && request.resource.data.item.keys().hasOnly(['type', 'id', 'title', 'image', 'year'])
+        && request.resource.data.item.type in ['movie', 'tv', 'game', 'book']
+        && request.resource.data.item.title is string
+        && request.resource.data.item.title.size() <= 200;
+      // Quien la recibe solo cambia su estado
+      allow update: if signedIn()
+        && resource.data.toId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['seen', 'added', 'dismissed'];
+      allow delete: if signedIn()
+        && (resource.data.fromId == request.auth.uid || resource.data.toId == request.auth.uid);
+    }
+
+    // ---------- Denuncias (solo se crean; se revisan desde la consola) ----------
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reporterId', 'kind', 'path', 'reason', 'createdAt'])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.kind in ['comment', 'recommendation', 'user']
+        && request.resource.data.path is string
+        && request.resource.data.path.size() <= 300
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 200;
+      allow read, update, delete: if false;
+    }
+
+    // ---------- Puntos, nivel e insignias (los calcula la tarea programada) ----------
+    match /gamification/{userId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
     // ---------- Datos públicos (aviso de versión, contadores globales) ----------
     // Solo se escriben desde la consola o desde la tarea programada de GitHub.
     match /publicData/{document=**} {

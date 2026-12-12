@@ -7,6 +7,7 @@ import StarRating from '../components/StarRating';
 import AmazonRentalCard from '../components/AmazonRentalCard';
 import AddToCustomListsModal, { isItemInCustomLists } from '../components/AddToCustomListsModal';
 import { saveItem, getItemStatus, ITEM_STATUS } from '../services/storageService';
+import ItemSocialBlock from '../components/social/ItemSocialBlock';
 import { getTVSeasons, getTVProviders, getTVDetails, getPersonCredits, getActorDetails } from '../api/tmdbApi';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useTranslation } from '../i18n/useTranslation';
@@ -1219,6 +1220,7 @@ const TVDetailsScreen = () => {
             <InfoRow value={`${item.number_of_episodes || 'N/A'}`} />
           </View>
         </View>
+        <ItemSocialBlock type="tv" item={item} videos={tvDetails?.videos?.results} />
       </ScrollView>
 
       {/* Ventana flotante para la filmografía del actor */}
