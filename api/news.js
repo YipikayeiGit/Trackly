@@ -6,11 +6,9 @@ import { handleCors, requireUser } from './_lib/auth.js';
 const FEEDS = [
   { url: 'https://www.espinof.com/feedburner.xml', source: 'Espinof', cats: ['movie', 'tv'] },
   { url: 'https://www.sensacine.com/rss/noticias.xml', source: 'SensaCine', cats: ['movie', 'tv'] },
-  { url: 'https://www.ecartelera.com/rss/noticias.xml', source: 'eCartelera', cats: ['movie', 'tv'] },
   { url: 'https://vandal.elespanol.com/xml.cgi', source: 'Vandal', cats: ['game'] },
   { url: 'https://www.3djuegos.com/feedburner.xml', source: '3DJuegos', cats: ['game'] },
   { url: 'https://www.zendalibros.com/feed/', source: 'Zenda', cats: ['book'] },
-  { url: 'https://www.librosyliteratura.es/feed', source: 'Libros y Literatura', cats: ['book'] },
 ];
 
 const PER_FEED = 25;
@@ -71,7 +69,14 @@ const fetchFeed = async (feed) => {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; TracklyNews/1.0)', Accept: 'application/rss+xml, application/xml, text/xml, */*' },
     });
     if (!r.ok) return { items: [], ok: false };
-    return { items: parseFeed(await r.text(), feed), ok: true };
+    // Algunos medios (p. ej. Vandal) sirven el RSS en ISO-8859-1
+    const buf = Buffer.from(await r.arrayBuffer());
+    const head = buf.subarray(0, 200).toString('latin1');
+    const enc = ((r.headers.get('content-type') || '').match(/charset=([\w-]+)/i)?.[1]
+      || head.match(/encoding=["']([\w-]+)["']/i)?.[1] || 'utf-8').toLowerCase();
+    let text;
+    try { text = new TextDecoder(enc).decode(buf); } catch (e) { text = buf.toString('utf8'); }
+    return { items: parseFeed(text, feed), ok: true };
   } catch (e) {
     return { items: [], ok: false };
   } finally {
