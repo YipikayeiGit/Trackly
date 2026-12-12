@@ -8,6 +8,9 @@ on:
       - '.github/workflows/stats.yml'
       - 'docs/**'
       - 'README.md'
+      - 'tests/**'
+      - 'firestore.rules'
+      - '.github/workflows/rules-test.yml'
   workflow_dispatch:
 
 permissions:
