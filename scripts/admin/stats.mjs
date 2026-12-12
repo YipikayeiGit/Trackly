@@ -87,6 +87,22 @@ for (const doc of users.docs) {
   if (n) docsWithData++;
   maxItems = Math.max(maxItems, n);
 }
+// Peso por campo dentro de los elementos de las listas (solo tamaños)
+const fieldBytes = {};
+let itemCount = 0;
+for (const doc of users.docs) {
+  const d = doc.data();
+  for (const l of LISTS) for (const it of (Array.isArray(d[l]) ? d[l] : [])) {
+    if (!it || typeof it !== 'object') continue;
+    itemCount++;
+    for (const [k, v] of Object.entries(it)) fieldBytes[k] = (fieldBytes[k] || 0) + Buffer.byteLength(JSON.stringify(v ?? null));
+  }
+}
+const fieldRows = Object.entries(fieldBytes).sort((a, b) => b[1] - a[1]).slice(0, 30)
+  .map(([k, b]) => `| ${k} | ${Math.round(b / Math.max(1, itemCount))} B/elemento |`).join('\n');
+const otherTop = {};
+for (const doc of users.docs) for (const [k, v] of Object.entries(doc.data())) otherTop[k] = (otherTop[k] || 0) + Buffer.byteLength(JSON.stringify(v ?? null));
+const topRows = Object.entries(otherTop).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, b]) => `| ${k} | ${Math.round(b / 1024)} KB total |`).join('\n');
 const techRows = Object.entries(legacy).map(([c, n]) => `| Colección ${c} | ${n} docs |`).join('\n');
 const versionRows = Object.entries(versions).sort().map(([v, n]) => `| ${v} | ${n} |`).join('\n');
 const active = activeDays.size;
@@ -122,6 +138,18 @@ ${versionRows || '| - | 0 |'}
 | Máximo de elementos de un usuario | ${maxItems} |
 | Usuarios con amigos | ${withFriends} |
 ${techRows}
+
+### Peso por campo (${itemCount} elementos)
+
+| Campo | Media |
+|---|---|
+${fieldRows}
+
+### Campos del documento de usuario
+
+| Campo | Total |
+|---|---|
+${topRows}
 `;
 console.log(report);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
