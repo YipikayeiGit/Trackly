@@ -49,7 +49,34 @@ const igdbItem = (g) => ({
   image: g.cover?.url ? `https:${g.cover.url.replace('t_thumb', 't_cover_big')}` : null,
 });
 
+const BOOKS = 'https://track-all-verce.vercel.app/api/googlebooks';
+const gbooks = async (params) => {
+  const r = await fetch(`${BOOKS}?endpoint=${encodeURIComponent('/volumes')}&params=${encodeURIComponent(JSON.stringify(params))}`);
+  if (!r.ok) return null;
+  return r.json();
+};
+
 const resolvers = {
+  // Libros (Google Books): primero edición en español, si no cualquiera
+  async books_titles(s) {
+    const out = [];
+    for (const [title, author] of s.items) {
+      const q = `intitle:"${title}"${author ? ` inauthor:"${author}"` : ''}`;
+      let d = await gbooks({ q, maxResults: '5', printType: 'books', langRestrict: 'es' });
+      if (!d?.items?.length) d = await gbooks({ q, maxResults: '5', printType: 'books' });
+      const v = (d?.items || []).find((x) => x.volumeInfo?.imageLinks?.thumbnail) || d?.items?.[0];
+      if (!v) { console.warn(`  No encontrado: ${title}`); continue; }
+      const thumb = v.volumeInfo?.imageLinks?.thumbnail || v.volumeInfo?.imageLinks?.smallThumbnail || null;
+      out.push({
+        _game: true,
+        id: v.id,
+        title: String(v.volumeInfo?.title || title).slice(0, 200),
+        year: String(v.volumeInfo?.publishedDate || '').slice(0, 4),
+        image: thumb ? thumb.replace(/^http:/, 'https:') : null,
+      });
+    }
+    return out;
+  },
   // Juegos (IGDB): los ids coinciden con los que guarda la app
   async igdb(s) {
     return (await igdb(`fields name,cover.url,first_release_date; ${s.query}`)).map(igdbItem).map((x) => ({ ...x, _game: true }));

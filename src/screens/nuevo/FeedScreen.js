@@ -12,7 +12,7 @@ import {
   getFriends, getEnabledTypes, buildActivity, loadReactions, toggleLike, sortFriendsByActivity, getMyDoc,
   getMyNotifications,
 } from '../../services/socialService';
-import { getMyLocalData } from '../../services/discoverService';
+import { getMyLocalData, getMissionsConfig } from '../../services/discoverService';
 import { saveItem, invalidateLocalListCache } from '../../services/storageService';
 import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import Avatar from '../../components/social/Avatar';
@@ -184,15 +184,30 @@ export default function FeedScreen({ navigation }) {
       return (
         <View style={styles.post}>
           <Head a={a} verb={isMine(a) ? 'has completado una misión' : 'ha completado una misión'} />
-          <View style={[styles.missionCard, { borderColor: color }]}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={async () => {
+              // Abre la misión: su lista si tiene, o lo que cuenta para ella
+              let listId = a.mission.listId;
+              if (!listId) {
+                const cfg = await getMissionsConfig().catch(() => null);
+                listId = (cfg?.missions || []).find((x) => x.id === a.mission.id)?.listId;
+              }
+              if (listId) navigation.navigate('PublicList', { listId, missionId: a.mission.id });
+              else if (a.mission.kind === 'season') navigation.navigate('Missions');
+              else navigation.navigate('MissionItems', { missionId: a.mission.id });
+            }}
+            style={[styles.missionCard, { borderColor: color }]}
+          >
             <View style={[styles.missionIcon, { backgroundColor: `${color}33` }]}>
               <MaterialIcons name={a.mission.badge?.icon || 'emoji-events'} size={30} color={color} />
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.missionTitle}>{a.mission.title}</Text>
               <Text style={styles.missionSub}>+{a.mission.points} puntos{a.mission.badge ? ` · insignia «${a.mission.badge.name}»` : ''}</Text>
+              <Text style={styles.missionLink}>Ver la misión ›</Text>
             </View>
-          </View>
+          </TouchableOpacity>
           <Actions a={a} />
           <LastComment a={a} />
         </View>
@@ -393,6 +408,7 @@ const styles = StyleSheet.create({
   missionCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 14, padding: 14, borderWidth: 1 },
   missionIcon: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
   missionTitle: { color: C.text, fontSize: 17, fontWeight: '800' },
+  missionLink: { color: C.accent, fontWeight: '700', fontSize: 12, marginTop: 4 },
   missionSub: { color: C.gold, fontSize: 12, fontWeight: '700', marginTop: 3 },
   empty: { alignItems: 'center', paddingHorizontal: 30, marginTop: 40 },
   emptyTitle: { color: C.text, fontSize: 17, fontWeight: '700', marginTop: 12, textAlign: 'center' },

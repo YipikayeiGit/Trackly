@@ -3,6 +3,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, Image, ScrollView, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { C, TYPE_META } from '../../config/theme';
+import { useLibraryStatus } from '../../services/libraryStatus';
 
 export function Chips({ items, value, onChange, style }) {
   return (
@@ -50,12 +51,45 @@ export function TypeTag({ type, style }) {
   );
 }
 
+// Icono de estado en mi biblioteca: pendiente, en curso, terminado o abandonado
+const STATUS_LOOK = {
+  Watchlist: { icon: 'bookmark', bg: '#5B8DEF', label: 'Pendiente' },
+  Watching: { icon: 'play-arrow', bg: '#E8A33D', label: 'En curso' },
+  Playing: { icon: 'play-arrow', bg: '#E8A33D', label: 'En curso' },
+  Reading: { icon: 'play-arrow', bg: '#E8A33D', label: 'En curso' },
+  Watched: { icon: 'check', bg: '#4CAF50', label: 'Visto' },
+  Played: { icon: 'check', bg: '#4CAF50', label: 'Terminado' },
+  Read: { icon: 'check', bg: '#4CAF50', label: 'Leído' },
+  Abandoned: { icon: 'block', bg: '#6E6E78', label: 'Abandonado' },
+};
+export const statusLook = (status) => STATUS_LOOK[status] || null;
+
+export function StatusBadge({ status, size = 24, style, onAdd }) {
+  const look = STATUS_LOOK[status];
+  if (!look) {
+    if (!onAdd) return null;
+    return (
+      <TouchableOpacity style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' }, style]} onPress={onAdd} hitSlop={6}>
+        <MaterialIcons name="add" size={size * 0.7} color="#fff" />
+      </TouchableOpacity>
+    );
+  }
+  return (
+    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: look.bg, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#0F0F11' }, style]}>
+      <MaterialIcons name={look.icon} size={size * 0.62} color="#fff" />
+    </View>
+  );
+}
+
 export function PosterCard({ card, onPress, width = 108, meta, style, showType = false }) {
+  const statusOf = useLibraryStatus();
+  const st = statusOf(card.type, card.id);
   return (
     <TouchableOpacity style={[{ width, marginRight: 12 }, style]} onPress={onPress} activeOpacity={0.85}>
       <View>
         <Poster uri={card.image} type={card.type} width={width} height={width * 1.45} />
         {showType ? <TypeTag type={card.type} style={{ position: 'absolute', top: 6, left: 6 }} /> : null}
+        <StatusBadge status={st} style={{ position: 'absolute', right: 5, bottom: 5 }} />
       </View>
       <Text style={ui.cardTitle} numberOfLines={2}>{card.title}</Text>
       <Text style={ui.cardMeta} numberOfLines={1}>{meta || [TYPE_META[card.type]?.label, card.year].filter(Boolean).join(' · ')}</Text>
@@ -104,12 +138,12 @@ export function StarsView({ value = 0, size = 14, color = C.gold, style, number 
   if (!value) return null;
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center' }, style]}>
+      {number ? <Text style={{ color, fontWeight: '800', fontSize: Math.max(11, size * 0.85), marginRight: 4 }}>{value}</Text> : null}
       {[1, 2, 3, 4, 5].map((i) => (
         <View key={i} style={{ marginRight: 1 }}>
           <StarIcon fill={value >= i * 2 ? 1 : value === i * 2 - 1 ? 0.5 : 0} size={size} color={color} />
         </View>
       ))}
-      {number ? <Text style={{ color, fontWeight: '800', fontSize: Math.max(11, size * 0.85), marginLeft: 4 }}>{value}</Text> : null}
     </View>
   );
 }

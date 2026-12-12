@@ -241,6 +241,7 @@ export const shareAchievement = async (m) => {
     points: Number(m.points) || 0,
     badge: m.badge ? { name: m.badge.name, icon: m.badge.icon || 'military-tech', color: m.badge.color || '#F2C14E' } : null,
     kind: m.kind || 'mission',
+    listId: m.listId || null,
     at: new Date().toISOString(),
   };
   const mine = await getMyDoc(true);

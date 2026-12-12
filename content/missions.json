@@ -110,23 +110,6 @@
       }
     },
     {
-      "id": "oscar-2026",
-      "kind": "permanent",
-      "type": "movie",
-      "listId": "oscar-2026",
-      "target": "all",
-      "points": 400,
-      "icon": "star",
-      "title": "Temporada de premios",
-      "description": "Ve las diez nominadas al Óscar 2026.",
-      "badge": {
-        "id": "oscar-2026",
-        "name": "Jurado de la Academia",
-        "icon": "star",
-        "color": "#E5533D"
-      }
-    },
-    {
       "id": "top100",
       "kind": "permanent",
       "type": "movie",
@@ -271,18 +254,6 @@
       "title": "Globos de Oro 2027",
       "description": "Ve 4 nominadas a mejor película antes de la gala.",
       "listId": "globos-2027",
-      "season": "premios-2027"
-    },
-    {
-      "id": "oscar-repaso",
-      "kind": "season",
-      "type": "movie",
-      "target": 3,
-      "points": 200,
-      "icon": "star",
-      "title": "Repaso de los Óscar",
-      "description": "Ve 3 de las nominadas al Óscar 2026 antes de los Globos.",
-      "listId": "oscar-2026",
       "season": "premios-2027"
     },
     {
@@ -671,6 +642,129 @@
       "icon": "tv",
       "title": "Seriéfilo total",
       "description": "Termina 25 series."
+    },
+    {
+      "id": "clasicos-literatura",
+      "kind": "permanent",
+      "type": "book",
+      "listId": "clasicos-literatura",
+      "target": 5,
+      "points": 300,
+      "icon": "menu-book",
+      "title": "Lector de clásicos",
+      "description": "Lee 5 clásicos de siempre.",
+      "badge": {
+        "id": "clasicos-lit",
+        "name": "Biblioteca clásica",
+        "icon": "auto-stories",
+        "color": "#C9A46B"
+      }
+    },
+    {
+      "id": "libros-imprescindibles-10",
+      "kind": "permanent",
+      "type": "book",
+      "listId": "libros-imprescindibles",
+      "target": 10,
+      "points": 300,
+      "icon": "menu-book",
+      "title": "Los imprescindibles (I)",
+      "description": "Lee 10 de los 50 libros imprescindibles."
+    },
+    {
+      "id": "libros-imprescindibles-25",
+      "kind": "permanent",
+      "type": "book",
+      "listId": "libros-imprescindibles",
+      "target": 25,
+      "points": 500,
+      "icon": "menu-book",
+      "title": "Los imprescindibles (II)",
+      "description": "Lee 25 de los 50 libros imprescindibles.",
+      "badge": {
+        "id": "imprescindibles",
+        "name": "Devorador de libros",
+        "icon": "menu-book",
+        "color": "#E5533D"
+      }
+    },
+    {
+      "id": "stephen-king",
+      "kind": "permanent",
+      "type": "book",
+      "listId": "stephen-king",
+      "target": 3,
+      "points": 250,
+      "icon": "dark-mode",
+      "title": "Constant Reader",
+      "description": "Lee 3 novelas de Stephen King.",
+      "badge": {
+        "id": "king",
+        "name": "Constant Reader",
+        "icon": "dark-mode",
+        "color": "#8E44AD"
+      }
+    },
+    {
+      "id": "garcia-marquez",
+      "kind": "permanent",
+      "type": "book",
+      "listId": "garcia-marquez",
+      "target": 3,
+      "points": 250,
+      "icon": "auto-stories",
+      "title": "Macondo",
+      "description": "Lee 3 novelas de García Márquez."
+    },
+    {
+      "id": "fantasia-epica",
+      "kind": "permanent",
+      "type": "book",
+      "listId": "fantasia-epica",
+      "target": 3,
+      "points": 250,
+      "icon": "castle",
+      "title": "Más allá del mapa",
+      "description": "Lee 3 libros de fantasía épica."
+    },
+    {
+      "id": "ciencia-ficcion-libros",
+      "kind": "permanent",
+      "type": "book",
+      "listId": "ciencia-ficcion-libros",
+      "target": 3,
+      "points": 250,
+      "icon": "rocket",
+      "title": "Lector del futuro",
+      "description": "Lee 3 clásicos de ciencia ficción."
+    },
+    {
+      "id": "novela-negra",
+      "kind": "permanent",
+      "type": "book",
+      "listId": "novela-negra",
+      "target": 3,
+      "points": 250,
+      "icon": "search",
+      "title": "Detective de sofá",
+      "description": "Lee 3 novelas negras."
+    },
+    {
+      "id": "goty-2026",
+      "kind": "permanent",
+      "type": "game",
+      "listId": "goty-2026",
+      "target": 2,
+      "points": 300,
+      "icon": "emoji-events",
+      "title": "Candidatos al GOTY 2026",
+      "description": "Termina 2 de los nominados a Juego del Año 2026.",
+      "badge": {
+        "id": "goty-2026",
+        "name": "Jurado 2026",
+        "icon": "emoji-events",
+        "color": "#F2C14E"
+      }
     }
   ]
 }

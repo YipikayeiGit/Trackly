@@ -6,7 +6,7 @@ import { C, imageOfItem, openItem } from '../../config/theme';
 import customListsService from '../../services/customListsService';
 import { getMyLocalData } from '../../services/discoverService';
 import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
-import { TypeTag } from '../../components/nuevo/UI';
+import { TypeTag, StatusBadge } from '../../components/nuevo/UI';
 import ActionSheet from '../../components/nuevo/ActionSheet';
 
 // Una de mis listas personalizadas, con el aspecto nuevo
@@ -92,11 +92,7 @@ export default function CustomListScreen({ route, navigation }) {
               <View>
                 {img ? <Image source={{ uri: img }} style={[styles.poster, { height: cardW * 1.5 }]} /> : <View style={[styles.poster, { height: cardW * 1.5 }]} />}
                 <TypeTag type={it.type} style={{ position: 'absolute', top: 5, left: 5 }} />
-                {s && s !== 'Watchlist' ? (
-                  <View style={[styles.badge, { backgroundColor: s === 'Abandoned' ? C.surface2 : C.green }]}>
-                    <MaterialIcons name={s === 'Abandoned' ? 'block' : 'check'} size={14} color="#fff" />
-                  </View>
-                ) : null}
+                <StatusBadge status={s} size={24} style={{ position: 'absolute', right: 5, bottom: 5 }} />
                 <TouchableOpacity style={styles.more} onPress={() => setMenuFor(it)} hitSlop={6}>
                   <MaterialIcons name="more-horiz" size={16} color="#fff" />
                 </TouchableOpacity>

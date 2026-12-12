@@ -187,7 +187,7 @@ export default function ProfileScreen({ navigation }) {
               ) : null}
               <View style={[styles.card, { marginTop: 10 }]}>
                 {active.map((m, i) => (
-                  <TouchableOpacity key={m.id} style={[styles.missionRow, i > 0 && styles.border]} onPress={() => (m.listId ? navigation.navigate('PublicList', { listId: m.listId, missionId: m.id }) : navigation.navigate('Missions'))} activeOpacity={0.85}>
+                  <TouchableOpacity key={m.id} style={[styles.missionRow, i > 0 && styles.border]} onPress={() => (m.listId ? navigation.navigate('PublicList', { listId: m.listId, missionId: m.id }) : navigation.navigate('MissionItems', { missionId: m.id }))} activeOpacity={0.85}>
                     <MaterialIcons name={m.icon || 'flag'} size={22} color={m.badge?.color || C.accent} />
                     <View style={{ flex: 1, marginLeft: 12 }}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

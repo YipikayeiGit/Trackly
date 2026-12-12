@@ -106,12 +106,13 @@ export default function MissionsScreen({ navigation }) {
             </View>
             <Text style={styles.seasonTitle}>{season.title}</Text>
             <Text style={styles.seasonDesc}>{season.description}</Text>
-            <View style={styles.dots}>
-              {own.map((m) => (
-                <View key={m.id} style={[styles.dot, m.completed && { backgroundColor: season.color || C.accent }]} />
-              ))}
-              <Text style={styles.dotsText}>{season.completedMissions}/{season.required} para la insignia{season.done ? ' ✓' : ''}</Text>
+            <View style={styles.mProgress}>
+              <View style={{ flex: 1 }}><ProgressBar value={Math.min(season.completedMissions, season.required)} max={season.required} color={season.color || C.accent} height={8} /></View>
+              <Text style={styles.mCount}>{Math.min(season.completedMissions, season.required)}/{season.required}</Text>
             </View>
+            <Text style={styles.dotsText}>
+              {season.done ? '¡Insignia conseguida!' : `Completa ${season.required} de sus ${own.length} misiones para la insignia${season.badge ? ` «${season.badge.name}»` : ''}`}
+            </Text>
           </View>
         );
       })())}
@@ -132,7 +133,7 @@ export default function MissionsScreen({ navigation }) {
         <MissionCard
           key={m.id}
           m={m}
-          onPress={m.listId ? () => navigation.navigate('PublicList', { listId: m.listId, missionId: m.id }) : undefined}
+          onPress={() => (m.listId ? navigation.navigate('PublicList', { listId: m.listId, missionId: m.id }) : navigation.navigate('MissionItems', { missionId: m.id }))}
         />
       ))}
       <Text style={styles.footnote}>
@@ -157,7 +158,7 @@ const styles = StyleSheet.create({
   seasonPts: { color: C.gold, fontWeight: '800' },
   dots: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
   dot: { width: 22, height: 6, borderRadius: 3, backgroundColor: C.surface2, marginRight: 6 },
-  dotsText: { color: C.muted, fontSize: 12, marginLeft: 6 },
+  dotsText: { color: C.muted, fontSize: 12, marginTop: 6 },
   seasonTitle: { color: C.text, fontSize: 22, fontWeight: '800', marginTop: 6 },
   seasonDays: { color: C.muted, fontSize: 12 },
   seasonDesc: { color: C.muted, marginTop: 8, lineHeight: 19 },

@@ -657,6 +657,675 @@
         "query": "where genres = (32) & total_rating_count > 300 & cover != null; sort total_rating desc; limit 30;"
       },
       "limit": 30
+    },
+    {
+      "id": "clasicos-literatura",
+      "title": "Clásicos de siempre",
+      "description": "Los libros que todo el mundo debería leer alguna vez.",
+      "type": "book",
+      "icon": "auto-stories",
+      "color": "#C9A46B",
+      "category": "Libros",
+      "source": {
+        "kind": "books_titles",
+        "items": [
+          [
+            "Don Quijote de la Mancha",
+            "Cervantes"
+          ],
+          [
+            "Cien años de soledad",
+            "García Márquez"
+          ],
+          [
+            "1984",
+            "Orwell"
+          ],
+          [
+            "Orgullo y prejuicio",
+            "Austen"
+          ],
+          [
+            "Crimen y castigo",
+            "Dostoievski"
+          ],
+          [
+            "Anna Karénina",
+            "Tolstói"
+          ],
+          [
+            "Madame Bovary",
+            "Flaubert"
+          ],
+          [
+            "El gran Gatsby",
+            "Fitzgerald"
+          ],
+          [
+            "Moby Dick",
+            "Melville"
+          ],
+          [
+            "Jane Eyre",
+            "Brontë"
+          ],
+          [
+            "Cumbres borrascosas",
+            "Brontë"
+          ],
+          [
+            "Los miserables",
+            "Hugo"
+          ],
+          [
+            "El retrato de Dorian Gray",
+            "Wilde"
+          ],
+          [
+            "Frankenstein",
+            "Shelley"
+          ],
+          [
+            "Drácula",
+            "Stoker"
+          ],
+          [
+            "Matar a un ruiseñor",
+            "Lee"
+          ],
+          [
+            "La metamorfosis",
+            "Kafka"
+          ],
+          [
+            "El extranjero",
+            "Camus"
+          ],
+          [
+            "Pedro Páramo",
+            "Rulfo"
+          ],
+          [
+            "El principito",
+            "Saint-Exupéry"
+          ],
+          [
+            "La Regenta",
+            "Clarín"
+          ],
+          [
+            "Guerra y paz",
+            "Tolstói"
+          ],
+          [
+            "Ulises",
+            "Joyce"
+          ],
+          [
+            "En busca del tiempo perdido",
+            "Proust"
+          ],
+          [
+            "La Odisea",
+            "Homero"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "libros-imprescindibles",
+      "title": "50 libros imprescindibles",
+      "description": "Una selección de los libros más influyentes y queridos de todos los tiempos.",
+      "type": "book",
+      "icon": "menu-book",
+      "color": "#E5533D",
+      "category": "Libros",
+      "source": {
+        "kind": "books_titles",
+        "items": [
+          [
+            "Don Quijote de la Mancha",
+            "Cervantes"
+          ],
+          [
+            "Cien años de soledad",
+            "García Márquez"
+          ],
+          [
+            "1984",
+            "Orwell"
+          ],
+          [
+            "Un mundo feliz",
+            "Huxley"
+          ],
+          [
+            "El señor de los anillos",
+            "Tolkien"
+          ],
+          [
+            "El hobbit",
+            "Tolkien"
+          ],
+          [
+            "Harry Potter y la piedra filosofal",
+            "Rowling"
+          ],
+          [
+            "Orgullo y prejuicio",
+            "Austen"
+          ],
+          [
+            "Matar a un ruiseñor",
+            "Lee"
+          ],
+          [
+            "El guardián entre el centeno",
+            "Salinger"
+          ],
+          [
+            "Crimen y castigo",
+            "Dostoievski"
+          ],
+          [
+            "Los hermanos Karamázov",
+            "Dostoievski"
+          ],
+          [
+            "El nombre de la rosa",
+            "Eco"
+          ],
+          [
+            "La sombra del viento",
+            "Ruiz Zafón"
+          ],
+          [
+            "Rayuela",
+            "Cortázar"
+          ],
+          [
+            "La casa de los espíritus",
+            "Allende"
+          ],
+          [
+            "El amor en los tiempos del cólera",
+            "García Márquez"
+          ],
+          [
+            "Fahrenheit 451",
+            "Bradbury"
+          ],
+          [
+            "Dune",
+            "Herbert"
+          ],
+          [
+            "Fundación",
+            "Asimov"
+          ],
+          [
+            "Rebelión en la granja",
+            "Orwell"
+          ],
+          [
+            "El principito",
+            "Saint-Exupéry"
+          ],
+          [
+            "El diario de Ana Frank",
+            "Frank"
+          ],
+          [
+            "Los pilares de la Tierra",
+            "Follett"
+          ],
+          [
+            "El código Da Vinci",
+            "Brown"
+          ],
+          [
+            "La ladrona de libros",
+            "Zusak"
+          ],
+          [
+            "El alquimista",
+            "Coelho"
+          ],
+          [
+            "Sapiens",
+            "Harari"
+          ],
+          [
+            "El perfume",
+            "Süskind"
+          ],
+          [
+            "Lolita",
+            "Nabokov"
+          ],
+          [
+            "Ensayo sobre la ceguera",
+            "Saramago"
+          ],
+          [
+            "La carretera",
+            "McCarthy"
+          ],
+          [
+            "El cuento de la criada",
+            "Atwood"
+          ],
+          [
+            "Las uvas de la ira",
+            "Steinbeck"
+          ],
+          [
+            "De ratones y hombres",
+            "Steinbeck"
+          ],
+          [
+            "Mujercitas",
+            "Alcott"
+          ],
+          [
+            "Las aventuras de Huckleberry Finn",
+            "Twain"
+          ],
+          [
+            "Ana Karénina",
+            "Tolstói"
+          ],
+          [
+            "Los juegos del hambre",
+            "Collins"
+          ],
+          [
+            "El nombre del viento",
+            "Rothfuss"
+          ],
+          [
+            "Juego de tronos",
+            "Martin"
+          ],
+          [
+            "It",
+            "King"
+          ],
+          [
+            "El resplandor",
+            "King"
+          ],
+          [
+            "Patria",
+            "Aramburu"
+          ],
+          [
+            "La verdad sobre el caso Harry Quebert",
+            "Dicker"
+          ],
+          [
+            "El médico",
+            "Gordon"
+          ],
+          [
+            "Crónica de una muerte anunciada",
+            "García Márquez"
+          ],
+          [
+            "La tregua",
+            "Benedetti"
+          ],
+          [
+            "Ficciones",
+            "Borges"
+          ],
+          [
+            "Tokio blues",
+            "Murakami"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "stephen-king",
+      "title": "Lo mejor de Stephen King",
+      "description": "Las novelas más queridas del maestro del terror.",
+      "type": "book",
+      "icon": "dark-mode",
+      "color": "#8E44AD",
+      "category": "Libros",
+      "source": {
+        "kind": "books_titles",
+        "items": [
+          [
+            "It",
+            "King"
+          ],
+          [
+            "El resplandor",
+            "King"
+          ],
+          [
+            "Misery",
+            "King"
+          ],
+          [
+            "Carrie",
+            "King"
+          ],
+          [
+            "Cementerio de animales",
+            "King"
+          ],
+          [
+            "La milla verde",
+            "King"
+          ],
+          [
+            "El misterio de Salem's Lot",
+            "King"
+          ],
+          [
+            "Apocalipsis",
+            "King"
+          ],
+          [
+            "22/11/63",
+            "King"
+          ],
+          [
+            "La torre oscura",
+            "King"
+          ],
+          [
+            "Cujo",
+            "King"
+          ],
+          [
+            "La zona muerta",
+            "King"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "garcia-marquez",
+      "title": "Gabriel García Márquez",
+      "description": "Las novelas del Nobel colombiano.",
+      "type": "book",
+      "icon": "auto-stories",
+      "color": "#F4D03F",
+      "category": "Libros",
+      "source": {
+        "kind": "books_titles",
+        "items": [
+          [
+            "Cien años de soledad",
+            "García Márquez"
+          ],
+          [
+            "El amor en los tiempos del cólera",
+            "García Márquez"
+          ],
+          [
+            "Crónica de una muerte anunciada",
+            "García Márquez"
+          ],
+          [
+            "El coronel no tiene quien le escriba",
+            "García Márquez"
+          ],
+          [
+            "El otoño del patriarca",
+            "García Márquez"
+          ],
+          [
+            "Del amor y otros demonios",
+            "García Márquez"
+          ],
+          [
+            "Memoria de mis putas tristes",
+            "García Márquez"
+          ],
+          [
+            "Relato de un náufrago",
+            "García Márquez"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "fantasia-epica",
+      "title": "Fantasía épica",
+      "description": "Mundos enormes para perderse.",
+      "type": "book",
+      "icon": "castle",
+      "color": "#6FBF73",
+      "category": "Libros",
+      "source": {
+        "kind": "books_titles",
+        "items": [
+          [
+            "El señor de los anillos",
+            "Tolkien"
+          ],
+          [
+            "El hobbit",
+            "Tolkien"
+          ],
+          [
+            "Juego de tronos",
+            "Martin"
+          ],
+          [
+            "El nombre del viento",
+            "Rothfuss"
+          ],
+          [
+            "El imperio final",
+            "Sanderson"
+          ],
+          [
+            "El camino de los reyes",
+            "Sanderson"
+          ],
+          [
+            "Harry Potter y la piedra filosofal",
+            "Rowling"
+          ],
+          [
+            "Las crónicas de Narnia",
+            "Lewis"
+          ],
+          [
+            "Un mago de Terramar",
+            "Le Guin"
+          ],
+          [
+            "El ojo del mundo",
+            "Jordan"
+          ],
+          [
+            "La historia interminable",
+            "Ende"
+          ],
+          [
+            "American Gods",
+            "Gaiman"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ciencia-ficcion-libros",
+      "title": "Ciencia ficción imprescindible",
+      "description": "Los clásicos del género.",
+      "type": "book",
+      "icon": "rocket",
+      "color": "#3498DB",
+      "category": "Libros",
+      "source": {
+        "kind": "books_titles",
+        "items": [
+          [
+            "Dune",
+            "Herbert"
+          ],
+          [
+            "Fundación",
+            "Asimov"
+          ],
+          [
+            "Neuromante",
+            "Gibson"
+          ],
+          [
+            "Fahrenheit 451",
+            "Bradbury"
+          ],
+          [
+            "Un mundo feliz",
+            "Huxley"
+          ],
+          [
+            "La mano izquierda de la oscuridad",
+            "Le Guin"
+          ],
+          [
+            "El juego de Ender",
+            "Card"
+          ],
+          [
+            "¿Sueñan los androides con ovejas eléctricas?",
+            "Dick"
+          ],
+          [
+            "Hyperion",
+            "Simmons"
+          ],
+          [
+            "El problema de los tres cuerpos",
+            "Liu"
+          ],
+          [
+            "Solaris",
+            "Lem"
+          ],
+          [
+            "Crónicas marcianas",
+            "Bradbury"
+          ],
+          [
+            "Proyecto Hail Mary",
+            "Weir"
+          ],
+          [
+            "El marciano",
+            "Weir"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "novela-negra",
+      "title": "Novela negra",
+      "description": "Crímenes, detectives y misterios.",
+      "type": "book",
+      "icon": "search",
+      "color": "#7F8C8D",
+      "category": "Libros",
+      "source": {
+        "kind": "books_titles",
+        "items": [
+          [
+            "El halcón maltés",
+            "Hammett"
+          ],
+          [
+            "El largo adiós",
+            "Chandler"
+          ],
+          [
+            "Diez negritos",
+            "Christie"
+          ],
+          [
+            "Asesinato en el Orient Express",
+            "Christie"
+          ],
+          [
+            "El nombre de la rosa",
+            "Eco"
+          ],
+          [
+            "Los hombres que no amaban a las mujeres",
+            "Larsson"
+          ],
+          [
+            "La chica del tren",
+            "Hawkins"
+          ],
+          [
+            "Perdida",
+            "Flynn"
+          ],
+          [
+            "El silencio de los corderos",
+            "Harris"
+          ],
+          [
+            "El sabueso de los Baskerville",
+            "Conan Doyle"
+          ],
+          [
+            "La verdad sobre el caso Harry Quebert",
+            "Dicker"
+          ],
+          [
+            "El paciente silencioso",
+            "Michaelides"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "goty-2026",
+      "title": "Nominados al GOTY 2026",
+      "description": "Los seis candidatos a Juego del Año en The Game Awards 2026.",
+      "type": "game",
+      "icon": "emoji-events",
+      "color": "#F2C14E",
+      "category": "Juegos",
+      "featured": true,
+      "source": {
+        "kind": "igdb_titles",
+        "items": [
+          [
+            "Grand Theft Auto VI",
+            2026
+          ],
+          [
+            "Resident Evil Requiem",
+            2026
+          ],
+          [
+            "Control Resonant",
+            2026
+          ],
+          [
+            "Phantom Blade Zero",
+            2026
+          ],
+          [
+            "007 First Light",
+            2026
+          ],
+          [
+            "The Legend of Zelda: Ocarina of Time",
+            2026
+          ]
+        ]
+      }
     }
   ]
 }

@@ -8,6 +8,8 @@ import { getPublicLists, getFollowedLists, setFollowList, getMyLocalData, getMyG
 import { saveItem, invalidateLocalListCache } from '../../services/storageService';
 import { listProgress } from './PublicListsScreen';
 import { ProgressBar, MissionCard } from './MissionsScreen';
+import { StatusBadge } from '../../components/nuevo/UI';
+import { useLibraryStatus } from '../../services/libraryStatus';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 const FIELD = { movie: 'watchedMovies', tv: 'watchedTVShows', game: 'playedGames', book: 'readBooks' };
@@ -20,6 +22,7 @@ export default function PublicListScreen({ route, navigation }) {
   const [followed, setFollowed] = useState(false);
   const [busy, setBusy] = useState(false);
   const { width } = useWindowDimensions();
+  const statusOf = useLibraryStatus();
   const cols = missionId ? 1 : 3;
   const cardW = (width - 16 * 2 - 10 * (cols - 1)) / cols;
   const isGuest = !auth.currentUser || auth.currentUser.isAnonymous;
@@ -106,9 +109,7 @@ export default function PublicListScreen({ route, navigation }) {
                 <Text style={styles.rowTitle} numberOfLines={2}>{it.title}</Text>
                 <Text style={styles.itemYear}>{it.year}</Text>
               </View>
-              {seen ? <MaterialIcons name="check-circle" size={26} color={C.green} /> : saved ? <MaterialIcons name="bookmark" size={24} color={C.accent} /> : (
-                <TouchableOpacity onPress={() => addPending(it)} hitSlop={8}><MaterialIcons name="add-circle-outline" size={26} color={C.muted} /></TouchableOpacity>
-              )}
+              <StatusBadge status={statusOf(list.type, it.id) || (p.isDone(it) ? ({ movie: 'Watched', tv: 'Watched', game: 'Played', book: 'Read' })[list.type] : null)} onAdd={() => addPending(it)} size={28} />
             </TouchableOpacity>
           );
         }
@@ -119,15 +120,7 @@ export default function PublicListScreen({ route, navigation }) {
                 <View style={[styles.poster, styles.noImg, { height: cardW * 1.5 }]}><MaterialIcons name="movie" size={26} color={C.faint} /></View>
               )}
               <Text style={styles.rank}>{index + 1}</Text>
-              {seen ? (
-                <View style={styles.seenBadge}><MaterialIcons name="check" size={16} color="#fff" /></View>
-              ) : saved ? (
-                <View style={[styles.seenBadge, { backgroundColor: C.surface2 }]}><MaterialIcons name="bookmark" size={14} color={C.accent} /></View>
-              ) : (
-                <TouchableOpacity style={[styles.seenBadge, { backgroundColor: 'rgba(0,0,0,0.65)' }]} onPress={() => addPending(it)} hitSlop={6}>
-                  <MaterialIcons name="add" size={16} color="#fff" />
-                </TouchableOpacity>
-              )}
+              <StatusBadge status={statusOf(list.type, it.id) || (p.isDone(it) ? ({ movie: 'Watched', tv: 'Watched', game: 'Played', book: 'Read' })[list.type] : null)} onAdd={() => addPending(it)} size={26} style={{ position: 'absolute', right: 5, bottom: 5 }} />
             </View>
             <Text style={styles.itemTitle} numberOfLines={2}>{it.title}</Text>
             {it.year ? <Text style={styles.itemYear}>{it.year}</Text> : null}

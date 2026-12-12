@@ -1,3 +1,3 @@
-Trackly 1.5.0
+Trackly 1.6.0
 
-Avisos de me gusta y comentarios, tu actividad en Social, puntos por cada cosa que terminas, noticias dentro de la app, más juegos y libros en Inicio, foto de perfil con carteles y muchas listas y misiones nuevas (Globos de Oro incluidos).
+Iconos distintos para pendiente, en curso y visto en todas las tarjetas, tendencias en scroll que avanza solo, listas y misiones de libros y del GOTY 2026, misiones que se abren con lo que cuenta y arreglos varios.

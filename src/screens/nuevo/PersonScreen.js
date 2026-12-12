@@ -6,7 +6,8 @@ import { C, imageUrl, openItem } from '../../config/theme';
 import { fetchFromTMDB } from '../../config/secureConfig';
 import { getMyLocalData } from '../../services/discoverService';
 import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
-import { Chips, TypeTag } from '../../components/nuevo/UI';
+import { Chips, TypeTag, StatusBadge } from '../../components/nuevo/UI';
+import { useLibraryStatus } from '../../services/libraryStatus';
 import Avatar from '../../components/social/Avatar';
 
 const JOB_GROUP = { Director: 'director', Screenplay: 'writer', Writer: 'writer', Story: 'writer', Novel: 'writer', Creator: 'writer' };
@@ -15,6 +16,7 @@ const JOB_GROUP = { Director: 'director', Screenplay: 'writer', Writer: 'writer'
 export default function PersonScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const statusOf = useLibraryStatus();
   const person = route.params?.actor || {};
   const [info, setInfo] = useState(null);
   const [credits, setCredits] = useState(null);
@@ -24,7 +26,7 @@ export default function PersonScreen({ navigation, route }) {
   const [sort, setSort] = useState('popular');
   const [limit, setLimit] = useState(30);
   const cols = 3;
-  const cardW = (width - 32 - 10 * (cols - 1)) / cols;
+  const cardW = Math.floor((width - 32 - 10 * (cols - 1)) / cols) - 1;
 
   useEffect(() => {
     let alive = true;
@@ -125,7 +127,7 @@ export default function PersonScreen({ navigation, route }) {
               <View>
                 {img ? <Image source={{ uri: img }} style={[styles.poster, { height: cardW * 1.5 }]} /> : <View style={[styles.poster, { height: cardW * 1.5 }]} />}
                 <TypeTag type={type} style={{ position: 'absolute', top: 5, left: 5 }} />
-                {seen.has(key) ? <View style={styles.seen}><MaterialIcons name="check" size={14} color="#fff" /></View> : null}
+                <StatusBadge status={statusOf(type, c.id)} size={22} style={{ position: 'absolute', right: 4, bottom: 4 }} />
               </View>
               <Text style={styles.itemTitle} numberOfLines={2}>{c.title || c.name}</Text>
               <Text style={styles.itemMeta} numberOfLines={1}>{String(c.release_date || c.first_air_date || '').slice(0, 4)}{c.role ? ` · ${c.role}` : ''}</Text>
@@ -156,7 +158,7 @@ const styles = StyleSheet.create({
   bio: { color: '#D8D3C8', fontSize: 15, lineHeight: 22 },
   link: { color: C.accent, fontWeight: '700', marginTop: 6 },
   section: { color: C.text, fontSize: 20, fontWeight: '800', marginHorizontal: 16, marginTop: 24, marginBottom: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: 16 },
   poster: { width: '100%', borderRadius: 8, backgroundColor: C.surface2 },
   seen: { position: 'absolute', right: 5, bottom: 5, width: 24, height: 24, borderRadius: 12, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
   itemTitle: { color: C.text, fontSize: 12, fontWeight: '700', marginTop: 5 },

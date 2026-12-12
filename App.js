@@ -30,6 +30,7 @@ import SettingsScreen from './src/screens/nuevo/SettingsScreen';
 import FriendsScreen from './src/screens/nuevo/FriendsScreen';
 import NotificationsScreen from './src/screens/nuevo/NotificationsScreen';
 import NewsReaderScreen from './src/screens/nuevo/NewsReaderScreen';
+import MissionItemsScreen from './src/screens/nuevo/MissionItemsScreen';
 import FriendProfileScreen from './src/screens/nuevo/FriendProfileScreen';
 import PersonScreen from './src/screens/nuevo/PersonScreen';
 import CustomListScreen from './src/screens/nuevo/CustomListScreen';
@@ -208,6 +209,7 @@ const AppNavigator = ({ user }) => {
         <Stack.Screen name="Social" component={FriendsScreen} options={{ title: 'Amigos' }} />
         <Stack.Screen name="UserProfile" component={FriendProfileScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Search" component={SearchScreen} options={{ headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="MissionItems" component={MissionItemsScreen} options={{ title: '' }} />
         <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Avisos' }} />
         <Stack.Screen name="NewsReader" component={NewsReaderScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: 'Amigos' }} />

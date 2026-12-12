@@ -22,7 +22,8 @@ import { completedOf, FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import VersionUpdateModal from '../../components/VersionUpdateModal';
 import RecommendationsStrip from '../../components/social/RecommendationsStrip';
 import ActivityPosterCard from '../../components/social/ActivityPosterCard';
-import { Chips, SectionHeader, PosterCard } from '../../components/nuevo/UI';
+import { Chips, SectionHeader, PosterCard, StatusBadge, statusLook } from '../../components/nuevo/UI';
+import { useLibraryStatus } from '../../services/libraryStatus';
 import { openNews } from './NewsScreen';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
@@ -55,7 +56,6 @@ export default function InicioScreen({ navigation }) {
   const [types, setTypes] = useState([]);
   const [cat, setCat] = useState('all');
   const [trending, setTrending] = useState({});
-  const [heroIndex, setHeroIndex] = useState(0);
   const [mine, setMine] = useState({});
   const [because, setBecause] = useState({ source: null, items: [] });
   const [news, setNews] = useState([]);
@@ -77,6 +77,9 @@ export default function InicioScreen({ navigation }) {
   const [version, setVersion] = useState(null);
   const isGuest = !auth.currentUser || auth.currentUser.isAnonymous;
   const heroRef = useRef(null);
+  const heroTouched = useRef(false);
+  const heroPos = useRef(0);
+  const statusOf = useLibraryStatus();
 
   useEffect(() => {
     const t = setTimeout(() => { checkForNewVersion().then((v) => v && setVersion(v)).catch(() => {}); }, 2500);
@@ -169,7 +172,19 @@ export default function InicioScreen({ navigation }) {
     return s;
   }, [mine]);
 
-  const hero = useMemo(() => interleave(visibleTypes.map((t) => trending[t] || []), 8), [trending, cat, types.join(',')]);
+  // Avance automático de las tendencias (se para cuando el usuario las mueve)
+  useEffect(() => {
+    heroTouched.current = false;
+    heroPos.current = 0;
+    const timer = setInterval(() => {
+      if (heroTouched.current || !heroRef.current) return;
+      heroPos.current = (heroPos.current + 1) % Math.max(1, Math.min(16, Object.values(trending).reduce((n, l) => n + l.length, 0)));
+      try { heroRef.current.scrollToIndex({ index: heroPos.current, animated: true, viewPosition: 0 }); } catch (e) { /* aún no está */ }
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [cat, Object.keys(trending).length]);
+
+  const hero = useMemo(() => interleave(visibleTypes.map((t) => trending[t] || []), 16), [trending, cat, types.join(',')]);
   const newsShown = useMemo(() => {
     const list = news.filter((n) => cat === 'all' || n.category === cat);
     return [...list.filter((n) => n.matched), ...list.filter((n) => !n.matched)].slice(0, 3);
@@ -215,7 +230,7 @@ export default function InicioScreen({ navigation }) {
   };
 
   const chips = [{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))];
-  const heroW = width - 32;
+  const heroW = Math.round(width * 0.8);
   const providerKey = `${provider}-${cat}`;
   const seasonalShown = byCat(seasonal.items);
 
@@ -235,33 +250,35 @@ export default function InicioScreen({ navigation }) {
         contentContainerStyle={{ paddingBottom: 30 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.accent} colors={[C.accent]} onRefresh={async () => { setRefreshing(true); setTrending({}); setProviderItems({}); await loadBase(true); setRefreshing(false); }} />}
       >
-        <Chips items={chips} value={cat} onChange={(v) => { setCat(v); setHeroIndex(0); heroRef.current?.scrollToOffset?.({ offset: 0, animated: false }); }} style={{ marginTop: 4 }} />
+        <Chips items={chips} value={cat} onChange={(v) => { setCat(v); heroRef.current?.scrollToOffset?.({ offset: 0, animated: false }); }} style={{ marginTop: 4 }} />
 
-        {/* Tendencias */}
-        <SectionHeader title="Tendencia esta semana" action={hero.length ? `${heroIndex + 1} / ${hero.length}` : null} />
+        {/* Tendencias: scroll horizontal de tarjetas grandes que avanza sola hasta que lo tocas */}
+        <SectionHeader title="Tendencia esta semana" />
         {hero.length ? (
           <FlatList
             ref={heroRef}
             data={hero}
             horizontal
-            snapToInterval={heroW + 12}
-            decelerationRate="fast"
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: 16 }}
             keyExtractor={(c) => `${c.type}-${c.id}`}
-            onMomentumScrollEnd={(e) => setHeroIndex(Math.round(e.nativeEvent.contentOffset.x / (heroW + 12)))}
+            onScrollBeginDrag={() => { heroTouched.current = true; }}
+            getItemLayout={(_, index) => ({ length: heroW + 12, offset: (heroW + 12) * index, index })}
             renderItem={({ item: c, index }) => {
-              const inList = savedKeys.has(`${c.type}-${c.id}`);
+              const st = statusOf(c.type, c.id);
+              const look = statusLook(st);
+              const overview = c.raw?.overview || c.raw?.description || '';
               return (
                 <TouchableOpacity activeOpacity={0.9} onPress={() => openItem(navigation, c.type, c.raw)} style={[styles.hero, { width: heroW, marginRight: 12 }]}>
                   <Image source={{ uri: c.backdrop || c.image }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-                  <LinearGradient colors={['rgba(15,15,17,0)', 'rgba(15,15,17,0.55)', 'rgba(15,15,17,0.96)']} style={StyleSheet.absoluteFill} />
+                  <LinearGradient colors={['rgba(15,15,17,0.1)', 'rgba(15,15,17,0.6)', 'rgba(15,15,17,0.97)']} style={StyleSheet.absoluteFill} />
                   <View style={styles.heroBody}>
-                    <Text style={styles.heroKicker}>#{index + 1} {TYPE_META[c.type].plural.toUpperCase()}</Text>
+                    <Text style={styles.heroKicker}>#{index + 1} · {TYPE_META[c.type].label.toUpperCase()}</Text>
                     <Text style={styles.heroTitle} numberOfLines={2}>{c.title}</Text>
-                    <Text style={styles.heroMeta}>{[TYPE_META[c.type].label, c.year].filter(Boolean).join(' · ')}{c.rating ? ` · ★ ${c.rating.toFixed(1).replace('.', ',')}` : ''}</Text>
-                    <TouchableOpacity style={[styles.heroBtn, inList && styles.heroBtnOn]} onPress={() => !inList && addToList(c)} activeOpacity={0.85}>
-                      <Text style={[styles.heroBtnText, inList && { color: C.text }]}>{inList ? '✓ En tu biblioteca' : '+ Mi lista'}</Text>
+                    <Text style={styles.heroMeta}>{[c.year, c.rating ? `★ ${c.rating.toFixed(1).replace('.', ',')}` : null].filter(Boolean).join(' · ')}</Text>
+                    {overview ? <Text style={styles.heroOverview} numberOfLines={2}>{overview}</Text> : null}
+                    <TouchableOpacity style={[styles.heroBtn, look && { backgroundColor: look.bg }]} onPress={() => !st && addToList(c)} activeOpacity={0.85}>
+                      <Text style={[styles.heroBtnText, look && { color: '#fff' }]}>{look ? `✓ ${look.label}` : '+ Mi lista'}</Text>
                     </TouchableOpacity>
                   </View>
                 </TouchableOpacity>
@@ -269,7 +286,7 @@ export default function InicioScreen({ navigation }) {
             }}
           />
         ) : (
-          <View style={[styles.hero, styles.heroEmpty, { marginHorizontal: 16 }]}><Text style={styles.muted}>Cargando tendencias…</Text></View>
+          <View style={[styles.hero, styles.heroEmpty, { marginHorizontal: 16, width: heroW }]}><Text style={styles.muted}>Cargando tendencias…</Text></View>
         )}
 
         {!isGuest ? <RecommendationsStrip navigation={navigation} /> : null}
@@ -332,9 +349,7 @@ export default function InicioScreen({ navigation }) {
                   return (
                     <TouchableOpacity key={i.id} style={{ width: 84, marginRight: 8 }} onPress={() => openItem(navigation, l.type, i)} activeOpacity={0.85}>
                       <Image source={{ uri: imageUrl(i.image, 'w185') }} style={[styles.listPoster, done && { opacity: 0.5 }]} />
-                      <TouchableOpacity style={[styles.addDot, (done || inList) && { backgroundColor: C.green }]} onPress={() => !inList && addToList({ type: l.type, raw: i })} hitSlop={6}>
-                        <MaterialIcons name={done || inList ? 'check' : 'add'} size={16} color="#fff" />
-                      </TouchableOpacity>
+                      <StatusBadge status={statusOf(l.type, i.id)} onAdd={() => addToList({ type: l.type, raw: i })} size={24} style={styles.addDot} />
                       <Text style={styles.listItemTitle} numberOfLines={1}>{i.title}</Text>
                     </TouchableOpacity>
                   );
@@ -366,9 +381,7 @@ export default function InicioScreen({ navigation }) {
                   return (
                     <TouchableOpacity key={i.id} style={{ width: 84, marginRight: 8 }} onPress={() => openItem(navigation, l.type, i)} activeOpacity={0.85}>
                       <Image source={{ uri: imageUrl(i.image, 'w185') }} style={styles.listPoster} />
-                      <TouchableOpacity style={[styles.addDot, inList && { backgroundColor: C.green }]} onPress={() => !inList && addToList({ type: l.type, raw: i })} hitSlop={6}>
-                        <MaterialIcons name={inList ? 'check' : 'add'} size={16} color="#fff" />
-                      </TouchableOpacity>
+                      <StatusBadge status={statusOf(l.type, i.id)} onAdd={() => addToList({ type: l.type, raw: i })} size={24} style={styles.addDot} />
                       <Text style={styles.listItemTitle} numberOfLines={1}>{i.title}</Text>
                     </TouchableOpacity>
                   );
@@ -449,12 +462,13 @@ const styles = StyleSheet.create({
   logoT: { color: C.bg, fontWeight: '900', fontSize: 18 },
   logoText: { color: C.text, fontSize: 24, fontWeight: '800', marginLeft: 10, letterSpacing: -0.5 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-  hero: { height: 230, borderRadius: 18, overflow: 'hidden', backgroundColor: C.surface },
+  hero: { height: 260, borderRadius: 18, overflow: 'hidden', backgroundColor: C.surface },
   heroEmpty: { alignItems: 'center', justifyContent: 'center' },
   heroBody: { position: 'absolute', left: 16, right: 16, bottom: 16 },
   heroKicker: { color: C.accent, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   heroTitle: { color: C.text, fontSize: 24, fontWeight: '800', marginTop: 4 },
   heroMeta: { color: '#D8D3C8', fontSize: 13, marginTop: 4 },
+  heroOverview: { color: '#C9C4BA', fontSize: 12, marginTop: 6, lineHeight: 16 },
   heroBtn: { alignSelf: 'flex-start', backgroundColor: C.text, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 9, marginTop: 12 },
   heroBtnOn: { backgroundColor: 'rgba(255,255,255,0.15)' },
   heroBtnText: { color: C.bg, fontWeight: '800', fontSize: 14 },
@@ -464,7 +478,7 @@ const styles = StyleSheet.create({
   listTitle: { color: C.text, fontSize: 19, fontWeight: '800', marginTop: 3, marginBottom: 3 },
   listPoster: { width: 84, height: 124, borderRadius: 8, backgroundColor: C.surface2 },
   listItemTitle: { color: C.text, fontSize: 11, marginTop: 4 },
-  addDot: { position: 'absolute', right: 4, top: 98, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' },
+  addDot: { position: 'absolute', right: 4, top: 96 },
   listFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
   listBtn: { backgroundColor: C.text, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8 },
   listBtnText: { color: C.bg, fontWeight: '800', fontSize: 13 },

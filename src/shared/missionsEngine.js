@@ -58,10 +58,14 @@ export const completedOf = (userData, type) => {
     const id = String(it.id);
     if (seen.has(id)) continue;
     seen.add(id);
-    out.push({ id, t: doneTime(it) });
+    out.push({ id, t: doneTime(it), n: normTitle(it.title || it.name) });
   }
   return out;
 };
+
+// Los libros tienen muchas ediciones (ids distintos): en sus listas se compara por título
+export const normTitle = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\(.*?\)|:.*$/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim();
 
 const dayStart = (s) => Date.parse(`${s}T00:00:00Z`);
 const dayEnd = (s) => Date.parse(`${s}T23:59:59Z`);
@@ -80,9 +84,10 @@ export const computeGamification = (userData, config, lists, now = Date.now()) =
     const season = m.season ? seasonById[m.season] : null;
     const list = m.listId ? lists?.[m.listId] : null;
     const listIds = list ? new Set((list.items || []).map((i) => String(i.id))) : null;
+    const listTitles = list && m.type === 'book' ? new Set((list.items || []).map((i) => normTitle(i.title)).filter(Boolean)) : null;
     const target = m.target === 'all' ? (list?.items?.length || 0) : Number(m.target) || 0;
     let pool = done[m.type] || [];
-    if (listIds) pool = pool.filter((x) => listIds.has(x.id));
+    if (listIds) pool = pool.filter((x) => listIds.has(x.id) || (listTitles && x.n && listTitles.has(x.n)));
     if (season) {
       const a = dayStart(season.start);
       const b = dayEnd(season.end);

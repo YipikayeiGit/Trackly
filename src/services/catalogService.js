@@ -3,7 +3,7 @@
 import { fetchFromTMDB } from '../config/secureConfig';
 import { getMovieDetails, getTVDetails, getMovieProviders, getTVProviders, getTVSeasons, searchMovies, searchTVShows, getMoviesByProvider, getTVShowsByProvider, PROVIDERS } from '../api/tmdbApi';
 import { getGames as getIGDBGames, searchGames as searchIGDBGames, getGameDetails as getIGDBGameDetails, igdbRequest } from '../api/igdbApi';
-import { getBookDetails, searchBooks } from '../api/googleBooksApi';
+import { getBookDetails, searchBooks, getBooks } from '../api/googleBooksApi';
 import { getBestsellers } from '../api/nytimesApi';
 import { imageUrl } from '../config/theme';
 
@@ -55,8 +55,20 @@ export const getTrending = async (type) => {
       return list.map((x) => toCard('game', x)).filter((c) => c && c.image);
     }
     if (type === 'book') {
-      const b = await getBestsellers();
-      return (b?.results || []).map((x) => toCard('book', x)).filter((c) => c && c.image);
+      // Más vendidos (NYT); si no responde, novedades de ficción de Google Books
+      let list = [];
+      try {
+        const b = await getBestsellers();
+        list = (b?.results || []).map((x) => toCard('book', x)).filter((c) => c && c.image);
+      } catch (e) { /* sigue */ }
+      if (list.length >= 5) return list;
+      try {
+        const g = await searchBooks(`subject:fiction ${new Date().getFullYear()}`);
+        list = [...list, ...g.map((x) => toCard('book', x)).filter((c) => c && c.image && !/placeholder/.test(c.image))];
+      } catch (e) { /* sigue */ }
+      if (list.length >= 5) return list.slice(0, 20);
+      const p = await getBooks(1).catch(() => []);
+      return [...list, ...(p || []).map((x) => toCard('book', x)).filter((c) => c && c.image)].slice(0, 20);
     }
   } catch (e) { /* sin tendencias de esa categoría */ }
   return [];

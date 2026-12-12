@@ -45,6 +45,14 @@ export const getCachedLocalList = async (storageKey) => {
 // vez de servir la copia cacheada
 export const invalidateLocalListCache = (storageKey) => {
   localListCache.delete(storageKey);
+  localListeners.forEach((fn) => { try { fn(storageKey); } catch (e) { /* nada */ } });
+};
+
+// Aviso a quien quiera saber que ha cambiado algo de la biblioteca (iconos de estado)
+const localListeners = new Set();
+export const onLocalListsChanged = (fn) => {
+  localListeners.add(fn);
+  return () => localListeners.delete(fn);
 };
 
 export const ITEM_STATUS = {
@@ -687,6 +695,7 @@ export const saveItem = async (type, item, status, userRating = null, watchedEpi
     
     // Guardar inmediatamente de manera local
     await AsyncStorage.setItem(storageKey, JSON.stringify(updatedItems));
+    invalidateLocalListCache(storageKey);
     console.log(`Item guardado localmente en ${storageKey} con ID: ${itemId}`);
     
     // Tanto usuarios normales como invitados sincronizan con Firestore

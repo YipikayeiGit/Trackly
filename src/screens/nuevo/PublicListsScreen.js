@@ -5,14 +5,16 @@ import { useFocusEffect } from '@react-navigation/native';
 import { C, imageUrl } from '../../config/theme';
 import { getPublicLists, getFollowedLists, getMyLocalData, getCommunity } from '../../services/discoverService';
 import { Chips } from '../../components/nuevo/UI';
-import { completedOf } from '../../shared/missionsEngine';
+import { completedOf, normTitle } from '../../shared/missionsEngine';
 import { ProgressBar } from './MissionsScreen';
 
 // Cuántos elementos de cada lista he terminado ya
 export const listProgress = (list, mine) => {
-  const done = new Set(completedOf(mine, list.type).map((x) => x.id));
-  const seen = (list.items || []).filter((i) => done.has(String(i.id))).length;
-  return { seen, total: (list.items || []).length, done };
+  const done = new Set();
+  for (const x of completedOf(mine, list.type)) { done.add(x.id); if (list.type === 'book' && x.n) done.add(`t:${x.n}`); }
+  const isDone = (i) => done.has(String(i.id)) || (list.type === 'book' && done.has(`t:${normTitle(i.title)}`));
+  const seen = (list.items || []).filter(isDone).length;
+  return { seen, total: (list.items || []).length, done, isDone };
 };
 
 export default function PublicListsScreen({ navigation }) {
