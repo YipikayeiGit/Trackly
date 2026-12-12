@@ -6,7 +6,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
-  Dimensions
+  Dimensions,
+  ScrollView
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { downloadAndInstallUpdate } from '../services/versionService';
@@ -70,9 +71,12 @@ const VersionUpdateModal = ({
             Versión {versionData.version}
           </Text>
           
-          <Text style={styles.message}>
-            {versionData.message}
-          </Text>
+          {/* Las notas largas se desplazan: el botón de actualizar siempre queda a la vista */}
+          <ScrollView style={{ maxHeight: Dimensions.get('window').height * 0.35, alignSelf: 'stretch' }}>
+            <Text style={styles.message}>
+              {versionData.message}
+            </Text>
+          </ScrollView>
           
           <View style={styles.buttonsContainer}>
             <TouchableOpacity
