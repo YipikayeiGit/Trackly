@@ -28,4 +28,6 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Pruebas con el emulador
         working-directory: tests/rules
-        run: npx firebase emulators:exec --only firestore --project trackly-rules-test "npm test"
+        run: |
+          cp ../../firestore.rules ./firestore.rules
+          npx firebase emulators:exec --only firestore --project trackly-rules-test "npm test"
