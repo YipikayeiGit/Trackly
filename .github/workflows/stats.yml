@@ -6,6 +6,11 @@ on:
       days:
         description: Días hacia atrás
         default: '15'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/admin/stats.mjs'
+      - '.github/workflows/stats.yml'
 
 permissions:
   contents: read
@@ -25,7 +30,7 @@ jobs:
         working-directory: scripts/admin
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          DAYS: ${{ inputs.days }}
+          DAYS: ${{ inputs.days || '15' }}
         run: |
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
             echo "::error::Falta el secret FIREBASE_SERVICE_ACCOUNT"; exit 1
