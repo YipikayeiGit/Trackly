@@ -143,3 +143,13 @@ export const getNewsFor = async (enabledTypes, force = false) => {
 
 // Lo más añadido en Trackly y seguidores de cada lista pública (tarea horaria)
 export const getCommunity = async () => (await publicDoc('community', 15 * 60 * 1000)) || { topAdded: [], listFollowers: {} };
+
+// Nota de IMDb (la tarea diaria guarda las notas de IMDb repartidas en 64 documentos)
+export const getImdbRating = async (imdbId) => {
+  const m = /^tt(\d+)$/.exec(String(imdbId || ''));
+  if (!m) return null;
+  const n = Number(m[1]);
+  const shard = await publicDoc(`imdb_${String(n % 64).padStart(2, '0')}`, 6 * 60 * 60 * 1000);
+  const r = shard?.r?.[String(n)];
+  return Array.isArray(r) ? { rating: r[0], votes: r[1] } : null;
+};

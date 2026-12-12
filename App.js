@@ -17,12 +17,8 @@ import { GlobalCountsProvider } from './src/contexts/GlobalCountsContext';
 
 // Importaciones directas de todas las pantallas ORIGINALES
 import MyListsScreen from './src/screens/MyListsScreen';
-import SocialScreen from './src/screens/SocialScreen';
-import UserProfileScreen from './src/screens/UserProfileScreen';
 import LoginScreen from './src/screens/auth/LoginScreen';
 import RegisterScreen from './src/screens/auth/RegisterScreen';
-import ActorDetailsScreen from './src/screens/ActorDetailsScreen';
-import CustomListDetailsScreen from './src/screens/CustomListDetailsScreen';
 import ListsScreen from './src/screens/ListsScreen';
 import MyCustomListsScreen from './src/screens/MyCustomListsScreen';
 // Nuevo Trackly
@@ -31,6 +27,12 @@ import InicioScreen from './src/screens/nuevo/InicioScreen';
 import SearchScreen from './src/screens/nuevo/SearchScreen';
 import BibliotecaScreen from './src/screens/nuevo/BibliotecaScreen';
 import SettingsScreen from './src/screens/nuevo/SettingsScreen';
+import FriendsScreen from './src/screens/nuevo/FriendsScreen';
+import FriendProfileScreen from './src/screens/nuevo/FriendProfileScreen';
+import PersonScreen from './src/screens/nuevo/PersonScreen';
+import CustomListScreen from './src/screens/nuevo/CustomListScreen';
+import ProgressOverlay from './src/components/nuevo/ProgressOverlay';
+import { checkProgress } from './src/services/progressService';
 import { FichaMovie, FichaTV, FichaGame, FichaBook } from './src/screens/nuevo/FichaScreen';
 import NewsScreen from './src/screens/nuevo/NewsScreen';
 import ProfileScreen from './src/screens/nuevo/ProfileScreen';
@@ -93,6 +95,8 @@ const MainTabs = () => {
       .then((l) => alive && setNewRecs(l.filter((r) => r.status === 'new').length))
       .catch(() => {});
     const first = setTimeout(check, 4000);
+    // Foto inicial de las misiones para poder avisar luego de los avances
+    checkProgress(5000);
     const timer = setInterval(check, 3 * 60 * 1000);
     return () => { alive = false; clearTimeout(first); clearInterval(timer); };
   }, []);
@@ -191,17 +195,11 @@ const AppNavigator = ({ user }) => {
           component={MyListsScreen}
           options={{ title: t('tabs.myLists') }}
         />
-        <Stack.Screen
-          name="Social"
-          component={SocialScreen}
-          options={{ title: t('tabs.social'), headerShown: false }}
-        />
-        <Stack.Screen
-          name="UserProfile"
-          component={UserProfileScreen}
-          options={{ title: t('profile.title') }}
-        />
+        <Stack.Screen name="Social" component={FriendsScreen} options={{ title: 'Amigos' }} />
+        <Stack.Screen name="UserProfile" component={FriendProfileScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Search" component={SearchScreen} options={{ headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: 'Amigos' }} />
+        <Stack.Screen name="CustomList" component={CustomListScreen} options={{ title: '' }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Ajustes' }} />
         <Stack.Screen name="Missions" component={MissionsScreen} options={{ title: 'Misiones' }} />
         <Stack.Screen name="PublicLists" component={PublicListsScreen} options={{ title: 'Explorar listas' }} />
@@ -216,17 +214,10 @@ const AppNavigator = ({ user }) => {
           component={MyCustomListsScreen}
           options={{ title: '' }}
         />
-        <Stack.Screen
-          name="ActorDetails"
-          component={ActorDetailsScreen}
-          options={{ title: t('details.actorDetails') }}
-        />
-        <Stack.Screen
-          name="CustomListDetails"
-          component={CustomListDetailsScreen}
-          options={{ title: '' }}
-        />
+        <Stack.Screen name="ActorDetails" component={PersonScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="CustomListDetails" component={CustomListScreen} options={{ title: '' }} />
       </Stack.Navigator>
+      <ProgressOverlay />
     </NavigationContainer>
   );
 };

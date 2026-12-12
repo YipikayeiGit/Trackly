@@ -101,7 +101,8 @@ for (const def of defs) {
 
 // Comprobar que las misiones apuntan a listas que existen
 for (const m of missions.missions) {
-  if (m.listId && !lists[m.listId]) throw new Error(`La misión ${m.id} usa una lista que no existe: ${m.listId}`);
+  // Las listas imdb-* las publica la tarea de IMDb
+  if (m.listId && !lists[m.listId] && !m.listId.startsWith('imdb-')) throw new Error(`La misión ${m.id} usa una lista que no existe: ${m.listId}`);
 }
 
 const size = Buffer.byteLength(JSON.stringify(lists));
@@ -114,6 +115,9 @@ if (process.env.DRY_RUN) {
 
 initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const db = getFirestore();
+// Conservar las listas que publica la tarea de IMDb
+const prev = (await db.doc('publicData/lists').get()).data()?.lists || {};
+for (const [k, v] of Object.entries(prev)) if (k.startsWith('imdb-')) lists[k] = v;
 await db.doc('publicData/lists').set({ lists, updatedAt: FieldValue.serverTimestamp() });
 await db.doc('publicData/missions').set({ ...missions, updatedAt: FieldValue.serverTimestamp() });
 console.log(`Publicado: ${Object.keys(lists).length} listas (${Math.round(size / 1024)} KB) y ${missions.missions.length} misiones.`);

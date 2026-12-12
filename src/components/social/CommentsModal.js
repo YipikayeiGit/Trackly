@@ -1,16 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, Modal, TouchableOpacity, TextInput, FlatList, StyleSheet, ActivityIndicator,
-  KeyboardAvoidingView, Platform, Alert,
+  View, Text, Modal, TouchableOpacity, TextInput, FlatList, StyleSheet, ActivityIndicator, Image, Alert, useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { auth } from '../../config/firebase';
 import { C, relativeTime } from '../../config/theme';
-import { getComments, addComment, deleteComment, report } from '../../services/socialService';
+import { getComments, addComment, deleteComment } from '../../services/socialService';
 import Avatar from './Avatar';
 
-// Comentarios de una actividad. Solo los ven el dueño y sus amigos.
+// Comentarios de una actividad: un bocadillo arriba, encima de la película,
+// con el teclado ya abierto. Solo los ven el dueño y sus amigos.
 export default function CommentsModal({ visible, activity, onClose, onChanged }) {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [text, setText] = useState('');
@@ -18,8 +21,9 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
   const myId = auth.currentUser?.uid;
 
   useEffect(() => {
-    if (!visible || !activity) return;
+    if (!visible || !activity) return undefined;
     let alive = true;
+    setText('');
     setLoading(true);
     getComments(activity.aid)
       .then((c) => alive && setComments(c))
@@ -46,108 +50,94 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
     }
   };
 
-  const options = (c) => {
-    const mine = c.authorId === myId;
-    const canDelete = mine || activity.ownerId === myId;
-    const buttons = [];
-    if (canDelete) {
-      buttons.push({
+  const remove = (c) => {
+    Alert.alert('¿Borrar el comentario?', undefined, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
         text: 'Borrar', style: 'destructive', onPress: async () => {
           try {
             await deleteComment(activity.aid, c.id);
             setComments((prev) => prev.filter((x) => x.id !== c.id));
             onChanged?.(-1);
-          } catch (e) {
-            Alert.alert('No se pudo borrar');
-          }
+          } catch (e) { /* nada */ }
         },
-      });
-    }
-    if (!mine) {
-      buttons.push({
-        text: 'Denunciar', onPress: async () => {
-          try {
-            await report('comment', `reactions/${activity.aid}/comments/${c.id}`, 'Contenido inapropiado');
-            Alert.alert('Gracias', 'Revisaremos este comentario.');
-          } catch (e) {
-            Alert.alert('No se pudo enviar la denuncia');
-          }
-        },
-      });
-    }
-    buttons.push({ text: 'Cancelar', style: 'cancel' });
-    Alert.alert('Comentario', undefined, buttons);
+      },
+    ]);
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
-        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
-        <View style={styles.sheet}>
-          <View style={styles.handle} />
-          <View style={styles.header}>
-            <Text style={styles.title} numberOfLines={1}>Comentarios · {activity?.title}</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={10}>
-              <MaterialIcons name="close" size={22} color={C.muted} />
-            </TouchableOpacity>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.overlay}>
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
+        <View style={[styles.wrap, { paddingTop: insets.top + 16 }]}>
+          {/* La película/serie de la que se habla */}
+          <View style={styles.itemRow}>
+            {activity?.image ? <Image source={{ uri: activity.image }} style={styles.poster} /> : null}
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text style={styles.itemTitle} numberOfLines={2}>{activity?.title}</Text>
+              <Text style={styles.itemSub}>de {activity?.ownerName}</Text>
+            </View>
+            <TouchableOpacity onPress={onClose} hitSlop={10}><MaterialIcons name="close" size={24} color="#fff" /></TouchableOpacity>
           </View>
-          {loading ? (
-            <ActivityIndicator color={C.accent} style={{ marginVertical: 30 }} />
-          ) : (
-            <FlatList
-              data={comments}
-              keyExtractor={(c) => c.id}
-              style={{ maxHeight: 380 }}
-              ListEmptyComponent={<Text style={styles.empty}>Aún no hay comentarios. ¡Sé el primero!</Text>}
-              renderItem={({ item: c }) => (
-                <TouchableOpacity style={styles.row} onLongPress={() => options(c)} activeOpacity={0.8}>
-                  <Avatar name={c.authorName} photo={c.authorPhoto} size={30} />
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={styles.name}>
-                      {c.authorName} <Text style={styles.time}>· {relativeTime(c.t)}</Text>
-                    </Text>
-                    <Text style={styles.text}>{c.text}</Text>
-                  </View>
-                  <TouchableOpacity onPress={() => options(c)} hitSlop={10}>
-                    <MaterialIcons name="more-horiz" size={18} color={C.faint} />
+
+          {/* Bocadillo */}
+          <View style={styles.bubble}>
+            <View style={styles.tip} />
+            {loading ? (
+              <ActivityIndicator color={C.accent} style={{ marginVertical: 14 }} />
+            ) : comments.length ? (
+              <FlatList
+                data={comments}
+                keyExtractor={(c) => c.id}
+                style={{ maxHeight: height * 0.32 }}
+                renderItem={({ item: c }) => (
+                  <TouchableOpacity style={styles.row} onLongPress={() => (c.authorId === myId || activity.ownerId === myId) && remove(c)} activeOpacity={0.9}>
+                    <Avatar name={c.authorName} photo={c.authorPhoto} size={26} />
+                    <View style={{ flex: 1, marginLeft: 8 }}>
+                      <Text style={styles.name}>{c.authorName} <Text style={styles.time}>{relativeTime(c.t)}</Text></Text>
+                      <Text style={styles.text}>{c.text}</Text>
+                    </View>
                   </TouchableOpacity>
-                </TouchableOpacity>
-              )}
-            />
-          )}
-          <View style={styles.inputRow}>
-            <TextInput
-              style={styles.input}
-              value={text}
-              onChangeText={(v) => setText(v.slice(0, 280))}
-              placeholder="Escribe un comentario…"
-              placeholderTextColor={C.faint}
-              multiline
-            />
-            <TouchableOpacity onPress={send} disabled={!text.trim() || sending} style={styles.send}>
-              {sending ? <ActivityIndicator size="small" color="#fff" /> : <MaterialIcons name="send" size={20} color={text.trim() ? C.accent : C.faint} />}
-            </TouchableOpacity>
+                )}
+              />
+            ) : null}
+            <View style={styles.inputRow}>
+              <TextInput
+                style={styles.input}
+                value={text}
+                onChangeText={(v) => setText(v.slice(0, 280))}
+                placeholder={comments.length ? 'Responde…' : 'Escribe un comentario…'}
+                placeholderTextColor={C.faint}
+                autoFocus
+                multiline
+              />
+              <TouchableOpacity onPress={send} disabled={!text.trim() || sending} style={styles.send}>
+                {sending ? <ActivityIndicator size="small" color={C.accent} /> : <MaterialIcons name="send" size={22} color={text.trim() ? C.accent : C.faint} />}
+              </TouchableOpacity>
+            </View>
           </View>
-          <Text style={styles.hint}>{text.length}/280 · Solo lo ven {activity?.ownerId === myId ? 'tus amigos' : `${activity?.ownerName} y sus amigos`}</Text>
+          {comments.length ? <Text style={styles.hint}>Mantén pulsado un comentario tuyo para borrarlo</Text> : null}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
-  sheet: { backgroundColor: C.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, paddingBottom: 24 },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: C.border, marginBottom: 10 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  title: { color: C.text, fontSize: 16, fontWeight: '700', flex: 1, marginRight: 10 },
-  empty: { color: C.muted, textAlign: 'center', marginVertical: 26 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 9 },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)' },
+  wrap: { paddingHorizontal: 16 },
+  itemRow: { flexDirection: 'row', alignItems: 'center' },
+  poster: { width: 54, height: 80, borderRadius: 8, backgroundColor: C.surface2 },
+  itemTitle: { color: '#fff', fontSize: 17, fontWeight: '800' },
+  itemSub: { color: C.muted, marginTop: 2 },
+  bubble: { backgroundColor: C.surface, borderRadius: 18, padding: 12, marginTop: 16 },
+  tip: { position: 'absolute', top: -7, left: 22, width: 14, height: 14, backgroundColor: C.surface, transform: [{ rotate: '45deg' }] },
+  row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 6 },
   name: { color: C.text, fontWeight: '700', fontSize: 13 },
-  time: { color: C.faint, fontWeight: '400' },
-  text: { color: C.text, fontSize: 14, marginTop: 2, lineHeight: 19 },
-  inputRow: { flexDirection: 'row', alignItems: 'flex-end', backgroundColor: C.bg, borderRadius: 14, paddingHorizontal: 12, marginTop: 10 },
-  input: { flex: 1, color: C.text, minHeight: 42, maxHeight: 100, paddingVertical: 10, fontSize: 14 },
-  send: { padding: 10 },
-  hint: { color: C.faint, fontSize: 11, marginTop: 6 },
+  time: { color: C.faint, fontWeight: '400', fontSize: 11 },
+  text: { color: C.text, fontSize: 14, marginTop: 1, lineHeight: 19 },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', backgroundColor: C.bg, borderRadius: 14, paddingLeft: 12, marginTop: 6 },
+  input: { flex: 1, color: C.text, minHeight: 44, maxHeight: 110, paddingVertical: 10, fontSize: 15 },
+  send: { padding: 11 },
+  hint: { color: C.faint, fontSize: 11, marginTop: 8, textAlign: 'center' },
 });

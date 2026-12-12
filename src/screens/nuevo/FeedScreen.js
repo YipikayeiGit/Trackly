@@ -1,28 +1,36 @@
 import React, { useCallback, useState } from 'react';
 import {
-  View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, ActivityIndicator, Alert, ScrollView, useWindowDimensions,
+  View, Text, FlatList, TouchableOpacity, Image, StyleSheet, RefreshControl, ActivityIndicator, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { auth } from '../../config/firebase';
-import { C, TYPE_META, openItem, normalizeItem } from '../../config/theme';
+import { C, TYPE_META, openItem, normalizeItem, relativeTime } from '../../config/theme';
 import {
-  getFriends, getEnabledTypes, buildActivity, loadReactions, toggleLike, report,
+  getFriends, getEnabledTypes, buildActivity, loadReactions, toggleLike, sortFriendsByActivity,
 } from '../../services/socialService';
-import { saveItem } from '../../services/storageService';
+import { getMyLocalData } from '../../services/discoverService';
+import { saveItem, invalidateLocalListCache } from '../../services/storageService';
+import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import Avatar from '../../components/social/Avatar';
 import CommentsModal from '../../components/social/CommentsModal';
 import RecommendationsStrip from '../../components/social/RecommendationsStrip';
-import ActivityPosterCard from '../../components/social/ActivityPosterCard';
-import { Chips } from '../../components/nuevo/UI';
+import ActionSheet from '../../components/nuevo/ActionSheet';
+import { Chips, StarsView } from '../../components/nuevo/UI';
 
 const HIDDEN_KEY = 'feedHidden.v1';
-const PAGE = 24;
+const PAGE = 20;
+const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
+const ACTION = {
+  movie: ['ha visto', 'está viendo'],
+  tv: ['ha terminado', 'está viendo'],
+  game: ['ha terminado', 'está jugando a'],
+  book: ['ha leído', 'está leyendo'],
+};
 
 export default function FeedScreen({ navigation }) {
-  const { width } = useWindowDimensions();
   const [activity, setActivity] = useState([]);
   const [shown, setShown] = useState(PAGE);
   const [reactions, setReactions] = useState({});
@@ -32,21 +40,22 @@ export default function FeedScreen({ navigation }) {
   const [types, setTypes] = useState([]);
   const [filter, setFilter] = useState('all');
   const [commentsFor, setCommentsFor] = useState(null);
+  const [menuFor, setMenuFor] = useState(null);
   const [hidden, setHidden] = useState({});
-  const [added, setAdded] = useState({});
+  const [mine, setMine] = useState({});
   const user = auth.currentUser;
   const isGuest = !user || user.isAnonymous;
-  const cardW = (width - 16 * 2 - 12) / 2;
 
   const load = useCallback(async (force = false) => {
     if (isGuest) { setLoading(false); return; }
     try {
-      const [fr, t, hiddenRaw] = await Promise.all([getFriends(force), getEnabledTypes(force), AsyncStorage.getItem(HIDDEN_KEY)]);
+      const [fr, t, hiddenRaw, m] = await Promise.all([getFriends(force), getEnabledTypes(force), AsyncStorage.getItem(HIDDEN_KEY), getMyLocalData()]);
       const hid = hiddenRaw ? JSON.parse(hiddenRaw) : {};
       setHidden(hid);
-      setFriends(fr);
       setTypes(t);
+      setMine(m);
       const act = buildActivity(fr, t, 120).filter((a) => !hid[a.aid]);
+      setFriends(sortFriendsByActivity(fr, act));
       setActivity(act);
       setShown(PAGE);
       setReactions(await loadReactions(act.slice(0, PAGE).map((a) => a.aid)));
@@ -60,6 +69,7 @@ export default function FeedScreen({ navigation }) {
 
   useFocusEffect(useCallback(() => { load(false); }, [load]));
 
+  const myItem = (a) => (a.kind === 'mission' ? null : (mine[FIELD_BY_TYPE[a.type]] || []).find((x) => x && String(x.id) === String(a.item?.id)));
   const data = activity.filter((a) => filter === 'all' || a.type === filter);
 
   const loadMore = async () => {
@@ -83,79 +93,158 @@ export default function FeedScreen({ navigation }) {
     }
   };
 
-  const more = (a) => {
-    Alert.alert(a.title, undefined, [
-      {
-        text: added[a.aid] ? 'Ya está en tu lista' : 'Añadir a mis pendientes',
-        onPress: async () => {
-          if (added[a.aid]) return;
-          try { await saveItem(a.type, normalizeItem(a.type, a.item), 'Watchlist'); setAdded((x) => ({ ...x, [a.aid]: true })); } catch (e) { /* nada */ }
-        },
-      },
-      {
-        text: 'Ocultar',
-        onPress: () => {
-          const next = { ...hidden, [a.aid]: 1 };
-          setHidden(next);
-          setActivity((prev) => prev.filter((x) => x.aid !== a.aid));
-          AsyncStorage.setItem(HIDDEN_KEY, JSON.stringify(next)).catch(() => {});
-        },
-      },
-      {
-        text: 'Denunciar',
-        onPress: () => report('user', `users/${a.ownerId}#${a.aid}`, 'Actividad inapropiada').then(() => Alert.alert('Gracias', 'Lo revisaremos.')).catch(() => {}),
-      },
-      { text: 'Cancelar', style: 'cancel' },
-    ]);
+  const addToMine = async (a) => {
+    try {
+      await saveItem(a.type, normalizeItem(a.type, a.item), 'Watchlist');
+      invalidateLocalListCache(LOCAL_KEYS[a.type]);
+      setMine(await getMyLocalData());
+    } catch (e) { /* nada */ }
   };
 
-  const renderItem = ({ item: a, index }) => {
+  const hide = (a) => {
+    const next = { ...hidden, [a.aid]: 1 };
+    setHidden(next);
+    setActivity((prev) => prev.filter((x) => x.aid !== a.aid));
+    AsyncStorage.setItem(HIDDEN_KEY, JSON.stringify(next)).catch(() => {});
+  };
+
+  const Actions = ({ a }) => {
     const r = reactions[a.aid] || {};
     const likes = r.likes || [];
     const liked = likes.includes(auth.currentUser?.uid);
+    const mineIt = myItem(a);
     return (
-      <View style={{ width: cardW, marginRight: index % 2 === 0 ? 12 : 0, marginBottom: 18 }}>
-        <ActivityPosterCard
-          a={a}
-          width={cardW}
-          onPress={() => openItem(navigation, a.type, a.item)}
-          onAvatar={() => navigation.navigate('UserProfile', { userId: a.ownerId })}
-          footer={(
-            <View style={styles.actions}>
-              <TouchableOpacity style={styles.action} onPress={() => like(a)} hitSlop={6}>
-                <MaterialIcons name={liked ? 'favorite' : 'favorite-border'} size={19} color={liked ? C.accent : C.muted} />
-                {likes.length ? <Text style={[styles.actionText, liked && { color: C.accent }]}>{likes.length}</Text> : null}
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.action} onPress={() => setCommentsFor(a)} hitSlop={6}>
-                <MaterialIcons name="chat-bubble-outline" size={17} color={C.muted} />
-                {r.commentCount ? <Text style={styles.actionText}>{r.commentCount}</Text> : null}
-              </TouchableOpacity>
-              <TouchableOpacity style={{ marginLeft: 'auto' }} onPress={() => more(a)} hitSlop={8}>
-                <MaterialIcons name={added[a.aid] ? 'bookmark' : 'more-horiz'} size={19} color={added[a.aid] ? C.accent : C.faint} />
-              </TouchableOpacity>
+      <View style={styles.actions}>
+        <TouchableOpacity style={styles.action} onPress={() => like(a)} hitSlop={6}>
+          <MaterialIcons name={liked ? 'favorite' : 'favorite-border'} size={22} color={liked ? C.accent : C.muted} />
+          {likes.length ? <Text style={[styles.actionText, liked && { color: C.accent }]}>{likes.length}</Text> : null}
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.action} onPress={() => setCommentsFor(a)} hitSlop={6}>
+          <MaterialIcons name="chat-bubble-outline" size={20} color={C.muted} />
+          {r.commentCount ? <Text style={styles.actionText}>{r.commentCount}</Text> : null}
+        </TouchableOpacity>
+        {a.kind !== 'mission' ? (
+          mineIt ? (
+            <View style={styles.haveTag}>
+              <MaterialIcons name={mineIt.status === 'Watchlist' ? 'bookmark' : 'check'} size={15} color={C.green} />
+              <Text style={styles.haveText}>{mineIt.status === 'Watchlist' ? 'En tu lista' : 'La tienes'}</Text>
             </View>
-          )}
-        />
+          ) : (
+            <TouchableOpacity style={styles.addBtn} onPress={() => addToMine(a)}>
+              <MaterialIcons name="bookmark-add" size={16} color={C.bg} />
+              <Text style={styles.addText}>Mi lista</Text>
+            </TouchableOpacity>
+          )
+        ) : null}
       </View>
     );
   };
 
-  const recent = (f) => activity.some((a) => a.ownerId === f.id && Date.now() - a.t < 3 * 86400000);
+  const LastComment = ({ a }) => {
+    const r = reactions[a.aid] || {};
+    if (!r.lastComment?.text) return null;
+    return (
+      <TouchableOpacity onPress={() => setCommentsFor(a)} style={{ marginTop: 6 }}>
+        <Text style={styles.lastComment} numberOfLines={2}><Text style={styles.bold}>{r.lastComment.authorName}</Text> {r.lastComment.text}</Text>
+        {r.commentCount > 1 ? <Text style={styles.moreComments}>Ver los {r.commentCount} comentarios</Text> : null}
+      </TouchableOpacity>
+    );
+  };
+
+  const Head = ({ a, verb }) => (
+    <View style={styles.head}>
+      <TouchableOpacity onPress={() => navigation.navigate('UserProfile', { userId: a.ownerId })}>
+        <Avatar name={a.ownerName} photo={a.ownerPhoto} size={34} />
+      </TouchableOpacity>
+      <Text style={styles.headText} numberOfLines={1}>
+        <Text style={styles.bold}>{a.ownerName}</Text> {verb}
+      </Text>
+      <Text style={styles.time}>{relativeTime(a.t)}</Text>
+      <TouchableOpacity onPress={() => setMenuFor(a)} hitSlop={10} style={{ marginLeft: 8 }}>
+        <MaterialIcons name="more-horiz" size={20} color={C.faint} />
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderItem = ({ item: a }) => {
+    if (a.kind === 'mission') {
+      const color = a.mission.badge?.color || C.gold;
+      return (
+        <View style={styles.post}>
+          <Head a={a} verb="ha completado una misión" />
+          <View style={[styles.missionCard, { borderColor: color }]}>
+            <View style={[styles.missionIcon, { backgroundColor: `${color}33` }]}>
+              <MaterialIcons name={a.mission.badge?.icon || 'emoji-events'} size={30} color={color} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.missionTitle}>{a.mission.title}</Text>
+              <Text style={styles.missionSub}>+{a.mission.points} puntos{a.mission.badge ? ` · insignia «${a.mission.badge.name}»` : ''}</Text>
+            </View>
+          </View>
+          <Actions a={a} />
+          <LastComment a={a} />
+        </View>
+      );
+    }
+    const meta = TYPE_META[a.type];
+    const mineIt = myItem(a);
+    const myRating = Number(mineIt?.userRating) || 0;
+    return (
+      <View style={styles.post}>
+        <Head a={a} verb={ACTION[a.type][a.done ? 0 : 1]} />
+        <TouchableOpacity activeOpacity={0.9} onPress={() => openItem(navigation, a.type, a.item)} style={styles.body}>
+          {a.image ? <Image source={{ uri: a.image }} style={StyleSheet.absoluteFill} blurRadius={25} /> : null}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(15,15,17,0.72)' }]} />
+          {a.image ? <Image source={{ uri: a.image }} style={styles.poster} /> : (
+            <View style={[styles.poster, styles.noImg]}><MaterialIcons name={meta.icon} size={28} color={C.faint} /></View>
+          )}
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={styles.title} numberOfLines={2}>{a.title}</Text>
+            <Text style={styles.meta}>{[meta.label, a.year].filter(Boolean).join(' · ')}</Text>
+            {a.rating ? (
+              <View style={styles.rateLine}>
+                <Avatar name={a.ownerName} photo={a.ownerPhoto} size={18} />
+                <StarsView value={a.rating} size={16} style={{ marginLeft: 6 }} />
+              </View>
+            ) : null}
+            {myRating ? (
+              <View style={styles.rateLine}>
+                <View style={styles.youTag}><Text style={styles.youText}>TÚ</Text></View>
+                <StarsView value={myRating} size={16} color="#7FB8E6" style={{ marginLeft: 6 }} />
+              </View>
+            ) : null}
+            {a.comment ? (
+              <View style={styles.bubble}>
+                <View style={styles.bubbleTip} />
+                <Text style={styles.bubbleText} numberOfLines={3}>{a.comment}</Text>
+              </View>
+            ) : null}
+          </View>
+        </TouchableOpacity>
+        <Actions a={a} />
+        <LastComment a={a} />
+      </View>
+    );
+  };
+
   const Header = (
     <View>
       {friends.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 6 }}>
-          {friends.map((f) => (
-            <TouchableOpacity key={f.id} style={styles.story} onPress={() => navigation.navigate('UserProfile', { userId: f.id })}>
-              <View style={[styles.ring, recent(f) && styles.ringOn]}><Avatar name={f.name} photo={f.photo} size={48} /></View>
-              <Text style={styles.storyName} numberOfLines={1}>{f.name}</Text>
-            </TouchableOpacity>
-          ))}
+          {friends.map((f) => {
+            const fresh = activity.some((a) => a.ownerId === f.id && Date.now() - a.t < 3 * 86400000);
+            return (
+              <TouchableOpacity key={f.id} style={styles.story} onPress={() => navigation.navigate('UserProfile', { userId: f.id })}>
+                <View style={[styles.ring, fresh && styles.ringOn]}><Avatar name={f.name} photo={f.photo} size={48} /></View>
+                <Text style={styles.storyName} numberOfLines={1}>{f.name}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       ) : null}
       <Chips items={[{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))]} value={filter} onChange={setFilter} style={{ marginTop: 4 }} />
       <RecommendationsStrip navigation={navigation} />
-      <View style={{ height: 14 }} />
+      <View style={{ height: 8 }} />
     </View>
   );
 
@@ -173,20 +262,22 @@ export default function FeedScreen({ navigation }) {
     <View style={styles.empty}>
       <MaterialIcons name="person-add" size={48} color={C.faint} />
       <Text style={styles.emptyTitle}>{friends.length ? 'Aún no hay actividad' : 'Añade a tus amigos'}</Text>
-      <TouchableOpacity style={styles.emptyBtn} onPress={() => navigation.navigate('Social')}>
+      <TouchableOpacity style={styles.emptyBtn} onPress={() => navigation.navigate('Friends')}>
         <Text style={styles.emptyBtnText}>{friends.length ? 'Ver amigos' : 'Buscar amigos'}</Text>
       </TouchableOpacity>
     </View>
   );
+
+  const menuItem = menuFor && menuFor.kind !== 'mission' ? myItem(menuFor) : null;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.topBar}>
         <Text style={styles.screenTitle}>Social</Text>
         {!isGuest && (
-          <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('Social')}>
+          <TouchableOpacity style={styles.topBtn} onPress={() => navigation.navigate('Friends')}>
             <MaterialIcons name="person-add" size={18} color={C.text} />
-            <Text style={styles.addText}>Añadir</Text>
+            <Text style={styles.topBtnText}>Añadir</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -194,14 +285,27 @@ export default function FeedScreen({ navigation }) {
         data={isGuest ? [] : data.slice(0, shown)}
         keyExtractor={(a) => a.aid}
         renderItem={renderItem}
-        numColumns={2}
-        columnWrapperStyle={{ paddingHorizontal: 16 }}
         ListHeaderComponent={isGuest ? null : Header}
         ListEmptyComponent={Empty}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         contentContainerStyle={{ paddingBottom: 30 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.accent} colors={[C.accent]} onRefresh={() => { setRefreshing(true); load(true); }} />}
+      />
+      <ActionSheet
+        visible={!!menuFor}
+        title={menuFor?.title}
+        onClose={() => setMenuFor(null)}
+        options={menuFor ? [
+          ...(menuFor.kind !== 'mission' ? [
+            { label: 'Ver ficha', icon: 'info-outline', onPress: () => openItem(navigation, menuFor.type, menuFor.item) },
+            menuItem
+              ? { label: 'Ya la tienes en tu biblioteca', icon: 'check', disabled: true }
+              : { label: 'Añadir a mis pendientes', icon: 'bookmark-add', onPress: () => addToMine(menuFor) },
+          ] : []),
+          { label: `Ver perfil de ${menuFor.ownerName}`, icon: 'person', onPress: () => navigation.navigate('UserProfile', { userId: menuFor.ownerId }) },
+          { label: 'Ocultar de Social', icon: 'visibility-off', onPress: () => hide(menuFor) },
+        ] : []}
       />
       <CommentsModal
         visible={!!commentsFor}
@@ -230,15 +334,41 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   screenTitle: { color: C.text, fontSize: 28, fontWeight: '800' },
-  addBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
-  addText: { color: C.text, marginLeft: 6, fontWeight: '600' },
+  topBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
+  topBtnText: { color: C.text, marginLeft: 6, fontWeight: '600' },
   story: { width: 60, alignItems: 'center', marginRight: 10 },
   ring: { padding: 2, borderRadius: 28, borderWidth: 2, borderColor: C.border },
   ringOn: { borderColor: C.accent },
   storyName: { color: C.text, fontSize: 11, marginTop: 3 },
-  actions: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
-  action: { flexDirection: 'row', alignItems: 'center', marginRight: 14 },
-  actionText: { color: C.muted, marginLeft: 4, fontSize: 12, fontWeight: '600' },
+  post: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
+  head: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  headText: { color: C.muted, fontSize: 14, flex: 1, marginLeft: 10 },
+  bold: { color: C.text, fontWeight: '700' },
+  time: { color: C.faint, fontSize: 12 },
+  body: { flexDirection: 'row', borderRadius: 14, overflow: 'hidden', padding: 10, backgroundColor: C.surface },
+  poster: { width: 84, height: 126, borderRadius: 8, backgroundColor: C.surface2 },
+  noImg: { alignItems: 'center', justifyContent: 'center' },
+  title: { color: C.text, fontSize: 17, fontWeight: '800' },
+  meta: { color: C.muted, fontSize: 12, marginTop: 2 },
+  rateLine: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+  youTag: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#7FB8E6', alignItems: 'center', justifyContent: 'center' },
+  youText: { color: C.bg, fontSize: 7, fontWeight: '900' },
+  bubble: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 6, marginTop: 8 },
+  bubbleTip: { position: 'absolute', top: -4, left: 10, width: 8, height: 8, backgroundColor: 'rgba(255,255,255,0.1)', transform: [{ rotate: '45deg' }] },
+  bubbleText: { color: C.text, fontSize: 13, fontStyle: 'italic', lineHeight: 18 },
+  actions: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
+  action: { flexDirection: 'row', alignItems: 'center', marginRight: 18 },
+  actionText: { color: C.muted, marginLeft: 5, fontSize: 13, fontWeight: '600' },
+  addBtn: { flexDirection: 'row', alignItems: 'center', marginLeft: 'auto', backgroundColor: C.text, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  addText: { color: C.bg, fontWeight: '800', fontSize: 13, marginLeft: 4 },
+  haveTag: { flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' },
+  haveText: { color: C.green, fontWeight: '700', fontSize: 12, marginLeft: 4 },
+  lastComment: { color: C.text, fontSize: 13, opacity: 0.9 },
+  moreComments: { color: C.muted, fontSize: 12, marginTop: 2 },
+  missionCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 14, padding: 14, borderWidth: 1 },
+  missionIcon: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
+  missionTitle: { color: C.text, fontSize: 17, fontWeight: '800' },
+  missionSub: { color: C.gold, fontSize: 12, fontWeight: '700', marginTop: 3 },
   empty: { alignItems: 'center', paddingHorizontal: 30, marginTop: 40 },
   emptyTitle: { color: C.text, fontSize: 17, fontWeight: '700', marginTop: 12, textAlign: 'center' },
   emptyBtn: { backgroundColor: C.accent, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 12, marginTop: 16 },

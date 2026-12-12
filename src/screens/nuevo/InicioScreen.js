@@ -60,6 +60,7 @@ export default function InicioScreen({ navigation }) {
   const [friendsAct, setFriendsAct] = useState([]);
   const [provider, setProvider] = useState(STREAMING[0].id);
   const [providerItems, setProviderItems] = useState({});
+  const [deadProviders, setDeadProviders] = useState([]);
   const [digital, setDigital] = useState([]);
   const [seasonal, setSeasonal] = useState({ theme: seasonalTheme(), items: [] });
   const [genreRows] = useState(() => pickGenreRows(['movie', 'tv'], 3));
@@ -117,7 +118,15 @@ export default function InicioScreen({ navigation }) {
     if (!showScreenRows) return;
     const key = `${provider}-${cat}`;
     if (providerItems[key]) return;
-    getByProviderMixed(provider, cat === 'all' ? screenTypes : [cat]).then((items) => setProviderItems((prev) => ({ ...prev, [key]: items })));
+    getByProviderMixed(provider, cat === 'all' ? screenTypes : [cat]).then((items) => {
+      setProviderItems((prev) => ({ ...prev, [key]: items }));
+      // Si una plataforma no devuelve nada, se quita de la lista
+      if (!items.length) {
+        setDeadProviders((d) => [...d, provider]);
+        const next = STREAMING.find((p) => p.id !== provider && !deadProviders.includes(p.id));
+        if (next) setProvider(next.id);
+      }
+    });
   }, [provider, cat, screenTypes.join(',')]);
 
   // "Porque te gustó…": algo que terminaste y puntuaste alto
@@ -151,7 +160,7 @@ export default function InicioScreen({ navigation }) {
     const list = news.filter((n) => cat === 'all' || n.category === cat);
     return [...list.filter((n) => n.matched), ...list.filter((n) => !n.matched)].slice(0, 3);
   }, [news, cat]);
-  const friendsShown = friendsAct.filter((a) => cat === 'all' || a.type === cat).slice(0, 10);
+  const friendsShown = friendsAct.filter((a) => a.kind !== 'mission' && (cat === 'all' || a.type === cat)).slice(0, 10);
   const listsShown = lists.filter((l) => cat === 'all' || l.type === cat);
 
   const refreshMine = async (type) => {
@@ -277,7 +286,7 @@ export default function InicioScreen({ navigation }) {
         {showScreenRows ? (
           <>
             <SectionHeader title="Lo más visto en" />
-            <Chips items={STREAMING} value={provider} onChange={setProvider} style={{ marginBottom: 12 }} />
+            <Chips items={STREAMING.filter((p) => !deadProviders.includes(p.id))} value={provider} onChange={setProvider} style={{ marginBottom: 12 }} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
               {(providerItems[providerKey] || []).map((c) => <PosterCard key={`${c.type}-${c.id}`} card={c} onPress={() => openItem(navigation, c.type, c.raw)} />)}
             </ScrollView>

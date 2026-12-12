@@ -127,8 +127,21 @@ const AddToCustomListsModal = ({
               title: item.title || item.name || 'Sin título',
               image: item.poster_path || item.image || item.cover_art_url || null,
               // Guardar información específica del tipo (limpiando undefined)
+              // Solo lo necesario: el elemento completo de la ficha (reparto,
+              // vídeos, imágenes…) podía llenar el documento de la lista
               originalData: Object.fromEntries(
-                Object.entries(item).filter(([_, value]) => value !== undefined)
+                Object.entries({
+                  id: item.id,
+                  title: item.title,
+                  name: item.name,
+                  poster_path: item.poster_path,
+                  background_image: item.background_image,
+                  release_date: item.release_date,
+                  first_air_date: item.first_air_date,
+                  released: item.released,
+                  vote_average: item.vote_average,
+                  authors: Array.isArray(item.authors) ? item.authors.slice(0, 3) : undefined,
+                }).filter(([_, value]) => value !== undefined && value !== null)
               )
             };
 

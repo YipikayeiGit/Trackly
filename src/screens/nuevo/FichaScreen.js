@@ -13,10 +13,12 @@ import { C, TYPE_META, openItem } from '../../config/theme';
 import { getDetails, getSeasons, realId, steamUrlFor } from '../../services/catalogService';
 import { saveItem, getItemStatus, invalidateLocalListCache, getCachedLocalList } from '../../services/storageService';
 import { friendsRatingsFor } from '../../services/socialService';
+import { getImdbRating } from '../../services/discoverService';
+import { checkProgress } from '../../services/progressService';
 import RecommendModal from '../../components/social/RecommendModal';
 import AddToCustomListsModal from '../../components/AddToCustomListsModal';
 import Avatar from '../../components/social/Avatar';
-import { Stars, SectionHeader, PosterCard, Poster } from '../../components/nuevo/UI';
+import { Stars, StarsView, SectionHeader, PosterCard, Poster } from '../../components/nuevo/UI';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 
@@ -125,12 +127,17 @@ export default function FichaScreen({ navigation, route, type }) {
   const [editingComment, setEditingComment] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [imdb, setImdb] = useState(null);
   const isGuest = !auth.currentUser || auth.currentUser.isAnonymous;
   const id = realId(base.id);
 
   useEffect(() => {
     let alive = true;
-    getDetails(type, base).then((x) => alive && setD(x)).catch(() => alive && setD({ type, id, raw: base, title: base.title || base.name || '', cast: [], crew: [], providers: [], videos: [], similar: [] }));
+    getDetails(type, base).then((x) => {
+      if (!alive) return;
+      setD(x);
+      if (x?.imdbId) getImdbRating(x.imdbId).then((r) => alive && setImdb(r)).catch(() => {});
+    }).catch(() => alive && setD({ type, id, raw: base, title: base.title || base.name || '', cast: [], crew: [], providers: [], videos: [], similar: [] }));
     // Primero lo guardado en el móvil (al momento); si no está, lo de la cuenta
     getCachedLocalList(LOCAL_KEYS[type]).then(async (local) => {
       let it = (local || []).find((x) => x && String(x.id) === String(id));
@@ -161,6 +168,7 @@ export default function FichaScreen({ navigation, route, type }) {
       else if (extra.watchedAt === undefined && watchedAt) base.watchedAt = watchedAt;
       await saveItem(type, base, newStatus, newStatus ? newRating || null : null, type === 'tv' ? (newStatus ? newWatched : []) : []);
       invalidateLocalListCache(LOCAL_KEYS[type]);
+      checkProgress();
     } catch (e) {
       Alert.alert('No se pudo guardar', 'Comprueba tu conexión e inténtalo de nuevo.');
     } finally {
@@ -212,10 +220,9 @@ export default function FichaScreen({ navigation, route, type }) {
       setStatus('Watchlist');
       await persist('Watchlist');
     } else {
-      Alert.alert('¿Lo has dejado?', 'Se quedará en tu biblioteca como abandonado. No sale en la actividad de tus amigos.', [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Marcar como abandonado', onPress: async () => { setStatus('Abandoned'); setWatchedAt(null); await persist('Abandoned'); } },
-      ]);
+      setStatus('Abandoned');
+      setWatchedAt(null);
+      await persist('Abandoned');
     }
   };
 
@@ -288,12 +295,20 @@ export default function FichaScreen({ navigation, route, type }) {
               <Text style={styles.kicker}>{meta.label.toUpperCase()}</Text>
               <Text style={styles.title} numberOfLines={3}>{d?.title || base.title || base.name}</Text>
               {d?.meta ? <Text style={styles.meta} numberOfLines={2}>{d.meta}</Text> : null}
-              {d?.rating ? (
-                <View style={styles.extRating}>
-                  <Text style={styles.extStar}>★ {d.rating.toFixed(1).replace('.', ',')}</Text>
-                  <Text style={styles.extSrc}>{d.ratingSource}</Text>
-                </View>
-              ) : null}
+              <View style={styles.extRating}>
+                {imdb ? (
+                  <View style={styles.imdbBox}>
+                    <Text style={styles.imdbLogo}>IMDb</Text>
+                    <Text style={styles.imdbNum}>{imdb.rating.toFixed(1).replace('.', ',')}</Text>
+                  </View>
+                ) : null}
+                {d?.rating ? (
+                  <>
+                    <Text style={styles.extStar}>★ {d.rating.toFixed(1).replace('.', ',')}</Text>
+                    <Text style={styles.extSrc}>{d.ratingSource}</Text>
+                  </>
+                ) : null}
+              </View>
             </View>
           </View>
         </View>
@@ -337,7 +352,7 @@ export default function FichaScreen({ navigation, route, type }) {
         {/* Tu nota y tu comentario corto */}
         <View style={styles.rateRow}>
           <Text style={styles.rateLabel}>Tu nota</Text>
-          <Stars value={rating} onChange={onRate} size={30} />
+          <Stars value={rating} onChange={onRate} size={36} />
           <Text style={styles.rateNum}>{rating ? `${rating}/10` : ''}</Text>
         </View>
         {status ? (
@@ -379,7 +394,7 @@ export default function FichaScreen({ navigation, route, type }) {
                   <View style={{ flex: 1, marginLeft: 10 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                       <Text style={styles.friendName}>{f.name}</Text>
-                      {f.rating ? <Text style={styles.friendStars}>{'★'.repeat(Math.floor(f.rating / 2))}{f.rating % 2 ? '½' : ''}</Text> : null}
+                      {f.rating ? <StarsView value={f.rating} size={15} style={{ marginLeft: 8 }} /> : null}
                       <Text style={styles.friendStatus}>{f.status === 'Abandoned' ? 'lo dejó' : f.status === DONE[type] ? (type === 'game' ? 'lo terminó' : type === 'book' ? 'lo leyó' : 'la vio') : 'en curso'}</Text>
                     </View>
                     {f.comment ? (
@@ -464,7 +479,11 @@ export default function FichaScreen({ navigation, route, type }) {
             {d.crew.map((c) => (
               <View key={c.job} style={[styles.crewCard, { width: d.crew.length > 1 ? (width - 32 - 10) / 2 : width - 32 }]}>
                 <Text style={styles.crewJob}>{c.job}</Text>
-                <Text style={styles.crewName} numberOfLines={3}>{c.name}</Text>
+                {c.people?.length ? c.people.map((p) => (
+                  <TouchableOpacity key={p.id} onPress={() => navigation.push('ActorDetails', { actor: { ...p.raw, id: p.id, name: p.name } })} hitSlop={4}>
+                    <Text style={[styles.crewName, styles.crewLink]} numberOfLines={2}>{p.name}</Text>
+                  </TouchableOpacity>
+                )) : <Text style={styles.crewName} numberOfLines={3}>{c.name}</Text>}
               </View>
             ))}
           </View>
@@ -498,12 +517,6 @@ export default function FichaScreen({ navigation, route, type }) {
           </>
         ) : null}
 
-        {!isGuest ? (
-          <TouchableOpacity style={styles.recommend} onPress={() => setRecommendOpen(true)} activeOpacity={0.85}>
-            <MaterialIcons name="send" size={18} color="#fff" />
-            <Text style={styles.recommendText}>Recomendar a un amigo</Text>
-          </TouchableOpacity>
-        ) : null}
       </ScrollView>
 
       <Modal visible={dateOpen} transparent animationType="fade" onRequestClose={() => setDateOpen(false)}>
@@ -603,6 +616,10 @@ const styles = StyleSheet.create({
   crewCard: { backgroundColor: C.surface, borderRadius: 14, padding: 12 },
   crewJob: { color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   crewName: { color: C.text, fontSize: 14, fontWeight: '700', marginTop: 4 },
+  crewLink: { textDecorationLine: 'underline', textDecorationColor: C.faint },
+  imdbBox: { flexDirection: 'row', alignItems: 'center', marginRight: 12 },
+  imdbLogo: { backgroundColor: '#F5C518', color: '#000', fontWeight: '900', fontSize: 11, paddingHorizontal: 4, borderRadius: 3, overflow: 'hidden' },
+  imdbNum: { color: C.text, fontWeight: '800', fontSize: 15, marginLeft: 5 },
   shot: { width: 240, height: 135, borderRadius: 10, marginRight: 10, backgroundColor: C.surface2 },
   trailerBox: { aspectRatio: 16 / 9, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000' },
   playBtn: { position: 'absolute', top: '50%', left: '50%', marginLeft: -34, marginTop: -34, width: 68, height: 68, borderRadius: 34, backgroundColor: 'rgba(229,83,61,0.92)', alignItems: 'center', justifyContent: 'center' },

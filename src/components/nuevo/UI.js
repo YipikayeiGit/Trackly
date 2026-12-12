@@ -63,27 +63,51 @@ export function PosterCard({ card, onPress, width = 108, meta, style, showType =
   );
 }
 
-// Nota de 1 a 10 mostrada como 5 estrellas con medias (toca la mitad izquierda para media estrella)
-export function Stars({ value = 0, onChange, size = 30, color = C.gold }) {
+// Una estrella rellena entera, a medias o vacía (la mitad se ve recortada de verdad)
+function StarIcon({ fill, size, color }) {
+  return (
+    <View style={{ width: size, height: size }}>
+      <MaterialIcons name="star" size={size} color={C.surface2} style={{ position: 'absolute' }} />
+      {fill > 0 ? (
+        <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: size * fill, overflow: 'hidden' }}>
+          <MaterialIcons name="star" size={size} color={color} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// Nota de 1 a 10 como 5 estrellas con medias. Toca la mitad izquierda de una estrella para media.
+export function Stars({ value = 0, onChange, size = 38, color = C.gold }) {
   return (
     <View style={{ flexDirection: 'row' }}>
       {[1, 2, 3, 4, 5].map((i) => {
-        const full = value >= i * 2;
-        const half = !full && value === i * 2 - 1;
+        const fill = value >= i * 2 ? 1 : value === i * 2 - 1 ? 0.5 : 0;
         return (
-          <View key={i} style={{ width: size + 4, height: size }}>
-            <MaterialIcons name={full ? 'star' : half ? 'star-half' : 'star-border'} size={size} color={full || half ? color : C.faint} />
+          <View key={i} style={{ marginRight: 2 }}>
+            <StarIcon fill={fill} size={size} color={color} />
             {onChange ? (
-              <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-                <View style={{ flexDirection: 'row', flex: 1 }}>
-                  <TouchableOpacity style={{ flex: 1 }} onPress={() => onChange(value === i * 2 - 1 ? 0 : i * 2 - 1)} />
-                  <TouchableOpacity style={{ flex: 1 }} onPress={() => onChange(value === i * 2 ? 0 : i * 2)} />
-                </View>
+              <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
+                <TouchableOpacity style={{ flex: 1 }} onPress={() => onChange(value === i * 2 - 1 ? 0 : i * 2 - 1)} />
+                <TouchableOpacity style={{ flex: 1 }} onPress={() => onChange(value === i * 2 ? 0 : i * 2)} />
               </View>
             ) : null}
           </View>
         );
       })}
+    </View>
+  );
+}
+
+export function StarsView({ value = 0, size = 14, color = C.gold, style }) {
+  if (!value) return null;
+  return (
+    <View style={[{ flexDirection: 'row' }, style]}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <View key={i} style={{ marginRight: 1 }}>
+          <StarIcon fill={value >= i * 2 ? 1 : value === i * 2 - 1 ? 0.5 : 0} size={size} color={color} />
+        </View>
+      ))}
     </View>
   );
 }

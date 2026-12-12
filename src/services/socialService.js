@@ -5,7 +5,8 @@ import {
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where,
   orderBy, limit, serverTimestamp, increment, arrayUnion, arrayRemove,
 } from 'firebase/firestore';
-import { getUserSnap } from './userDirectory';
+import { getUserSnap, searchUsers } from './userDirectory';
+export { searchUsers };
 import { getUserPreferences } from './storageService';
 import { FIELD_BY_TYPE, doneTime, touchTime } from '../shared/missionsEngine';
 import { imageOfItem, titleOfItem, yearOfItem } from '../config/theme';
@@ -103,6 +104,8 @@ export const buildActivity = (friends, enabledTypes, max = 80) => {
       const arr = Array.isArray(f.data[FIELD_BY_TYPE[type]]) ? f.data[FIELD_BY_TYPE[type]] : [];
       for (const it of arr) {
         if (!it || it.id === undefined || !ACTIVE_STATUS[type].includes(it.status)) continue;
+        // Lo marcado como "visto hace tiempo" no es una novedad
+        if (it.watchedAt === 'long_ago') continue;
         const t = it.status === DONE[type] ? doneTime(it) : touchTime(it);
         out.push({
           aid: activityId(f.id, type, it.id),
@@ -122,7 +125,125 @@ export const buildActivity = (friends, enabledTypes, max = 80) => {
       }
     }
   }
+  // Misiones que han compartido
+  for (const f of friends) {
+    for (const m of Array.isArray(f.data?.sharedAchievements) ? f.data.sharedAchievements : []) {
+      if (!m || !m.id) continue;
+      out.push({
+        kind: 'mission',
+        aid: activityId(f.id, 'mission', m.id),
+        ownerId: f.id,
+        ownerName: f.name,
+        ownerPhoto: f.photo,
+        type: 'mission',
+        t: Date.parse(m.at) || 0,
+        mission: m,
+        title: m.title,
+      });
+    }
+  }
   return out.sort((a, b) => b.t - a.t).slice(0, max);
+};
+
+// Amigos ordenados: primero los que tienen actividad más reciente
+export const sortFriendsByActivity = (friends, activity) => {
+  const last = {};
+  for (const a of activity) if (!last[a.ownerId] || a.t > last[a.ownerId]) last[a.ownerId] = a.t;
+  return [...friends].sort((a, b) => (last[b.id] || 0) - (last[a.id] || 0));
+};
+
+// ---------- Solicitudes de amistad ----------
+export const getFriendRequests = async () => {
+  const u = me();
+  if (!u) return { received: [], sent: [] };
+  const [rec, sent] = await Promise.all([
+    getDocs(query(collection(db, 'friendRequests'), where('receiverId', '==', u.uid), where('status', '==', 'pendiente'))),
+    getDocs(query(collection(db, 'friendRequests'), where('senderId', '==', u.uid), where('status', '==', 'pendiente'))),
+  ]);
+  const withProfile = async (d, otherId) => {
+    const snap = await getUserSnap(otherId).catch(() => null);
+    const x = snap?.exists?.() ? snap.data() : {};
+    return { id: d.id, userId: otherId, name: String(x.displayName || x.username || x.name || 'Usuario').split('@')[0], photo: x.photoURL || null };
+  };
+  return {
+    received: await Promise.all(rec.docs.map((d) => withProfile(d, d.data().senderId))),
+    sent: await Promise.all(sent.docs.map((d) => withProfile(d, d.data().receiverId))),
+  };
+};
+
+// Las solicitudes que envié y ya aceptaron: añadir a esa persona a mis amigos
+export const syncAcceptedRequests = async () => {
+  const u = me();
+  if (!u || u.isAnonymous) return 0;
+  const acc = await getDocs(query(collection(db, 'friendRequests'), where('senderId', '==', u.uid), where('status', '==', 'aceptada')));
+  const mine = await getMyDoc(true);
+  const have = new Set(Array.isArray(mine?.friends) ? mine.friends : []);
+  const add = acc.docs.map((d) => d.data().receiverId).filter((x) => x && !have.has(x));
+  if (add.length) {
+    await updateDoc(doc(db, 'users', u.uid), { friends: arrayUnion(...add) });
+    invalidateFriends();
+  }
+  return add.length;
+};
+
+export const sendFriendRequest = async (userId) => {
+  const u = me();
+  if (!u) throw new Error('Sin sesión');
+  // ¿Me la había enviado él? Entonces se acepta directamente
+  const theirs = await getDocs(query(collection(db, 'friendRequests'), where('receiverId', '==', u.uid), where('status', '==', 'pendiente')));
+  const fromThem = theirs.docs.find((d) => d.data().senderId === userId);
+  if (fromThem) {
+    await acceptFriendRequest(fromThem.id, userId);
+    return 'accepted';
+  }
+  const mineQ = await getDocs(query(collection(db, 'friendRequests'), where('senderId', '==', u.uid), where('receiverId', '==', userId)));
+  const prev = mineQ.docs[0]?.data();
+  if (prev?.status === 'aceptada') {
+    await updateDoc(doc(db, 'users', u.uid), { friends: arrayUnion(userId) });
+    invalidateFriends();
+    return 'friends';
+  }
+  if (prev?.status === 'pendiente') return 'pending';
+  await addDoc(collection(db, 'friendRequests'), { senderId: u.uid, receiverId: userId, status: 'pendiente', createdAt: serverTimestamp() });
+  return 'sent';
+};
+
+export const acceptFriendRequest = async (requestId, senderId) => {
+  const u = me();
+  await updateDoc(doc(db, 'friendRequests', requestId), { status: 'aceptada', updatedAt: serverTimestamp() });
+  await updateDoc(doc(db, 'users', u.uid), { friends: arrayUnion(senderId) });
+  invalidateFriends();
+};
+
+export const rejectFriendRequest = async (requestId) => {
+  await updateDoc(doc(db, 'friendRequests', requestId), { status: 'rechazada', updatedAt: serverTimestamp() });
+};
+
+export const cancelFriendRequest = async (requestId) => {
+  await deleteDoc(doc(db, 'friendRequests', requestId));
+};
+
+export const removeFriend = async (userId) => {
+  const u = me();
+  await updateDoc(doc(db, 'users', u.uid), { friends: arrayRemove(userId) });
+  invalidateFriends();
+};
+
+// Compartir en Social una misión completada (lo ven tus amigos)
+export const shareAchievement = async (m) => {
+  const u = me();
+  if (!u || u.isAnonymous) return;
+  const entry = {
+    id: String(m.id),
+    title: String(m.title || '').slice(0, 120),
+    points: Number(m.points) || 0,
+    badge: m.badge ? { name: m.badge.name, icon: m.badge.icon || 'military-tech', color: m.badge.color || '#F2C14E' } : null,
+    kind: m.kind || 'mission',
+    at: new Date().toISOString(),
+  };
+  const mine = await getMyDoc(true);
+  const list = (Array.isArray(mine?.sharedAchievements) ? mine.sharedAchievements : []).filter((x) => x?.id !== entry.id);
+  await updateDoc(doc(db, 'users', u.uid), { sharedAchievements: [entry, ...list].slice(0, 30) });
 };
 
 // Notas de mis amigos para un elemento concreto

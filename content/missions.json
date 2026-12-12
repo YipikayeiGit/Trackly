@@ -9,30 +9,241 @@
       "end": "2027-01-06",
       "required": 3,
       "color": "#7FC8F8",
-      "badge": { "id": "navidad-2026", "name": "Espíritu navideño", "icon": "ac-unit", "color": "#7FC8F8" },
+      "badge": {
+        "id": "navidad-2026",
+        "name": "Espíritu navideño",
+        "icon": "ac-unit",
+        "color": "#7FC8F8"
+      },
       "bonus": 200
     }
   ],
   "missions": [
-    { "id": "navidad-pelis", "season": "navidad-2026", "kind": "season", "type": "movie", "listId": "navidad", "target": 5, "points": 150, "icon": "ac-unit", "title": "Navidad en pantalla", "description": "Ve 5 películas navideñas." },
-    { "id": "navidad-clasicos", "season": "navidad-2026", "kind": "season", "type": "movie", "listId": "clasicos", "target": 2, "points": 100, "icon": "movie-filter", "title": "Sesión de clásicos", "description": "Ve 2 clásicos del cine estas fiestas." },
-    { "id": "navidad-series", "season": "navidad-2026", "kind": "season", "type": "tv", "target": 2, "points": 100, "icon": "tv", "title": "Maratón de sofá", "description": "Termina 2 series durante las fiestas." },
-    { "id": "navidad-juego", "season": "navidad-2026", "kind": "season", "type": "game", "target": 1, "points": 100, "icon": "sports-esports", "title": "Mando en mano", "description": "Termina un juego durante las fiestas." },
-    { "id": "navidad-libro", "season": "navidad-2026", "kind": "season", "type": "book", "target": 1, "points": 100, "icon": "menu-book", "title": "Junto a la chimenea", "description": "Lee un libro durante las fiestas." },
-
-    { "id": "hitchcock", "kind": "permanent", "type": "movie", "listId": "hitchcock", "target": 10, "points": 300, "icon": "visibility", "title": "Especial Hitchcock", "description": "Ve 10 películas de Alfred Hitchcock.", "badge": { "id": "hitchcock", "name": "Maestro del suspense", "icon": "visibility", "color": "#A3A3AD" } },
-    { "id": "oscar-2026", "kind": "permanent", "type": "movie", "listId": "oscar-2026", "target": "all", "points": 400, "icon": "star", "title": "Temporada de premios", "description": "Ve las diez nominadas al Óscar 2026.", "badge": { "id": "oscar-2026", "name": "Jurado de la Academia", "icon": "star", "color": "#E5533D" } },
-    { "id": "top100", "kind": "permanent", "type": "movie", "listId": "top100", "target": "all", "points": 1000, "icon": "emoji-events", "title": "Las 100 mejores", "description": "Ve todas las películas de la lista de las 100 mejor valoradas.", "badge": { "id": "top100", "name": "Cinéfilo total", "icon": "emoji-events", "color": "#F2C14E" } },
-    { "id": "ghibli", "kind": "permanent", "type": "movie", "listId": "ghibli", "target": 8, "points": 250, "icon": "park", "title": "Viaje a Ghibli", "description": "Ve 8 películas de Studio Ghibli.", "badge": { "id": "ghibli", "name": "Espíritu Ghibli", "icon": "park", "color": "#6FBF73" } },
-    { "id": "series-top", "kind": "permanent", "type": "tv", "listId": "series-top", "target": 10, "points": 300, "icon": "tv", "title": "Seriéfilo", "description": "Termina 10 de las series imprescindibles.", "badge": { "id": "series-top", "name": "Seriéfilo", "icon": "tv", "color": "#B388FF" } },
-
-    { "id": "top100-25", "kind": "permanent", "type": "movie", "listId": "top100", "target": 25, "points": 200, "icon": "emoji-events", "title": "Camino a las 100 (I)", "description": "Ve 25 de las 100 mejor valoradas." },
-    { "id": "top100-50", "kind": "permanent", "type": "movie", "listId": "top100", "target": 50, "points": 300, "icon": "emoji-events", "title": "Camino a las 100 (II)", "description": "Ve 50 de las 100 mejor valoradas." },
-    { "id": "clasicos-10", "kind": "permanent", "type": "movie", "listId": "clasicos", "target": 10, "points": 200, "icon": "movie-filter", "title": "Amante de los clásicos", "description": "Ve 10 clásicos del cine." },
-    { "id": "nolan", "kind": "permanent", "type": "movie", "listId": "nolan", "target": 6, "points": 150, "icon": "hourglass-bottom", "title": "Universo Nolan", "description": "Ve 6 películas de Christopher Nolan." },
-    { "id": "peliculas-50", "kind": "permanent", "type": "movie", "target": 50, "points": 300, "icon": "movie", "title": "50 películas", "description": "Marca 50 películas como vistas." },
-    { "id": "series-10", "kind": "permanent", "type": "tv", "target": 10, "points": 200, "icon": "tv", "title": "10 series", "description": "Termina 10 series." },
-    { "id": "juegos-5", "kind": "permanent", "type": "game", "target": 5, "points": 200, "icon": "sports-esports", "title": "Jugón", "description": "Termina 5 juegos." },
-    { "id": "libros-5", "kind": "permanent", "type": "book", "target": 5, "points": 200, "icon": "menu-book", "title": "Ratón de biblioteca", "description": "Lee 5 libros." }
+    {
+      "id": "navidad-pelis",
+      "season": "navidad-2026",
+      "kind": "season",
+      "type": "movie",
+      "listId": "navidad",
+      "target": 5,
+      "points": 150,
+      "icon": "ac-unit",
+      "title": "Navidad en pantalla",
+      "description": "Ve 5 películas navideñas."
+    },
+    {
+      "id": "navidad-clasicos",
+      "season": "navidad-2026",
+      "kind": "season",
+      "type": "movie",
+      "listId": "clasicos",
+      "target": 2,
+      "points": 100,
+      "icon": "movie-filter",
+      "title": "Sesión de clásicos",
+      "description": "Ve 2 clásicos del cine estas fiestas."
+    },
+    {
+      "id": "navidad-series",
+      "season": "navidad-2026",
+      "kind": "season",
+      "type": "tv",
+      "target": 2,
+      "points": 100,
+      "icon": "tv",
+      "title": "Maratón de sofá",
+      "description": "Termina 2 series durante las fiestas."
+    },
+    {
+      "id": "navidad-juego",
+      "season": "navidad-2026",
+      "kind": "season",
+      "type": "game",
+      "target": 1,
+      "points": 100,
+      "icon": "sports-esports",
+      "title": "Mando en mano",
+      "description": "Termina un juego durante las fiestas."
+    },
+    {
+      "id": "navidad-libro",
+      "season": "navidad-2026",
+      "kind": "season",
+      "type": "book",
+      "target": 1,
+      "points": 100,
+      "icon": "menu-book",
+      "title": "Junto a la chimenea",
+      "description": "Lee un libro durante las fiestas."
+    },
+    {
+      "id": "hitchcock",
+      "kind": "permanent",
+      "type": "movie",
+      "listId": "hitchcock",
+      "target": 10,
+      "points": 300,
+      "icon": "visibility",
+      "title": "Especial Hitchcock",
+      "description": "Ve 10 películas de Alfred Hitchcock.",
+      "badge": {
+        "id": "hitchcock",
+        "name": "Maestro del suspense",
+        "icon": "visibility",
+        "color": "#A3A3AD"
+      }
+    },
+    {
+      "id": "oscar-2026",
+      "kind": "permanent",
+      "type": "movie",
+      "listId": "oscar-2026",
+      "target": "all",
+      "points": 400,
+      "icon": "star",
+      "title": "Temporada de premios",
+      "description": "Ve las diez nominadas al Óscar 2026.",
+      "badge": {
+        "id": "oscar-2026",
+        "name": "Jurado de la Academia",
+        "icon": "star",
+        "color": "#E5533D"
+      }
+    },
+    {
+      "id": "top100",
+      "kind": "permanent",
+      "type": "movie",
+      "listId": "imdb-top100",
+      "target": "all",
+      "points": 1000,
+      "icon": "emoji-events",
+      "title": "El Top 100 de IMDb",
+      "description": "Ve las 100 películas del Top 100 de IMDb.",
+      "badge": {
+        "id": "imdb-top100",
+        "name": "Cinéfilo total",
+        "icon": "emoji-events",
+        "color": "#F5C518"
+      }
+    },
+    {
+      "id": "ghibli",
+      "kind": "permanent",
+      "type": "movie",
+      "listId": "ghibli",
+      "target": 8,
+      "points": 250,
+      "icon": "park",
+      "title": "Viaje a Ghibli",
+      "description": "Ve 8 películas de Studio Ghibli.",
+      "badge": {
+        "id": "ghibli",
+        "name": "Espíritu Ghibli",
+        "icon": "park",
+        "color": "#6FBF73"
+      }
+    },
+    {
+      "id": "series-top",
+      "kind": "permanent",
+      "type": "tv",
+      "listId": "series-top",
+      "target": 10,
+      "points": 300,
+      "icon": "tv",
+      "title": "Seriéfilo",
+      "description": "Termina 10 de las series imprescindibles.",
+      "badge": {
+        "id": "series-top",
+        "name": "Seriéfilo",
+        "icon": "tv",
+        "color": "#B388FF"
+      }
+    },
+    {
+      "id": "top100-25",
+      "kind": "permanent",
+      "type": "movie",
+      "listId": "imdb-top100",
+      "target": 25,
+      "points": 200,
+      "icon": "emoji-events",
+      "title": "Camino al Top 100 (I)",
+      "description": "Ve 25 películas del Top 100 de IMDb."
+    },
+    {
+      "id": "top100-50",
+      "kind": "permanent",
+      "type": "movie",
+      "listId": "imdb-top100",
+      "target": 50,
+      "points": 300,
+      "icon": "emoji-events",
+      "title": "Camino al Top 100 (II)",
+      "description": "Ve 50 películas del Top 100 de IMDb."
+    },
+    {
+      "id": "clasicos-10",
+      "kind": "permanent",
+      "type": "movie",
+      "listId": "clasicos",
+      "target": 10,
+      "points": 200,
+      "icon": "movie-filter",
+      "title": "Amante de los clásicos",
+      "description": "Ve 10 clásicos del cine."
+    },
+    {
+      "id": "nolan",
+      "kind": "permanent",
+      "type": "movie",
+      "listId": "nolan",
+      "target": 6,
+      "points": 150,
+      "icon": "hourglass-bottom",
+      "title": "Universo Nolan",
+      "description": "Ve 6 películas de Christopher Nolan."
+    },
+    {
+      "id": "peliculas-50",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 50,
+      "points": 300,
+      "icon": "movie",
+      "title": "50 películas",
+      "description": "Marca 50 películas como vistas."
+    },
+    {
+      "id": "series-10",
+      "kind": "permanent",
+      "type": "tv",
+      "target": 10,
+      "points": 200,
+      "icon": "tv",
+      "title": "10 series",
+      "description": "Termina 10 series."
+    },
+    {
+      "id": "juegos-5",
+      "kind": "permanent",
+      "type": "game",
+      "target": 5,
+      "points": 200,
+      "icon": "sports-esports",
+      "title": "Jugón",
+      "description": "Termina 5 juegos."
+    },
+    {
+      "id": "libros-5",
+      "kind": "permanent",
+      "type": "book",
+      "target": 5,
+      "points": 200,
+      "icon": "menu-book",
+      "title": "Ratón de biblioteca",
+      "description": "Lee 5 libros."
+    }
   ]
 }

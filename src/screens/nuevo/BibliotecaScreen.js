@@ -10,7 +10,7 @@ import { getEnabledTypes } from '../../services/socialService';
 import { getMyLocalData, getFollowedLists, getPublicLists } from '../../services/discoverService';
 import { FIELD_BY_TYPE, DONE_STATUS, doneTime } from '../../shared/missionsEngine';
 import customListsService from '../../services/customListsService';
-import { Chips, Poster } from '../../components/nuevo/UI';
+import { Chips, Poster, StarsView } from '../../components/nuevo/UI';
 
 const DOING = { tv: 'Watching', game: 'Playing', book: 'Reading' };
 const DOING_LABEL = { tv: 'Viendo', game: 'Jugando', book: 'Leyendo' };
@@ -174,6 +174,7 @@ export default function BibliotecaScreen({ navigation }) {
           let sub = [TYPE_META[type].label, yearOfItem(it)].filter(Boolean).join(' · ');
           if (tab === 'doing' && type === 'tv') sub = total ? `Serie · ${eps} de ${total} episodios` : `Serie · ${eps} episodios vistos`;
           else if (tab === 'doing') sub = `${TYPE_META[type].label} · ${DOING_LABEL[type]}`;
+          else if (tab === 'done') sub = `${TYPE_META[type].label} · ${t ? `terminado el ${new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}` : 'hace tiempo'}`;
           return (
             <React.Fragment key={`${type}-${it.id}`}>
             {header ? <Text style={styles.monthHead}>{header}</Text> : null}
@@ -185,9 +186,9 @@ export default function BibliotecaScreen({ navigation }) {
                 {tab === 'doing' && type === 'tv' && total ? (
                   <View style={styles.bar}><View style={{ width: `${Math.min(100, (eps / total) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: C.accent }} /></View>
                 ) : null}
-                {tab === 'done' && Number(it.userRating) > 0 ? <Text style={styles.rowStars}>★ {it.userRating}/10</Text> : null}
+                {tab === 'done' && Number(it.userRating) > 0 ? <StarsView value={Number(it.userRating)} size={13} style={{ marginTop: 4 }} /> : null}
               </View>
-              {tab === 'done' && t ? <Text style={styles.dayText}>{new Date(t).getDate()}</Text> : <MaterialIcons name="chevron-right" size={22} color={C.faint} />}
+              <MaterialIcons name="chevron-right" size={22} color={C.faint} />
             </TouchableOpacity>
             </React.Fragment>
           );
@@ -215,7 +216,7 @@ export default function BibliotecaScreen({ navigation }) {
           </TouchableOpacity>
         ))}
         {customLists.map((l) => (
-          <TouchableOpacity key={l.id} style={styles.listRow} onPress={() => navigation.navigate('CustomListDetails', { listId: l.id })} activeOpacity={0.85}>
+          <TouchableOpacity key={l.id} style={styles.listRow} onPress={() => navigation.navigate('CustomList', { listId: l.id })} activeOpacity={0.85}>
             <View style={styles.tiles}>{[0, 1, 2].map((k) => tile(imageOfItem((l.items || [])[k], 'w154'), k))}</View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.rowTitle} numberOfLines={1}>{l.name}</Text>

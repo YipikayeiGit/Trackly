@@ -1,0 +1,40 @@
+name: Notas y Top 100 de IMDb
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 3 * * *'   # cada día
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/admin/imdb.mjs'
+      - '.github/workflows/imdb.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imdb
+  cancel-in-progress: false
+
+jobs:
+  imdb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar
+        working-directory: scripts/admin
+        run: npm install --no-audit --no-fund
+      - name: Publicar notas y Top 100
+        working-directory: scripts/admin
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::warning::Falta el secret FIREBASE_SERVICE_ACCOUNT"
+            exit 0
+          fi
+          node imdb.mjs

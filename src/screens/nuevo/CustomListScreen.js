@@ -1,0 +1,143 @@
+import React, { useCallback, useLayoutEffect, useState } from 'react';
+import { View, Text, FlatList, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Alert, useWindowDimensions } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
+import { C, imageOfItem, openItem } from '../../config/theme';
+import customListsService from '../../services/customListsService';
+import { getMyLocalData } from '../../services/discoverService';
+import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
+import { TypeTag } from '../../components/nuevo/UI';
+import ActionSheet from '../../components/nuevo/ActionSheet';
+
+// Una de mis listas personalizadas, con el aspecto nuevo
+export default function CustomListScreen({ route, navigation }) {
+  const { listId } = route.params || {};
+  const { width } = useWindowDimensions();
+  const [list, setList] = useState(null);
+  const [mine, setMine] = useState({});
+  const [menuFor, setMenuFor] = useState(null);
+  const [listMenu, setListMenu] = useState(false);
+  const cols = 3;
+  const cardW = (width - 32 - 10 * (cols - 1)) / cols;
+
+  const load = useCallback(async () => {
+    const [l, m] = await Promise.all([customListsService.getList(listId).catch(() => null), getMyLocalData()]);
+    setList(l || { name: 'Lista', items: [] });
+    setMine(m);
+  }, [listId]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      title: list?.name || '',
+      headerRight: () => (
+        <TouchableOpacity onPress={() => setListMenu(true)} hitSlop={10}>
+          <MaterialIcons name="more-vert" size={24} color="#fff" />
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation, list?.name]);
+
+  if (!list) return <View style={styles.center}><ActivityIndicator color={C.accent} /></View>;
+
+  const status = (it) => {
+    const arr = mine[FIELD_BY_TYPE[it.type]] || [];
+    return arr.find((x) => x && String(x.id) === String(it.id))?.status || null;
+  };
+  const items = list.items || [];
+  const done = items.filter((it) => { const s = status(it); return s && s !== 'Watchlist' && s !== 'Abandoned'; }).length;
+
+  const remove = async (it) => {
+    try {
+      await customListsService.removeItemFromList(listId, it.id, it.type);
+      setList((l) => ({ ...l, items: (l.items || []).filter((x) => !(x.id === it.id && x.type === it.type)) }));
+    } catch (e) {
+      Alert.alert('No se pudo quitar');
+    }
+  };
+
+  const deleteList = () => {
+    Alert.alert(`¿Borrar «${list.name}»?`, 'Los títulos seguirán en tu biblioteca.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Borrar', style: 'destructive', onPress: async () => { await customListsService.deleteList(listId); navigation.goBack(); } },
+    ]);
+  };
+
+  return (
+    <View style={styles.container}>
+      <FlatList
+        data={items}
+        numColumns={cols}
+        keyExtractor={(it) => `${it.type}-${it.id}`}
+        columnWrapperStyle={{ gap: 10 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+        ListHeaderComponent={(
+          <View style={styles.head}>
+            <Text style={styles.count}>{items.length} {items.length === 1 ? 'título' : 'títulos'} · has terminado {done}</Text>
+            <View style={styles.bar}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: 6, borderRadius: 3, backgroundColor: C.accent }} /></View>
+            <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('Search')}>
+              <MaterialIcons name="add" size={18} color={C.bg} />
+              <Text style={styles.addText}>Añadir títulos</Text>
+            </TouchableOpacity>
+            <Text style={styles.hint}>Desde cualquier ficha, con el botón de lista de arriba.</Text>
+          </View>
+        )}
+        renderItem={({ item: it }) => {
+          const s = status(it);
+          const data = { ...(it.originalData || {}), ...it, poster_path: it.originalData?.poster_path || (typeof it.image === 'string' && it.image.startsWith('/') ? it.image : undefined) };
+          const img = imageOfItem(data, 'w185');
+          return (
+            <TouchableOpacity style={{ width: cardW, marginBottom: 14 }} onPress={() => openItem(navigation, it.type, data)} onLongPress={() => setMenuFor(it)} activeOpacity={0.85}>
+              <View>
+                {img ? <Image source={{ uri: img }} style={[styles.poster, { height: cardW * 1.5 }]} /> : <View style={[styles.poster, { height: cardW * 1.5 }]} />}
+                <TypeTag type={it.type} style={{ position: 'absolute', top: 5, left: 5 }} />
+                {s && s !== 'Watchlist' ? (
+                  <View style={[styles.badge, { backgroundColor: s === 'Abandoned' ? C.surface2 : C.green }]}>
+                    <MaterialIcons name={s === 'Abandoned' ? 'block' : 'check'} size={14} color="#fff" />
+                  </View>
+                ) : null}
+                <TouchableOpacity style={styles.more} onPress={() => setMenuFor(it)} hitSlop={6}>
+                  <MaterialIcons name="more-horiz" size={16} color="#fff" />
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.title} numberOfLines={2}>{it.title || it.name}</Text>
+            </TouchableOpacity>
+          );
+        }}
+        ListEmptyComponent={<Text style={styles.empty}>Esta lista está vacía. Abre cualquier ficha y pulsa el botón de lista para añadir.</Text>}
+      />
+      <ActionSheet
+        visible={!!menuFor}
+        title={menuFor?.title}
+        onClose={() => setMenuFor(null)}
+        options={menuFor ? [
+          { label: 'Ver ficha', icon: 'info-outline', onPress: () => openItem(navigation, menuFor.type, { ...(menuFor.originalData || {}), ...menuFor }) },
+          { label: 'Quitar de la lista', icon: 'remove-circle-outline', destructive: true, onPress: () => remove(menuFor) },
+        ] : []}
+      />
+      <ActionSheet
+        visible={listMenu}
+        title={list.name}
+        onClose={() => setListMenu(false)}
+        options={[{ label: 'Borrar la lista', icon: 'delete-outline', destructive: true, onPress: deleteList }]}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: C.bg },
+  center: { flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
+  head: { marginBottom: 14 },
+  count: { color: C.muted, fontWeight: '600' },
+  bar: { height: 6, borderRadius: 3, backgroundColor: C.surface2, marginTop: 8, overflow: 'hidden' },
+  addBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: C.text, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, marginTop: 12 },
+  addText: { color: C.bg, fontWeight: '800', marginLeft: 4 },
+  hint: { color: C.faint, fontSize: 11, marginTop: 6 },
+  poster: { width: '100%', borderRadius: 8, backgroundColor: C.surface2 },
+  badge: { position: 'absolute', right: 5, bottom: 5, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  more: { position: 'absolute', right: 4, top: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
+  title: { color: C.text, fontSize: 12, fontWeight: '700', marginTop: 5 },
+  empty: { color: C.muted, textAlign: 'center', marginTop: 30, lineHeight: 20 },
+});

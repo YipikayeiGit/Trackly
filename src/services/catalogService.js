@@ -74,7 +74,7 @@ export const STREAMING = [
   { id: PROVIDERS.NETFLIX, label: 'Netflix' },
   { id: PROVIDERS.PRIME, label: 'Prime Video' },
   { id: PROVIDERS.DISNEY, label: 'Disney+' },
-  { id: PROVIDERS.HBO, label: 'Max' },
+  { id: 1899, label: 'HBO Max' },
   { id: PROVIDERS.APPLE_TV, label: 'Apple TV+' },
 ];
 export const getByProvider = async (type, providerId) => {
@@ -166,10 +166,17 @@ const GENRE_ROWS = [
   { title: 'Series de comedia', type: 'tv', params: { with_genres: '35', 'vote_count.gte': '500', sort_by: 'vote_average.desc' } },
   { title: 'Miniseries y dramas', type: 'tv', params: { with_genres: '18', 'vote_count.gte': '800', sort_by: 'vote_average.desc' } },
 ];
-const shuffled = [...GENRE_ROWS].sort(() => Math.random() - 0.5);
-export const pickGenreRows = (types, n = 3) => shuffled.filter((g) => types.includes(g.type)).slice(0, n);
+const shuffle = (arr) => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+export const pickGenreRows = (types, n = 3) => shuffle(GENRE_ROWS.filter((g) => types.includes(g.type))).slice(0, n);
 export const getGenreRow = async (row) => {
-  const page = 1 + Math.floor(Math.random() * 3);
+  const page = 1 + Math.floor(Math.random() * 4);
   return discover(row.type, { ...row.params, page });
 };
 
@@ -236,16 +243,21 @@ export const getDetails = async (type, base) => {
       } catch (e) { /* sin tráiler */ }
     }
     const crew = d?.credits?.crew || [];
-    const people = (jobs) => [...new Set(crew.filter((c) => jobs.includes(c.job)).map((c) => c.name))];
+    // Personas con su id para poder abrir su ficha
+    const people = (jobs) => {
+      const seen = new Set();
+      return crew.filter((c) => jobs.includes(c.job) && !seen.has(c.id) && seen.add(c.id))
+        .map((c) => ({ id: c.id, name: c.name, raw: c }));
+    };
     const crewOut = [];
     if (isMovie) {
-      const dir = people(['Director']);
-      const wri = people(['Screenplay', 'Writer', 'Story', 'Novel']);
-      if (dir.length) crewOut.push({ job: dir.length > 1 ? 'DIRECCIÓN' : 'DIRECCIÓN', name: dir.slice(0, 3).join(', ') });
-      if (wri.length) crewOut.push({ job: 'GUION', name: wri.slice(0, 3).join(', ') });
+      const dir = people(['Director']).slice(0, 3);
+      const wri = people(['Screenplay', 'Writer', 'Story', 'Novel']).slice(0, 3);
+      if (dir.length) crewOut.push({ job: 'DIRECCIÓN', people: dir, name: dir.map((x) => x.name).join(', ') });
+      if (wri.length) crewOut.push({ job: 'GUION', people: wri, name: wri.map((x) => x.name).join(', ') });
     } else {
-      const created = (d?.created_by || []).map((c) => c.name);
-      if (created.length) crewOut.push({ job: 'CREACIÓN', name: created.slice(0, 3).join(', ') });
+      const created = (d?.created_by || []).slice(0, 3).map((c) => ({ id: c.id, name: c.name, raw: { ...c, profile_path: c.profile_path } }));
+      if (created.length) crewOut.push({ job: 'CREACIÓN', people: created, name: created.map((x) => x.name).join(', ') });
       const nets = (d?.networks || []).map((n) => n.name);
       if (nets.length) crewOut.push({ job: 'CADENA', name: nets.slice(0, 2).join(', ') });
     }
@@ -253,10 +265,15 @@ export const getDetails = async (type, base) => {
     const meta = isMovie
       ? [year(raw.release_date), fmtRuntime(d?.runtime), genres[0]].filter(Boolean).join(' · ')
       : [year(raw.first_air_date), d?.number_of_seasons ? `${d.number_of_seasons} ${d.number_of_seasons === 1 ? 'temporada' : 'temporadas'}` : '', genres[0]].filter(Boolean).join(' · ');
+    let imdbId = d?.imdb_id || null;
+    if (!imdbId && !isMovie) {
+      try { imdbId = (await fetchFromTMDB(`/tv/${id}/external_ids`))?.imdb_id || null; } catch (e) { /* sin IMDb */ }
+    }
     return {
       type,
       id,
       raw,
+      imdbId,
       title: raw.title || raw.name || 'Sin título',
       meta,
       genres,
@@ -352,3 +369,56 @@ export const getDetails = async (type, base) => {
 };
 
 export const getSeasons = (tvId) => getTVSeasons(realId(tvId)).catch(() => []);
+
+// ---------- Filtros del buscador (lo que tenía el Inicio antiguo) ----------
+export const GENRES = [
+  { name: 'Acción', movie: 28, tv: 10759 },
+  { name: 'Aventura', movie: 12, tv: 10759 },
+  { name: 'Animación', movie: 16, tv: 16 },
+  { name: 'Comedia', movie: 35, tv: 35 },
+  { name: 'Crimen', movie: 80, tv: 80 },
+  { name: 'Documental', movie: 99, tv: 99 },
+  { name: 'Drama', movie: 18, tv: 18 },
+  { name: 'Familia', movie: 10751, tv: 10751 },
+  { name: 'Fantasía', movie: 14, tv: 10765 },
+  { name: 'Ciencia ficción', movie: 878, tv: 10765 },
+  { name: 'Terror', movie: 27 },
+  { name: 'Suspense', movie: 53 },
+  { name: 'Misterio', movie: 9648, tv: 9648 },
+  { name: 'Romance', movie: 10749 },
+  { name: 'Historia', movie: 36 },
+  { name: 'Bélica', movie: 10752, tv: 10768 },
+  { name: 'Western', movie: 37, tv: 37 },
+  { name: 'Música', movie: 10402 },
+];
+export const DECADES = [
+  { id: '2020', label: '2020s', from: '2020-01-01', to: '2029-12-31' },
+  { id: '2010', label: '2010s', from: '2010-01-01', to: '2019-12-31' },
+  { id: '2000', label: '2000s', from: '2000-01-01', to: '2009-12-31' },
+  { id: '1990', label: '90s', from: '1990-01-01', to: '1999-12-31' },
+  { id: '1980', label: '80s', from: '1980-01-01', to: '1989-12-31' },
+  { id: 'old', label: 'Antes de 1980', from: '1900-01-01', to: '1979-12-31' },
+];
+
+export const discoverFiltered = async (types, f, page = 1) => {
+  const lists = await Promise.all(types.filter((t) => t === 'movie' || t === 'tv').map(async (t) => {
+    const ids = [...new Set((f.genres || []).map((name) => GENRES.find((g) => g.name === name)?.[t]).filter(Boolean))];
+    if ((f.genres || []).length && !ids.length) return [];
+    const dateKey = t === 'movie' ? 'primary_release_date' : 'first_air_date';
+    const dec = DECADES.find((d) => d.id === f.decade);
+    const sortMap = { popular: 'popularity.desc', rating: 'vote_average.desc', recent: `${dateKey}.desc` };
+    const params = {
+      sort_by: sortMap[f.sort || 'popular'],
+      page,
+      'vote_count.gte': f.sort === 'rating' ? '300' : '20',
+    };
+    if (ids.length) params.with_genres = ids.join('|');
+    if (f.minRating) params['vote_average.gte'] = String(f.minRating);
+    if (dec) { params[`${dateKey}.gte`] = dec.from; params[`${dateKey}.lte`] = dec.to; }
+    if (f.sort === 'recent') params[`${dateKey}.lte`] = dec ? dec.to : new Date().toISOString().slice(0, 10);
+    return discover(t, params);
+  }));
+  const out = [];
+  for (let i = 0; lists.some((l) => l[i]); i++) for (const l of lists) if (l[i]) out.push(l[i]);
+  return out;
+};

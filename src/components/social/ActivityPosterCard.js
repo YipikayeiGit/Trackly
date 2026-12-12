@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, TYPE_META, relativeTime } from '../../config/theme';
-import { starsText } from '../nuevo/UI';
+import { StarsView } from '../nuevo/UI';
 import Avatar from './Avatar';
 
 const VERB = {
@@ -29,7 +29,7 @@ export default function ActivityPosterCard({ a, width, onPress, onAvatar, footer
         </TouchableOpacity>
         <View style={styles.bottom}>
           <Text style={styles.verb} numberOfLines={1}>{VERB[a.type][a.done ? 0 : 1]} · {relativeTime(a.t)}</Text>
-          {a.rating ? <Text style={styles.stars}>{starsText(a.rating)}</Text> : null}
+          {a.rating ? <StarsView value={a.rating} size={14} style={{ marginTop: 2 }} /> : null}
         </View>
       </TouchableOpacity>
       {a.comment ? (

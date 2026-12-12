@@ -18,43 +18,12 @@ const LEVEL_TITLES = ['Recién llegado', 'Curioso', 'Aficionado', 'Espectador ha
 export const levelTitle = (n) => LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, Math.max(0, n - 1))];
 const fmt = (n) => Number(n || 0).toLocaleString('es-ES');
 
-// Compatibilidad: cuánto se parecen vuestras notas en lo que tenéis en común
-const compatibility = (mine, friendData, types) => {
-  let common = 0;
-  const perType = {};
-  const diffs = [];
-  for (const type of types) {
-    const theirs = new Map((friendData?.[FIELD_BY_TYPE[type]] || []).filter((x) => x && x.status !== 'Watchlist').map((x) => [String(x.id), x]));
-    for (const it of mine[FIELD_BY_TYPE[type]] || []) {
-      if (!it || it.status === 'Watchlist') continue;
-      const other = theirs.get(String(it.id));
-      if (!other) continue;
-      common++;
-      perType[type] = (perType[type] || 0) + 1;
-      const a = Number(it.userRating);
-      const b = Number(other.userRating);
-      if (a > 0 && b > 0) diffs.push(Math.abs(a - b));
-    }
-  }
-  if (!common) return null;
-  const topType = Object.entries(perType).sort((x, y) => y[1] - x[1])[0][0];
-  const pct = diffs.length >= 2
-    ? Math.max(5, Math.round(100 - (diffs.reduce((s, x) => s + x, 0) / diffs.length) * 12))
-    : null;
-  const label = TYPE_META[topType].plural.toLowerCase();
-  const note = diffs.length >= 2
-    ? `${common} en común · ${diffs.length} con nota de los dos`
-    : `${perType[topType]} ${perType[topType] === 1 ? label.replace(/s$/, '') : label} en común`;
-  return { pct, note, common };
-};
-
 export default function ProfileScreen({ navigation }) {
   const [g, setG] = useState(null);
   const [name, setName] = useState('');
   const [stats, setStats] = useState({ done: 0, doing: 0, rated: 0, lists: 0 });
   const [favs, setFavs] = useState([]);
   const [friends, setFriends] = useState([]);
-  const [compat, setCompat] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const user = auth.currentUser;
   const isGuest = !user || user.isAnonymous;
@@ -82,10 +51,6 @@ export default function ProfileScreen({ navigation }) {
         setName(await myDisplayName());
         const fr = await getFriends();
         setFriends(fr);
-        setCompat(fr.map((f) => ({ f, c: compatibility(mine, f.data, types) }))
-          .filter((x) => x.c)
-          .sort((a, b) => (b.c.pct ?? b.c.common) - (a.c.pct ?? a.c.common))
-          .slice(0, 5));
       }
     } finally {
       setRefreshing(false);
@@ -180,26 +145,45 @@ export default function ProfileScreen({ navigation }) {
           </>
         ) : null}
 
-        {compat.length ? (
-          <>
-            <SectionHeader title="Compatibilidad con tus amigos" />
-            <View style={styles.card}>
-              {compat.map(({ f, c }, i) => (
-                <TouchableOpacity key={f.id} style={[styles.compatRow, i > 0 && styles.border]} onPress={() => navigation.navigate('UserProfile', { userId: f.id })} activeOpacity={0.85}>
-                  <Avatar name={f.name} photo={f.photo} size={40} />
+        {g ? (() => {
+          const season = g.seasons.find((x) => x.active);
+          const active = g.missions
+            .filter((m) => !m.completed && (m.kind === 'permanent' || m.active))
+            .sort((a, b) => (b.progress / (b.target || 1)) - (a.progress / (a.target || 1)))
+            .slice(0, 4);
+          return (
+            <>
+              <SectionHeader title="Misiones" action="Ver todas" onAction={() => navigation.navigate('Missions')} />
+              {season ? (
+                <TouchableOpacity style={[styles.seasonCard, { borderColor: season.color || C.accent }]} onPress={() => navigation.navigate('Missions')} activeOpacity={0.85}>
+                  <MaterialIcons name={season.badge?.icon || 'celebration'} size={26} color={season.color || C.accent} />
                   <View style={{ flex: 1, marginLeft: 12 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={styles.compatName}>{f.name}</Text>
-                      {c.pct !== null ? <Text style={styles.compatPct}>{c.pct}%</Text> : null}
-                    </View>
-                    {c.pct !== null ? <View style={{ marginVertical: 5 }}><ProgressBar value={c.pct} max={100} color={C.accent} height={5} /></View> : null}
-                    <Text style={styles.compatNote}>{c.note}</Text>
+                    <Text style={styles.seasonTitle}>{season.title}</Text>
+                    <Text style={styles.seasonSub}>{Math.min(season.completedMissions, season.required)}/{season.required} misiones · quedan {season.daysLeft} días</Text>
                   </View>
+                  {season.done ? <MaterialIcons name="verified" size={24} color={C.green} /> : null}
                 </TouchableOpacity>
-              ))}
-            </View>
-          </>
-        ) : null}
+              ) : null}
+              <View style={[styles.card, { marginTop: 10 }]}>
+                {active.map((m, i) => (
+                  <TouchableOpacity key={m.id} style={[styles.missionRow, i > 0 && styles.border]} onPress={() => (m.listId ? navigation.navigate('PublicList', { listId: m.listId, missionId: m.id }) : navigation.navigate('Missions'))} activeOpacity={0.85}>
+                    <MaterialIcons name={m.icon || 'flag'} size={22} color={m.badge?.color || C.accent} />
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={styles.missionTitle} numberOfLines={1}>{m.title}</Text>
+                        <Text style={styles.missionPts}>+{m.points}</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+                        <View style={{ flex: 1 }}><ProgressBar value={m.progress} max={m.target} color={m.badge?.color || C.accent} height={5} /></View>
+                        <Text style={styles.missionCount}>{m.progress}/{m.target}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
+          );
+        })() : null}
 
         {!isGuest ? <RecommendationsStrip navigation={navigation} title="Recomendaciones recibidas" /> : null}
 
@@ -238,6 +222,13 @@ const styles = StyleSheet.create({
   noBadges: { color: C.faint, fontSize: 12, marginTop: 10 },
   favRating: { color: C.gold, fontSize: 12, fontWeight: '700', marginTop: 4 },
   card: { backgroundColor: C.surface, borderRadius: 16, marginHorizontal: 16, paddingHorizontal: 14, paddingVertical: 4 },
+  seasonCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 16, marginHorizontal: 16, padding: 14, borderWidth: 1 },
+  seasonTitle: { color: C.text, fontSize: 16, fontWeight: '800' },
+  seasonSub: { color: C.muted, fontSize: 12, marginTop: 2 },
+  missionRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
+  missionTitle: { color: C.text, fontWeight: '700', flex: 1, marginRight: 8 },
+  missionPts: { color: C.gold, fontWeight: '800' },
+  missionCount: { color: C.muted, fontSize: 12, marginLeft: 8 },
   compatRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   border: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border },
   compatName: { color: C.text, fontWeight: '700', fontSize: 15 },

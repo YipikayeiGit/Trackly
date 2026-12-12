@@ -2,32 +2,12 @@
   "_info": "Listas públicas de Trackly. Las resuelve scripts/admin/build-lists.mjs contra TMDB y las publica en publicData/lists. Para añadir una lista, copia un bloque y cambia el id.",
   "lists": [
     {
-      "id": "top100",
-      "title": "Las 100 mejor valoradas",
-      "description": "Las 100 películas con mejor nota en TMDB entre las que tienen miles de votos.",
-      "type": "movie",
-      "icon": "emoji-events",
-      "color": "#F2C14E",
-      "source": {
-        "kind": "discover",
-        "endpoint": "/discover/movie",
-        "params": {
-          "sort_by": "vote_average.desc",
-          "vote_count.gte": "5000"
-        },
-        "pages": 5
-      },
-      "limit": 100,
-      "category": "Rankings"
-    },
-    {
       "id": "oscar-2026",
       "title": "Nominadas al Óscar 2026",
       "description": "Las diez candidatas a mejor película en la 98.ª edición de los Óscar.",
       "type": "movie",
       "icon": "star",
       "color": "#E5533D",
-      "featured": true,
       "source": {
         "kind": "titles",
         "items": [
