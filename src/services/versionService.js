@@ -10,8 +10,11 @@ const GITHUB_REPO = 'YipikayeiGit/Trackly';
 const LATEST_RELEASE_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 const VERSION_STORAGE_KEY = 'app_dismissed_versions';
 
+// En la versión de Google Play las actualizaciones las gestiona Play Store.
+const IS_PLAY_BUILD = process.env.EXPO_PUBLIC_TRACKLY_CHANNEL === 'play';
+
 export const checkForNewVersion = async () => {
-  if (Platform.OS !== 'android') return null;
+  if (Platform.OS !== 'android' || IS_PLAY_BUILD) return null;
   try {
     const res = await fetch(LATEST_RELEASE_URL, {
       headers: { Accept: 'application/vnd.github+json' },

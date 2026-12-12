@@ -2,4 +2,4 @@
 - Buscador de amigos nuevo: busca por el principio de cualquier palabra del nombre.
 - Contadores globales más rápidos: la app ya no descarga datos de otros usuarios.
 - Las consultas a TMDB, IGDB y Spotify pasan siempre por el servidor de Trackly.
-- Correcciones y limpieza interna.
+- Versión preparada también para Google Play.

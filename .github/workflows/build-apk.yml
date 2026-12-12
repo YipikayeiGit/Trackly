@@ -83,23 +83,46 @@ jobs:
 
       - run: npm ci
 
-      - name: Generar proyecto Android
+      - name: Generar proyecto Android (canal GitHub)
         run: npx expo prebuild --platform android --clean --no-install
 
       - name: Configurar firma
         run: python3 scripts/configure-signing.py
 
-      - name: Compilar
+      - name: Compilar APK (canal GitHub, con actualizador)
         working-directory: android
         env:
           NODE_ENV: production
-        run: ./gradlew assembleRelease bundleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
-      - name: Preparar APK
+      - name: Guardar APK
         run: |
           mkdir -p out
           cp android/app/build/outputs/apk/release/app-release.apk "out/Trackly-v${{ steps.ver.outputs.version }}.apk"
-          cp android/app/build/outputs/bundle/release/app-release.aab "out/Trackly-v${{ steps.ver.outputs.version }}-playstore.aab"
+
+      - name: Generar proyecto Android (canal Play Store)
+        env:
+          EXPO_PUBLIC_TRACKLY_CHANNEL: play
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Configurar firma (Play Store)
+        run: python3 scripts/configure-signing.py
+
+      - name: Compilar AAB (Play Store, sin actualizador propio)
+        working-directory: android
+        env:
+          NODE_ENV: production
+          EXPO_PUBLIC_TRACKLY_CHANNEL: play
+        run: |
+          ./gradlew bundleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+          cp app/build/outputs/bundle/release/app-release.aab "../out/Trackly-v${{ steps.ver.outputs.version }}-playstore.aab"
+
+      - name: Comprobar que el AAB no pide instalar paquetes
+        run: |
+          if grep -q "REQUEST_INSTALL_PACKAGES" android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml 2>/dev/null \
+             || grep -rq "REQUEST_INSTALL_PACKAGES" android/app/build/intermediates/merged_manifest/release/ 2>/dev/null; then
+            echo "::error::La versión de Play Store incluye REQUEST_INSTALL_PACKAGES"; exit 1
+          fi
 
       - name: Borrar claves del runner
         if: always()
