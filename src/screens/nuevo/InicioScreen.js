@@ -11,10 +11,10 @@ import { C, TYPE_META, relativeTime, openItem, normalizeItem, imageUrl } from '.
 import { getEnabledTypes, getFriends, buildActivity } from '../../services/socialService';
 import { getNewsFor, getMyLocalData, getPublicLists, getFollowedLists, setFollowList } from '../../services/discoverService';
 import {
-  getTrending, getBecauseYouWatched, getByProviderMixed, STREAMING, getDigitalReleases, seasonalTheme, getSeasonal,
+  getTrending, getBecauseYouWatched, getByProviderMixed, STREAMING, getDigitalReleases, seasonalTheme, getSeasonal, activeHomeSections, getHomeSection,
   pickGenreRows, getGenreRow, GAME_ROWS, BOOK_ROWS, getGameRow, getBookRow, pickRows,
 } from '../../services/catalogService';
-import { getMyGamification } from '../../services/discoverService';
+import { getMyGamification, getHomeConfig } from '../../services/discoverService';
 import { ProgressBar } from './MissionsScreen';
 import { saveItem, invalidateLocalListCache } from '../../services/storageService';
 import { checkForNewVersion } from '../../services/versionService';
@@ -64,7 +64,8 @@ export default function InicioScreen({ navigation }) {
   const [providerItems, setProviderItems] = useState({});
   const [deadProviders, setDeadProviders] = useState([]);
   const [digital, setDigital] = useState([]);
-  const [seasonal, setSeasonal] = useState({ theme: seasonalTheme(), items: [] });
+  // Secciones especiales: vienen de content/home.json; si no se pueden leer, las de siempre
+  const [specials, setSpecials] = useState([]);
   const [genreRows] = useState(() => pickGenreRows(['movie', 'tv'], 3));
   const [genreItems, setGenreItems] = useState({});
   const [gameRows] = useState(() => pickRows(GAME_ROWS, 3));
@@ -117,8 +118,20 @@ export default function InicioScreen({ navigation }) {
     const screen = t.filter((x) => x === 'movie' || x === 'tv');
     if (screen.length) {
       getDigitalReleases().then(setDigital);
-      const theme = seasonalTheme();
-      if (theme) getSeasonal(theme).then((items) => setSeasonal({ theme, items }));
+      (async () => {
+        let secs = null;
+        try {
+          const cfg = await getHomeConfig();
+          if (cfg?.sections) secs = activeHomeSections(cfg);
+        } catch (e) { /* sin conexión */ }
+        if (!secs) {
+          const theme = seasonalTheme();
+          secs = theme ? [{ id: theme.id, title: theme.title, source: theme.keyword ? { kind: 'keyword', keyword: theme.keyword } : { kind: 'discover', type: 'movie', params: theme.params } }] : [];
+        }
+        const lists = secs.some((x) => x.source?.kind === 'list') ? await getPublicLists().catch(() => ({})) : {};
+        const out = await Promise.all(secs.map(async (x) => ({ ...x, items: await getHomeSection(x, lists).catch(() => []) })));
+        setSpecials(out.filter((x) => x.items.length));
+      })();
       genreRows.filter((g) => screen.includes(g.type)).forEach((g) => getGenreRow(g).then((items) => setGenreItems((prev) => ({ ...prev, [g.title]: items }))));
     }
   }, [isGuest]);
@@ -224,7 +237,6 @@ export default function InicioScreen({ navigation }) {
   const chips = [{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))];
   const heroW = Math.round(width * 0.8);
   const providerKey = `${provider}-${cat}`;
-  const seasonalShown = byCat(seasonal.items);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -303,7 +315,7 @@ export default function InicioScreen({ navigation }) {
         ) : null}
 
         {/* Temporada (Navidad, Halloween…) */}
-        {showScreenRows && seasonal.theme ? <Row title={seasonal.theme.title} items={seasonalShown} navigation={navigation} /> : null}
+        {showScreenRows ? specials.map((x) => <Row key={x.id} title={x.title} items={byCat(x.items)} navigation={navigation} />) : null}
 
         {/* Plataformas */}
         {showScreenRows ? (

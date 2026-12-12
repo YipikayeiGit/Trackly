@@ -42,6 +42,8 @@ export const getMyLocalData = async () => {
 };
 
 // ---------- Misiones, listas y puntos ----------
+// Secciones especiales del Inicio (content/home.json); null si aún no existen
+export const getHomeConfig = () => publicDoc('home', 10 * 60 * 1000);
 export const getMissionsConfig = () => publicDoc('missions', 10 * 60 * 1000);
 export const getPublicLists = async () => (await publicDoc('lists', 10 * 60 * 1000))?.lists || {};
 

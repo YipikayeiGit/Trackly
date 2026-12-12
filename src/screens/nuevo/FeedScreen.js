@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { getTvShape, tvProgressFromCount } from '../../services/catalogService';
 import {
   View, Text, FlatList, TouchableOpacity, Image, StyleSheet, RefreshControl, ActivityIndicator, ScrollView,
 } from 'react-native';
@@ -54,6 +55,20 @@ export default function FeedScreen({ navigation }) {
   const [filter, setFilter] = useState('all');
   const [commentsFor, setCommentsFor] = useState(null);
   const [menuFor, setMenuFor] = useState(null);
+  // Temporada de las series que no la tienen guardada (se calcula con los episodios marcados)
+  const [tvFix, setTvFix] = useState({});
+  useEffect(() => {
+    const need = activity.slice(0, shown).filter((a) => a.type === 'tv' && !(a.tvProgress && a.tvProgress.season && (!a.done || a.tvProgress.seasons)) && !tvFix[a.aid]);
+    need.forEach((a) => {
+      getTvShape(a.item.id).then((shape) => {
+        if (!shape?.seasons?.length) return;
+        const n = Array.isArray(a.item.additionalInfo?.watchedEpisodes) ? a.item.additionalInfo.watchedEpisodes.length : 0;
+        const last = shape.seasons[shape.seasons.length - 1];
+        const p = a.done ? { season: last.n, seasons: shape.seasons.length } : tvProgressFromCount(shape, n);
+        if (p) setTvFix((prev) => ({ ...prev, [a.aid]: p }));
+      }).catch(() => {});
+    });
+  }, [activity, shown]);
   const [hidden, setHidden] = useState({});
   const [mine, setMine] = useState({});
   const [unread, setUnread] = useState(0);
@@ -228,7 +243,7 @@ export default function FeedScreen({ navigation }) {
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={styles.title} numberOfLines={2}>{a.title}</Text>
             <Text style={styles.meta}>{[meta.label, a.year].filter(Boolean).join(' · ')}</Text>
-            {a.type === 'tv' && tvLine(a.tvProgress, a.done) ? <Text style={styles.tvLine}>{tvLine(a.tvProgress, a.done)}</Text> : null}
+            {a.type === 'tv' && tvLine(a.tvProgress?.season && (!a.done || a.tvProgress.seasons) ? a.tvProgress : tvFix[a.aid], a.done) ? <Text style={styles.tvLine}>{tvLine(a.tvProgress?.season && (!a.done || a.tvProgress.seasons) ? a.tvProgress : tvFix[a.aid], a.done)}</Text> : null}
             {a.rating ? (
               <View style={styles.rateLine}>
                 <Avatar name={a.ownerName} photo={a.ownerPhoto} size={18} />

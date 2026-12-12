@@ -158,9 +158,17 @@ const resolvers = {
 const { lists: defs } = JSON.parse(readFileSync('../../content/lists.json', 'utf8'));
 const missions = JSON.parse(readFileSync('../../content/missions.json', 'utf8'));
 delete missions._info;
+const home = JSON.parse(readFileSync('../../content/home.json', 'utf8'));
+delete home._info;
+// "enabled": false apaga una lista, temporada, misión o sección sin borrarla
+const on = (x) => x && x.enabled !== false;
+missions.seasons = (missions.seasons || []).filter(on);
+const liveSeasons = new Set(missions.seasons.map((x) => x.id));
+missions.missions = (missions.missions || []).filter((m) => on(m) && (!m.season || liveSeasons.has(m.season)));
+home.sections = (home.sections || []).filter(on);
 
 const lists = {};
-for (const def of defs) {
+for (const def of defs.filter(on)) {
   const resolve = resolvers[def.source?.kind];
   if (!resolve) throw new Error(`Tipo de fuente desconocido en ${def.id}`);
   const raw = await resolve(def.source, def);
@@ -185,6 +193,11 @@ for (const m of missions.missions) {
   if (m.listId && !lists[m.listId] && !m.listId.startsWith('imdb-')) throw new Error(`La misión ${m.id} usa una lista que no existe: ${m.listId}`);
 }
 
+for (const h of home.sections) {
+  if (h.source?.kind === 'list' && !lists[h.source.listId] && !String(h.source.listId).startsWith('imdb-')) throw new Error(`La sección ${h.id} usa una lista que no existe: ${h.source.listId}`);
+  if (!h.start || !h.end || !h.title) throw new Error(`A la sección ${h.id} le falta título o fechas`);
+}
+
 const size = Buffer.byteLength(JSON.stringify(lists));
 if (size > 900_000) throw new Error(`Las listas ocupan demasiado (${size} bytes)`);
 
@@ -200,4 +213,5 @@ const prev = (await db.doc('publicData/lists').get()).data()?.lists || {};
 for (const [k, v] of Object.entries(prev)) if (k.startsWith('imdb-')) lists[k] = v;
 await db.doc('publicData/lists').set({ lists, updatedAt: FieldValue.serverTimestamp() });
 await db.doc('publicData/missions').set({ ...missions, updatedAt: FieldValue.serverTimestamp() });
+await db.doc('publicData/home').set({ ...home, updatedAt: FieldValue.serverTimestamp() });
 console.log(`Publicado: ${Object.keys(lists).length} listas (${Math.round(size / 1024)} KB) y ${missions.missions.length} misiones.`);

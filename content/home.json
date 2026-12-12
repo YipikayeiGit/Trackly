@@ -1,0 +1,10 @@
+{
+  "_info": "Secciones especiales del Inicio. Se publican solas al subir este archivo (tarea 'Listas y misiones'). Cada sección sale entre start y end si enabled es true. source.kind: 'list' (listId de content/lists.json), 'keyword' (palabra clave de TMDB en inglés) o 'discover' (type movie/tv y params de TMDB). Para quitar algo sin borrarlo, pon enabled: false. Lo mismo vale para listas, temporadas y misiones de los otros archivos.",
+  "sections": [
+    { "id": "navidad-2026", "title": "Especial Navidad", "icon": "ac-unit", "start": "2026-12-01", "end": "2027-01-06", "enabled": true, "source": { "kind": "keyword", "keyword": "christmas" } },
+    { "id": "globos-2027", "title": "Camino a los Globos de Oro", "icon": "emoji-events", "start": "2026-12-07", "end": "2027-01-10", "enabled": true, "source": { "kind": "list", "listId": "globos-2027" } },
+    { "id": "san-valentin-2027", "title": "Para San Valentín", "icon": "favorite", "start": "2027-02-01", "end": "2027-02-15", "enabled": true, "source": { "kind": "discover", "type": "movie", "params": { "with_genres": "10749", "vote_count.gte": "300" } } },
+    { "id": "verano-2027", "title": "Cine de verano", "icon": "wb-sunny", "start": "2027-07-01", "end": "2027-08-31", "enabled": true, "source": { "kind": "discover", "type": "movie", "params": { "with_genres": "12,10751", "vote_count.gte": "500" } } },
+    { "id": "halloween-2027", "title": "Noche de terror", "icon": "dark-mode", "start": "2027-10-01", "end": "2027-11-02", "enabled": true, "source": { "kind": "discover", "type": "movie", "params": { "with_genres": "27", "vote_count.gte": "300" } } }
+  ]
+}

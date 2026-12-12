@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { getTvShape, tvProgressFromCount } from '../../services/catalogService';
 import {
   View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, Modal, TextInput, Alert, RefreshControl,
 } from 'react-native';
@@ -25,6 +26,14 @@ export default function BibliotecaScreen({ navigation }) {
   const [publicLists, setPublicLists] = useState({});
   const [newOpen, setNewOpen] = useState(false);
   const [newName, setNewName] = useState('');
+  // Episodios por temporada de las series en curso, para la barra y "T2 · E5"
+  const [tvShapes, setTvShapes] = useState({});
+  useEffect(() => {
+    const arr = Array.isArray(mine?.watchedTVShows) ? mine.watchedTVShows : [];
+    arr.filter((it) => it && it.status === 'Watching' && !tvShapes[it.id]).forEach((it) => {
+      getTvShape(it.id).then((shape) => setTvShapes((prev) => ({ ...prev, [it.id]: shape }))).catch(() => {});
+    });
+  }, [mine]);
   const [showAll, setShowAll] = useState(false);
   const [period, setPeriod] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
@@ -170,9 +179,11 @@ export default function BibliotecaScreen({ navigation }) {
         ) : shown.map(({ type, it, t }, idx) => {
           const header = tab === 'done' && (idx === 0 || monthLabel(shown[idx - 1].t) !== monthLabel(t)) ? monthLabel(t) : null;
           const eps = Array.isArray(it.additionalInfo?.watchedEpisodes) ? it.additionalInfo.watchedEpisodes.length : 0;
-          const total = Number(it.number_of_episodes) || 0;
+          const shape = type === 'tv' ? tvShapes[it.id] : null;
+          const total = shape?.total || Number(it.number_of_episodes) || 0;
+          const pos = type === 'tv' ? (it.tvProgress?.season ? it.tvProgress : tvProgressFromCount(shape, eps)) : null;
           let sub = [TYPE_META[type].label, yearOfItem(it)].filter(Boolean).join(' · ');
-          if (tab === 'doing' && type === 'tv') sub = total ? `Serie · ${eps} de ${total} episodios` : `Serie · ${eps} episodios vistos`;
+          if (tab === 'doing' && type === 'tv') sub = [pos ? `T${pos.season} · E${pos.episode}` : 'Serie', total ? `${eps} de ${total} episodios` : `${eps} episodios vistos`].join(' · ');
           else if (tab === 'doing') sub = `${TYPE_META[type].label} · ${DOING_LABEL[type]}`;
           else if (tab === 'done') sub = `${TYPE_META[type].label} · ${t ? `terminado el ${new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}` : 'hace tiempo'}`;
           return (

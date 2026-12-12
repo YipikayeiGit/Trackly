@@ -1,3 +1,3 @@
-Trackly 1.6.1
+Trackly 1.6.2
 
-Botón + en todas las tarjetas, nuevos colores de estado, las listas se guardan en Mis listas sin llenar tus pendientes, misiones de temporada más claras y mejores filtros y filas de juegos.
+Temporada de las series en Social, barra de progreso en todas las series en curso y secciones especiales del Inicio actualizables sin nueva versión.

@@ -6,6 +6,7 @@ import { getGames as getIGDBGames, searchGames as searchIGDBGames, getGameDetail
 import { getBookDetails, searchBooks, getBooks } from '../api/googleBooksApi';
 import { getBestsellers } from '../api/nytimesApi';
 import { imageUrl } from '../config/theme';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const LANG = 'es-ES';
 
@@ -141,6 +142,28 @@ export const seasonalTheme = (date = new Date()) => {
   if (m === 7 || m === 8) return { id: 'verano', title: 'Cine de verano', icon: 'wb-sunny', params: { with_genres: '12,10751', 'vote_count.gte': '500' } };
   if (m === 3 && d >= 1 && d <= 20) return { id: 'oscars', title: 'Temporada de premios', icon: 'emoji-events', params: { 'primary_release_date.gte': `${date.getFullYear() - 1}-01-01`, 'vote_count.gte': '500', sort_by: 'vote_average.desc' } };
   return null;
+};
+
+// Secciones de content/home.json activas hoy
+export const activeHomeSections = (cfg, date = new Date()) => {
+  const day = date.toISOString().slice(0, 10);
+  return (cfg?.sections || []).filter((x) => x && x.enabled !== false && x.start <= day && day <= x.end);
+};
+export const getHomeSection = async (section, lists = {}) => {
+  const src = section.source || {};
+  if (src.kind === 'list') {
+    const l = lists[src.listId];
+    if (!l) return [];
+    return (l.items || []).map((it) => toCard(l.type, {
+      ...it,
+      poster_path: typeof it.image === 'string' && it.image.startsWith('/') ? it.image : undefined,
+      image: typeof it.image === 'string' && !it.image.startsWith('/') ? it.image : undefined,
+      release_date: it.year ? `${it.year}-01-01` : undefined,
+    })).filter(Boolean);
+  }
+  if (src.kind === 'keyword') return getSeasonal({ keyword: src.keyword });
+  if (src.kind === 'discover') return discover(src.type === 'tv' ? 'tv' : 'movie', { sort_by: 'popularity.desc', ...(src.params || {}) });
+  return [];
 };
 
 let keywordCache = {};
@@ -488,3 +511,33 @@ export const getBookRow = async (row) => {
   }
 };
 export const pickRows = (rows, n) => shuffle(rows).slice(0, n);
+
+
+// ---------- Progreso de series ----------
+// Episodios por temporada de una serie (sin especiales), guardado 3 días en el móvil
+const tvShapeMemo = {};
+export const getTvShape = async (id) => {
+  if (tvShapeMemo[id]) return tvShapeMemo[id];
+  const key = `tvShape.${id}`;
+  try {
+    const c = JSON.parse((await AsyncStorage.getItem(key)) || 'null');
+    if (c && Date.now() - c.at < 3 * 864e5) return (tvShapeMemo[id] = c.shape);
+  } catch (e) { /* nada */ }
+  const d = await fetchFromTMDB(`/tv/${id}`, { language: 'es-ES' });
+  const seasons = (d?.seasons || []).filter((x) => x.season_number > 0 && x.episode_count > 0).map((x) => ({ n: x.season_number, eps: x.episode_count }));
+  const shape = { seasons, total: seasons.reduce((a, x) => a + x.eps, 0) || Number(d?.number_of_episodes) || 0 };
+  tvShapeMemo[id] = shape;
+  AsyncStorage.setItem(key, JSON.stringify({ at: Date.now(), shape })).catch(() => {});
+  return shape;
+};
+// Por dónde va según cuántos episodios ha marcado (suponiendo que los ve en orden)
+export const tvProgressFromCount = (shape, count) => {
+  if (!shape?.seasons?.length || !count) return null;
+  let left = count;
+  for (const x of shape.seasons) {
+    if (left <= x.eps) return { season: x.n, episode: left, seasons: shape.seasons.length };
+    left -= x.eps;
+  }
+  const last = shape.seasons[shape.seasons.length - 1];
+  return { season: last.n, episode: last.eps, seasons: shape.seasons.length };
+};
