@@ -1,4 +1,6 @@
-import { handleCors, requireUser } from './_lib/auth.js';
+import { handleCors, requireUser, scrubSecrets } from './_lib/auth.js';
+
+const SECRETS = () => [process.env.TMDB_API_KEY, process.env.RAWG_API_KEY, process.env.GOOGLE_BOOKS_API_KEY, process.env.OPENCRITIC_API_KEY, process.env.NYT_API_KEY, process.env.NYT_BOOKS_API_KEY, process.env.IGDB_CLIENT_SECRET];
 
 export default async function handler(req, res) {
   if (handleCors(req, res)) return;
@@ -35,7 +37,7 @@ export default async function handler(req, res) {
     }
 
     const data = await response.json();
-    res.json(data);
+    res.json(scrubSecrets(data, SECRETS()));
   } catch (error) {
     console.error('Error en RAWG proxy:', error);
     res.status(500).json({ error: 'Error interno del servidor' });

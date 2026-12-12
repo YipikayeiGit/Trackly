@@ -1,4 +1,6 @@
-import { handleCors, requireUser } from './_lib/auth.js';
+import { handleCors, requireUser, scrubSecrets } from './_lib/auth.js';
+
+const SECRETS = () => [process.env.TMDB_API_KEY, process.env.RAWG_API_KEY, process.env.GOOGLE_BOOKS_API_KEY, process.env.OPENCRITIC_API_KEY, process.env.NYT_API_KEY, process.env.NYT_BOOKS_API_KEY, process.env.IGDB_CLIENT_SECRET];
 
 export default async function handler(req, res) {
   if (handleCors(req, res)) return;
@@ -383,7 +385,7 @@ export default async function handler(req, res) {
 
       // console.log('[NYT API] Enviando respuesta con', response.results.length, 'libros');
 
-      return res.status(200).json(response);
+      return res.status(200).json(scrubSecrets(response, SECRETS()));
     }
 
     console.log('[NYT API] Acción no válida:', action);

@@ -100,3 +100,14 @@ export async function requireUser(req, res) {
     return false;
   }
 }
+
+// Elimina de una respuesta cualquier aparición de nuestras claves (algunas APIs,
+// como RAWG, devuelven la URL de la página siguiente con la clave incluida).
+export function scrubSecrets(data, secrets) {
+  let text = JSON.stringify(data);
+  if (text === undefined) return data;
+  for (const s of secrets) {
+    if (s && s.length >= 8) text = text.split(s).join('REDACTED');
+  }
+  return JSON.parse(text);
+}
