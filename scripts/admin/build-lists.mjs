@@ -94,6 +94,8 @@ for (const def of defs) {
   const { source, limit, ...meta } = def;
   lists[def.id] = { ...meta, items };
   console.log(`Lista ${def.id}: ${items.length} elementos`);
+  // Títulos visibles en el registro para revisar que la lista es la correcta (son datos públicos de TMDB)
+  console.log(`  ${items.slice(0, 12).map((i) => `${i.title} (${i.year})`).join(' · ')}`);
 }
 
 // Comprobar que las misiones apuntan a listas que existen
