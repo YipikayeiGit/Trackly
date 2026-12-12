@@ -64,7 +64,10 @@ const resolvers = {
       const q = `intitle:"${title}"${author ? ` inauthor:"${author}"` : ''}`;
       let d = await gbooks({ q, maxResults: '5', printType: 'books', langRestrict: 'es' });
       if (!d?.items?.length) d = await gbooks({ q, maxResults: '5', printType: 'books' });
-      const v = (d?.items || []).find((x) => x.volumeInfo?.imageLinks?.thumbnail) || d?.items?.[0];
+      // Fuera resúmenes y guías; mejor si el autor coincide y tiene portada
+      const ok = (d?.items || []).filter((x) => !/resumen|summary|gu[ií]a de lectura|an[aá]lisis de/i.test(x.volumeInfo?.title || ''));
+      const byAuthor = ok.filter((x) => !author || (x.volumeInfo?.authors || []).some((a) => a.toLowerCase().includes(author.toLowerCase())));
+      const v = byAuthor.find((x) => x.volumeInfo?.imageLinks?.thumbnail) || ok.find((x) => x.volumeInfo?.imageLinks?.thumbnail) || byAuthor[0] || ok[0];
       if (!v) { console.warn(`  No encontrado: ${title}`); continue; }
       const thumb = v.volumeInfo?.imageLinks?.thumbnail || v.volumeInfo?.imageLinks?.smallThumbnail || null;
       out.push({
