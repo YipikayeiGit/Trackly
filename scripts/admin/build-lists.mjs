@@ -50,10 +50,18 @@ const igdbItem = (g) => ({
 });
 
 const BOOKS = 'https://track-all-verce.vercel.app/api/googlebooks';
+const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 const gbooks = async (params) => {
-  const r = await fetch(`${BOOKS}?endpoint=${encodeURIComponent('/volumes')}&params=${encodeURIComponent(JSON.stringify(params))}`);
-  if (!r.ok) return null;
-  return r.json();
+  // Google Books limita las peticiones seguidas: pausa y reintentos
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await sleep(350 + attempt * 1500);
+    const r = await fetch(`${BOOKS}?endpoint=${encodeURIComponent('/volumes')}&params=${encodeURIComponent(JSON.stringify(params))}`);
+    if (r.ok) {
+      const j = await r.json();
+      if (!j?.error) return j;
+    }
+  }
+  return null;
 };
 
 const resolvers = {
