@@ -5,21 +5,25 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
+import { useNavigation } from '@react-navigation/native';
 import { C, TYPE_META, relativeTime } from '../../config/theme';
 import { getEnabledTypes } from '../../services/socialService';
 import { getNewsFor } from '../../services/discoverService';
 
-export const openNews = (n) => {
+// La noticia se lee dentro de Trackly (con la mini ficha de lo que se habla)
+export const openNews = (n, navigation) => {
   if (!n?.link) return;
-  WebBrowser.openBrowserAsync(n.link, { toolbarColor: '#0F0F11', controlsColor: '#E5533D' }).catch(() => {});
+  if (navigation) navigation.navigate('NewsReader', { news: n });
+  else WebBrowser.openBrowserAsync(n.link, { toolbarColor: '#0F0F11', controlsColor: '#E5533D' }).catch(() => {});
 };
 
 const CAT_COLOR = { movie: '#7FB8E6', tv: '#D9A3E6', game: '#9AD1A0', book: '#F2C14E' };
 const CAT_LABEL = { movie: 'CINE', tv: 'SERIES', game: 'JUEGOS', book: 'LIBROS' };
 
 function Featured({ n }) {
+  const navigation = useNavigation();
   return (
-    <TouchableOpacity style={styles.featured} activeOpacity={0.9} onPress={() => openNews(n)}>
+    <TouchableOpacity style={styles.featured} activeOpacity={0.9} onPress={() => openNews(n, navigation)}>
       {n.image ? <Image source={{ uri: n.image }} style={styles.featuredImg} /> : null}
       <View style={{ padding: 14 }}>
         <Text style={[styles.tag, { color: n.matched ? C.accent : CAT_COLOR[n.category] }]}>
@@ -35,9 +39,10 @@ function Featured({ n }) {
 }
 
 export function NewsCard({ n, compact = false }) {
+  const navigation = useNavigation();
   const meta = TYPE_META[n.category] || TYPE_META.movie;
   return (
-    <TouchableOpacity style={[styles.card, compact && styles.cardCompact]} activeOpacity={0.85} onPress={() => openNews(n)}>
+    <TouchableOpacity style={[styles.card, compact && styles.cardCompact]} activeOpacity={0.85} onPress={() => openNews(n, navigation)}>
       {n.image ? <Image source={{ uri: n.image }} style={compact ? styles.thumbCompact : styles.thumb} /> : (
         <View style={[compact ? styles.thumbCompact : styles.thumb, styles.noImg]}>
           <MaterialIcons name={meta.icon} size={26} color={C.faint} />

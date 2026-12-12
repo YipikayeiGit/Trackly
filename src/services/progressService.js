@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth } from '../config/firebase';
 import { getMyGamification } from './discoverService';
 
-const KEY = 'missionProgress.v1';
+const KEY = 'missionProgress.v2';
 const listeners = new Set();
 let timer = null;
 
@@ -39,6 +39,10 @@ const run = async () => {
   }
   for (const s of g.seasons) {
     if (s.done && prev.seasons && prev.seasons[s.id] === false) events.push({ type: 'season', season: s });
+  }
+  // Puntos ganados (por terminar algo): aviso pequeño con la barra de nivel
+  if (typeof prev.points === 'number' && g.points > prev.points && !events.some((e) => e.type === 'complete' || e.type === 'season')) {
+    events.unshift({ type: 'points', gained: g.points - prev.points, points: g.points, level: g.level, levelStart: g.levelStart, nextLevelAt: g.nextLevelAt });
   }
   if (prev.level && g.level > prev.level) events.push({ type: 'level', level: g.level, points: g.points });
   if (events.length) emit(events);

@@ -73,7 +73,7 @@ export default function MissionsScreen({ navigation }) {
     );
   }
 
-  const season = g.seasons.find((s) => s.active) || null;
+  const activeSeasons = g.seasons.filter((s) => s.active);
   let missions;
   if (tab === 'season') missions = g.missions.filter((m) => m.kind === 'season' && m.active);
   else if (tab === 'permanent') missions = g.missions.filter((m) => m.kind === 'permanent' && !m.completed);
@@ -95,11 +95,11 @@ export default function MissionsScreen({ navigation }) {
         </View>
       </View>
 
-      {season ? (() => {
+      {activeSeasons.map((season) => (() => {
         const own = g.missions.filter((m) => m.season === season.id);
         const pts = own.reduce((n, m) => n + (Number(m.points) || 0), 0) + (Number(season.bonus) || 0);
         return (
-          <View style={[styles.season, { borderColor: season.color || C.accent }]}>
+          <View key={season.id} style={[styles.season, { borderColor: season.color || C.accent }]}>
             <View style={styles.seasonHead}>
               <Text style={[styles.seasonKicker, { color: season.color || C.accent }]}>TEMPORADA · QUEDAN {season.daysLeft} {season.daysLeft === 1 ? 'DÍA' : 'DÍAS'}</Text>
               <Text style={styles.seasonPts}>+{pts} pts</Text>
@@ -114,7 +114,7 @@ export default function MissionsScreen({ navigation }) {
             </View>
           </View>
         );
-      })() : null}
+      })())}
 
       <View style={styles.tabs}>
         {TABS.map((t) => (

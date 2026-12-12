@@ -2,7 +2,7 @@
 // (Inicio, Buscar y Ficha), sea película, serie, juego o libro.
 import { fetchFromTMDB } from '../config/secureConfig';
 import { getMovieDetails, getTVDetails, getMovieProviders, getTVProviders, getTVSeasons, searchMovies, searchTVShows, getMoviesByProvider, getTVShowsByProvider, PROVIDERS } from '../api/tmdbApi';
-import { getGames as getIGDBGames, searchGames as searchIGDBGames, getGameDetails as getIGDBGameDetails } from '../api/igdbApi';
+import { getGames as getIGDBGames, searchGames as searchIGDBGames, getGameDetails as getIGDBGameDetails, igdbRequest } from '../api/igdbApi';
 import { getBookDetails, searchBooks } from '../api/googleBooksApi';
 import { getBestsellers } from '../api/nytimesApi';
 import { imageUrl } from '../config/theme';
@@ -46,6 +46,10 @@ export const getTrending = async (type) => {
       return (d?.results || []).map((x) => toCard(type, x)).filter((c) => c && c.image);
     }
     if (type === 'game') {
+      // Lo más comentado de los últimos meses; si no hay, lo de siempre
+      const since = Math.floor(Date.now() / 1000) - 150 * 86400;
+      const recent = await igdbCards(`fields name,cover.url,first_release_date,total_rating; where first_release_date > ${since} & first_release_date < ${Math.floor(Date.now() / 1000)} & cover != null & (hypes > 2 | total_rating_count > 3); sort hypes desc; limit 20;`);
+      if (recent.length >= 5) return recent;
       const g = await getIGDBGames(1, 20);
       const list = Array.isArray(g) ? g : g?.results || [];
       return list.map((x) => toCard('game', x)).filter((c) => c && c.image);
@@ -422,3 +426,50 @@ export const discoverFiltered = async (types, f, page = 1) => {
   for (let i = 0; lists.some((l) => l[i]); i++) for (const l of lists) if (l[i]) out.push(l[i]);
   return out;
 };
+
+// ---------- Filas de juegos y libros para Inicio ----------
+const igdbCards = async (query) => {
+  try {
+    const r = await igdbRequest('games', query);
+    return (Array.isArray(r) ? r : []).map((g) => toCard('game', {
+      id: g.id,
+      name: g.name,
+      background_image: g.cover?.url ? `https:${g.cover.url.replace('t_thumb', 't_cover_big')}` : null,
+      released: g.first_release_date ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10) : '',
+      rating: g.total_rating || null,
+    })).filter((c) => c && c.image);
+  } catch (e) {
+    return [];
+  }
+};
+
+const nowSec = () => Math.floor(Date.now() / 1000);
+const yearStartSec = () => Math.floor(new Date(new Date().getFullYear(), 0, 1).getTime() / 1000);
+const F = 'fields name,cover.url,first_release_date,total_rating;';
+
+export const GAME_ROWS = [
+  { title: 'Los más esperados', q: () => `${F} where first_release_date > ${nowSec()} & cover != null & hypes > 3; sort hypes desc; limit 20;` },
+  { title: `Lo mejor de ${new Date().getFullYear()}`, q: () => `${F} where first_release_date >= ${yearStartSec()} & first_release_date < ${nowSec()} & total_rating_count > 5 & cover != null; sort total_rating desc; limit 20;` },
+  { title: 'Joyas indie', q: () => `${F} where genres = (32) & total_rating_count > 80 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 40)};` },
+  { title: 'Clásicos del videojuego', q: () => `${F} where first_release_date < 946684800 & total_rating_count > 150 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 30)};` },
+  { title: 'Rol para perderse', q: () => `${F} where genres = (12) & total_rating_count > 150 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 30)};` },
+  { title: 'Para jugar con amigos', q: () => `${F} where game_modes = (3) & total_rating_count > 200 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 30)};` },
+];
+
+export const BOOK_ROWS = [
+  { title: 'Fantasía', q: 'subject:fantasy' },
+  { title: 'Novela negra', q: 'subject:"detective and mystery"' },
+  { title: 'Ciencia ficción', q: 'subject:"science fiction"' },
+  { title: 'Clásicos de la literatura', q: 'subject:classics' },
+  { title: 'Novela histórica', q: 'subject:"historical fiction"' },
+];
+
+export const getGameRow = (row) => igdbCards(row.q());
+export const getBookRow = async (row) => {
+  try {
+    return (await searchBooks(row.q)).map((x) => toCard('book', x)).filter((c) => c && c.image).slice(0, 20);
+  } catch (e) {
+    return [];
+  }
+};
+export const pickRows = (rows, n) => shuffle(rows).slice(0, n);

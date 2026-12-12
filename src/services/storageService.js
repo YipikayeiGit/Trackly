@@ -651,7 +651,7 @@ export const saveItem = async (type, item, status, userRating = null, watchedEpi
     }
     // Conservar la fecha en que se terminó y el comentario corto si la pantalla no los manda
     if (existingItem) {
-      for (const k of ['watchedAt', 'comment', 'timestamp']) {
+      for (const k of ['watchedAt', 'comment', 'timestamp', 'tvProgress']) {
         if (normalizedItem[k] === undefined && existingItem[k] !== undefined) normalizedItem[k] = existingItem[k];
       }
     }
@@ -1556,6 +1556,7 @@ const buildFullSavedItem = (item, status, rating) => {
     // Fecha en que se terminó (ISO) o 'long_ago' ("hace tiempo"); comentario corto para amigos
     watchedAt: item.watchedAt || null,
     comment: typeof item.comment === 'string' ? item.comment.slice(0, 140) : '',
+    tvProgress: item.tvProgress && typeof item.tvProgress === 'object' ? item.tvProgress : null,
     // Mantener la fecha original de adición si ya existe, o crear una nueva
     addedAt: item.addedAt || now,
     // Mantener el timestamp original para ordenación cronológica

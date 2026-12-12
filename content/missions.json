@@ -16,6 +16,22 @@
         "color": "#7FC8F8"
       },
       "bonus": 200
+    },
+    {
+      "id": "premios-2027",
+      "title": "Temporada de premios",
+      "description": "Ponte al día antes de los Globos de Oro del 10 de enero.",
+      "start": "2026-12-07",
+      "end": "2027-01-10",
+      "required": 2,
+      "color": "#D4AF37",
+      "badge": {
+        "id": "premios-2027",
+        "name": "Crítico de alfombra roja",
+        "icon": "star",
+        "color": "#D4AF37"
+      },
+      "bonus": 200
     }
   ],
   "missions": [
@@ -244,6 +260,417 @@
       "icon": "menu-book",
       "title": "Ratón de biblioteca",
       "description": "Lee 5 libros."
+    },
+    {
+      "id": "globos-2027",
+      "kind": "season",
+      "type": "movie",
+      "target": 4,
+      "points": 300,
+      "icon": "star",
+      "title": "Globos de Oro 2027",
+      "description": "Ve 4 nominadas a mejor película antes de la gala.",
+      "listId": "globos-2027",
+      "season": "premios-2027"
+    },
+    {
+      "id": "oscar-repaso",
+      "kind": "season",
+      "type": "movie",
+      "target": 3,
+      "points": 200,
+      "icon": "star",
+      "title": "Repaso de los Óscar",
+      "description": "Ve 3 de las nominadas al Óscar 2026 antes de los Globos.",
+      "listId": "oscar-2026",
+      "season": "premios-2027"
+    },
+    {
+      "id": "tarantino",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 6,
+      "points": 250,
+      "icon": "local-movies",
+      "title": "Universo Tarantino",
+      "description": "Ve 6 películas de Tarantino.",
+      "listId": "tarantino",
+      "badge": {
+        "id": "tarantino",
+        "name": "Pulp Fan",
+        "icon": "local-movies",
+        "color": "#C0392B"
+      }
+    },
+    {
+      "id": "kubrick",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 6,
+      "points": 250,
+      "icon": "visibility",
+      "title": "Odisea Kubrick",
+      "description": "Ve 6 películas de Kubrick.",
+      "listId": "kubrick",
+      "badge": {
+        "id": "kubrick",
+        "name": "Perfeccionista",
+        "icon": "visibility",
+        "color": "#8E9AAF"
+      }
+    },
+    {
+      "id": "spielberg",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 8,
+      "points": 250,
+      "icon": "movie-creation",
+      "title": "Magia Spielberg",
+      "description": "Ve 8 películas de Spielberg.",
+      "listId": "spielberg"
+    },
+    {
+      "id": "scorsese",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 5,
+      "points": 200,
+      "icon": "theaters",
+      "title": "Calles de Scorsese",
+      "description": "Ve 5 películas de Scorsese.",
+      "listId": "scorsese"
+    },
+    {
+      "id": "almodovar",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 6,
+      "points": 250,
+      "icon": "palette",
+      "title": "Chica Almodóvar",
+      "description": "Ve 6 películas de Almodóvar.",
+      "listId": "almodovar",
+      "badge": {
+        "id": "almodovar",
+        "name": "Chica Almodóvar",
+        "icon": "palette",
+        "color": "#E74C3C"
+      }
+    },
+    {
+      "id": "villeneuve",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 5,
+      "points": 200,
+      "icon": "public",
+      "title": "Arena y niebla",
+      "description": "Ve 5 películas de Denis Villeneuve.",
+      "listId": "villeneuve"
+    },
+    {
+      "id": "miyazaki",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 6,
+      "points": 250,
+      "icon": "air",
+      "title": "El mundo de Miyazaki",
+      "description": "Ve 6 películas de Hayao Miyazaki.",
+      "listId": "miyazaki"
+    },
+    {
+      "id": "pixar",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 12,
+      "points": 300,
+      "icon": "toys",
+      "title": "Infinito y más allá",
+      "description": "Ve 12 películas de Pixar.",
+      "listId": "pixar",
+      "badge": {
+        "id": "pixar",
+        "name": "Lámpara Pixar",
+        "icon": "toys",
+        "color": "#F4D03F"
+      }
+    },
+    {
+      "id": "a24",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 8,
+      "points": 250,
+      "icon": "auto-awesome",
+      "title": "Indie de autor",
+      "description": "Ve 8 películas de A24.",
+      "listId": "a24"
+    },
+    {
+      "id": "star-wars",
+      "kind": "permanent",
+      "type": "movie",
+      "target": "all",
+      "points": 400,
+      "icon": "rocket-launch",
+      "title": "Hace mucho tiempo…",
+      "description": "Ve todas las películas de Star Wars.",
+      "listId": "star-wars",
+      "badge": {
+        "id": "star-wars",
+        "name": "Jedi",
+        "icon": "rocket-launch",
+        "color": "#F1C40F"
+      }
+    },
+    {
+      "id": "harry-potter",
+      "kind": "permanent",
+      "type": "movie",
+      "target": "all",
+      "points": 300,
+      "icon": "auto-fix-high",
+      "title": "Hogwarts",
+      "description": "Ve las ocho películas de Harry Potter.",
+      "listId": "harry-potter",
+      "badge": {
+        "id": "harry-potter",
+        "name": "Mago de Hogwarts",
+        "icon": "auto-fix-high",
+        "color": "#9B59B6"
+      }
+    },
+    {
+      "id": "lotr",
+      "kind": "permanent",
+      "type": "movie",
+      "target": "all",
+      "points": 250,
+      "icon": "landscape",
+      "title": "Camino a Mordor",
+      "description": "Ve la trilogía de El Señor de los Anillos.",
+      "listId": "lotr",
+      "badge": {
+        "id": "lotr",
+        "name": "Portador del anillo",
+        "icon": "landscape",
+        "color": "#B9770E"
+      }
+    },
+    {
+      "id": "padrino",
+      "kind": "permanent",
+      "type": "movie",
+      "target": "all",
+      "points": 200,
+      "icon": "local-bar",
+      "title": "Una oferta que no podrás rechazar",
+      "description": "Ve la trilogía de El Padrino.",
+      "listId": "padrino"
+    },
+    {
+      "id": "regreso-futuro",
+      "kind": "permanent",
+      "type": "movie",
+      "target": "all",
+      "points": 200,
+      "icon": "bolt",
+      "title": "88 millas por hora",
+      "description": "Ve la trilogía de Regreso al futuro.",
+      "listId": "regreso-futuro"
+    },
+    {
+      "id": "indiana-jones",
+      "kind": "permanent",
+      "type": "movie",
+      "target": "all",
+      "points": 200,
+      "icon": "explore",
+      "title": "Aventurero",
+      "description": "Ve todas las de Indiana Jones.",
+      "listId": "indiana-jones"
+    },
+    {
+      "id": "terror-clasico",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 8,
+      "points": 250,
+      "icon": "dark-mode",
+      "title": "Noches de miedo",
+      "description": "Ve 8 clásicos del terror.",
+      "listId": "terror-clasico",
+      "badge": {
+        "id": "terror",
+        "name": "Superviviente",
+        "icon": "dark-mode",
+        "color": "#7D3C98"
+      }
+    },
+    {
+      "id": "scifi",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 10,
+      "points": 300,
+      "icon": "rocket",
+      "title": "Viajero de las estrellas",
+      "description": "Ve 10 imprescindibles de ciencia ficción.",
+      "listId": "scifi"
+    },
+    {
+      "id": "comedias",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 10,
+      "points": 200,
+      "icon": "sentiment-very-satisfied",
+      "title": "Risas aseguradas",
+      "description": "Ve 10 comedias de la lista.",
+      "listId": "comedias"
+    },
+    {
+      "id": "cine-espanol",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 10,
+      "points": 300,
+      "icon": "flag",
+      "title": "Cine de aquí",
+      "description": "Ve 10 películas españolas imprescindibles.",
+      "listId": "cine-espanol",
+      "badge": {
+        "id": "cine-espanol",
+        "name": "Cinéfilo patrio",
+        "icon": "flag",
+        "color": "#C0392B"
+      }
+    },
+    {
+      "id": "anime-cine",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 6,
+      "points": 200,
+      "icon": "animation",
+      "title": "Otaku de cine",
+      "description": "Ve 6 películas de anime.",
+      "listId": "anime-cine"
+    },
+    {
+      "id": "anime-series",
+      "kind": "permanent",
+      "type": "tv",
+      "target": 3,
+      "points": 250,
+      "icon": "animation",
+      "title": "Maratón anime",
+      "description": "Termina 3 series de anime de la lista.",
+      "listId": "anime-series"
+    },
+    {
+      "id": "sitcoms",
+      "kind": "permanent",
+      "type": "tv",
+      "target": 3,
+      "points": 250,
+      "icon": "weekend",
+      "title": "Risas enlatadas",
+      "description": "Termina 3 comedias de televisión.",
+      "listId": "sitcoms"
+    },
+    {
+      "id": "juegos-imprescindibles",
+      "kind": "permanent",
+      "type": "game",
+      "target": 5,
+      "points": 400,
+      "icon": "sports-esports",
+      "title": "Historia del videojuego",
+      "description": "Termina 5 juegos imprescindibles.",
+      "listId": "juegos-imprescindibles",
+      "badge": {
+        "id": "juegos",
+        "name": "Leyenda del mando",
+        "icon": "sports-esports",
+        "color": "#4CAF50"
+      }
+    },
+    {
+      "id": "goty",
+      "kind": "permanent",
+      "type": "game",
+      "target": 3,
+      "points": 350,
+      "icon": "emoji-events",
+      "title": "Juego del Año",
+      "description": "Termina 3 ganadores del Juego del Año.",
+      "listId": "goty",
+      "badge": {
+        "id": "goty",
+        "name": "Jurado de los Game Awards",
+        "icon": "emoji-events",
+        "color": "#F2C14E"
+      }
+    },
+    {
+      "id": "indies",
+      "kind": "permanent",
+      "type": "game",
+      "target": 4,
+      "points": 300,
+      "icon": "videogame-asset",
+      "title": "Corazón indie",
+      "description": "Termina 4 joyas indie.",
+      "listId": "indies"
+    },
+    {
+      "id": "libros-10",
+      "kind": "permanent",
+      "type": "book",
+      "target": 10,
+      "points": 300,
+      "icon": "menu-book",
+      "title": "Lector incansable",
+      "description": "Lee 10 libros."
+    },
+    {
+      "id": "juegos-10",
+      "kind": "permanent",
+      "type": "game",
+      "target": 10,
+      "points": 300,
+      "icon": "sports-esports",
+      "title": "Diez partidas",
+      "description": "Termina 10 juegos."
+    },
+    {
+      "id": "peliculas-100",
+      "kind": "permanent",
+      "type": "movie",
+      "target": 100,
+      "points": 500,
+      "icon": "movie",
+      "title": "Cien películas",
+      "description": "Marca 100 películas como vistas.",
+      "badge": {
+        "id": "cien",
+        "name": "Centenario",
+        "icon": "movie",
+        "color": "#E5533D"
+      }
+    },
+    {
+      "id": "series-25",
+      "kind": "permanent",
+      "type": "tv",
+      "target": 25,
+      "points": 400,
+      "icon": "tv",
+      "title": "Seriéfilo total",
+      "description": "Termina 25 series."
     }
   ]
 }

@@ -79,6 +79,47 @@ function Banner({ event, onDone }) {
   );
 }
 
+// Puntos ganados al terminar algo: "+10" que salta y la barra de nivel que se llena
+function PointsBanner({ event, onDone }) {
+  const insets = useSafeAreaInsets();
+  const y = useRef(new Animated.Value(-160)).current;
+  const pop = useRef(new Animated.Value(0)).current;
+  const rise = useRef(new Animated.Value(0)).current;
+  const span = Math.max(1, event.nextLevelAt - event.levelStart);
+  const from = Math.max(0, (event.points - event.gained - event.levelStart) / span);
+  const to = Math.min(1, (event.points - event.levelStart) / span);
+  const bar = useRef(new Animated.Value(from)).current;
+
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(y, { toValue: insets.top + 8, useNativeDriver: true, friction: 7, tension: 80 }),
+      Animated.parallel([
+        Animated.spring(pop, { toValue: 1, friction: 3, tension: 120, useNativeDriver: true }),
+        Animated.timing(rise, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(bar, { toValue: to, duration: 1000, delay: 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+      ]),
+      Animated.delay(1600),
+      Animated.timing(y, { toValue: -160, duration: 280, useNativeDriver: true }),
+    ]).start(() => onDone());
+  }, []);
+
+  return (
+    <Animated.View style={[styles.pointsBanner, { transform: [{ translateY: y }] }]}>
+      <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] }}>
+        <Text style={styles.pointsBig}>+{event.gained}</Text>
+      </Animated.View>
+      <Animated.Text style={[styles.flyStar, { opacity: rise.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] }), transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [10, -30] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.4] }) }] }]}>★</Animated.Text>
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <Text style={styles.pointsTitle}>puntos · nivel {event.level}</Text>
+        <View style={[styles.barBg, { marginTop: 6 }]}>
+          <Animated.View style={[styles.barFill, { backgroundColor: C.gold, width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+        </View>
+        <Text style={styles.pointsSub}>{Math.max(0, event.nextLevelAt - event.points)} para el nivel {event.level + 1}</Text>
+      </View>
+    </Animated.View>
+  );
+}
+
 // Subida de nivel: pantalla completa con fiesta
 function LevelUp({ event, onDone }) {
   const { width, height } = useWindowDimensions();
@@ -154,6 +195,13 @@ export default function ProgressOverlay() {
   if (!current) return null;
   const next = () => setQueue((q) => q.slice(1));
   if (current.type === 'level') return <LevelUp key={current.key} event={current} onDone={next} />;
+  if (current.type === 'points') {
+    return (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <PointsBanner key={current.key} event={current} onDone={next} />
+      </View>
+    );
+  }
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <Banner key={current.key} event={current} onDone={next} />
@@ -173,6 +221,11 @@ const styles = StyleSheet.create({
   barText: { color: C.muted, fontSize: 12, fontWeight: '700', marginLeft: 8 },
   shareBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: C.gold, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, marginTop: 8 },
   shareText: { color: C.bg, fontWeight: '800', fontSize: 12, marginLeft: 4 },
+  pointsBanner: { position: 'absolute', top: 0, left: 40, right: 40, flexDirection: 'row', alignItems: 'center', backgroundColor: '#1F1F25', borderRadius: 30, paddingVertical: 10, paddingHorizontal: 16, borderWidth: 1, borderColor: C.gold, elevation: 12 },
+  pointsBig: { color: C.gold, fontSize: 26, fontWeight: '900' },
+  flyStar: { position: 'absolute', left: 30, top: 0, color: C.gold, fontSize: 18 },
+  pointsTitle: { color: C.text, fontWeight: '800', fontSize: 13 },
+  pointsSub: { color: C.muted, fontSize: 11, marginTop: 3 },
   levelBg: { flex: 1, backgroundColor: 'rgba(10,10,12,0.94)', alignItems: 'center', justifyContent: 'center' },
   rays: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   ray: { position: 'absolute', width: 40, backgroundColor: 'rgba(242,193,78,0.07)' },

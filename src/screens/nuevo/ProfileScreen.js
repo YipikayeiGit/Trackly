@@ -1,17 +1,21 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, Modal, FlatList, Image, useWindowDimensions, Alert } from 'react-native';
+import { updateProfile } from 'firebase/auth';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '../../config/firebase';
+import { syncMyPublicProfile } from '../../services/userDirectory';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { auth } from '../../config/firebase';
-import { C, TYPE_META, imageOfItem, openItem } from '../../config/theme';
+import { C, imageOfItem, openItem } from '../../config/theme';
 import { getMyGamification, clearDiscoverCache, getMyLocalData, getFollowedLists } from '../../services/discoverService';
-import { getFriends, myDisplayName, getEnabledTypes } from '../../services/socialService';
+import { getFriends, myDisplayName, invalidateFriends } from '../../services/socialService';
 import { FIELD_BY_TYPE, DONE_STATUS } from '../../shared/missionsEngine';
 import customListsService from '../../services/customListsService';
 import Avatar from '../../components/social/Avatar';
 import RecommendationsStrip from '../../components/social/RecommendationsStrip';
-import { SectionHeader, Poster } from '../../components/nuevo/UI';
+import { SectionHeader, Poster, StarsView } from '../../components/nuevo/UI';
 import { ProgressBar } from './MissionsScreen';
 
 const LEVEL_TITLES = ['Recién llegado', 'Curioso', 'Aficionado', 'Espectador habitual', 'Entusiasta', 'Devorador', 'Cinéfilo', 'Experto', 'Erudito', 'Leyenda'];
@@ -25,15 +29,28 @@ export default function ProfileScreen({ navigation }) {
   const [favs, setFavs] = useState([]);
   const [friends, setFriends] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [photo, setPhoto] = useState(null);
+  const [picker, setPicker] = useState(false);
+  const [posters, setPosters] = useState([]);
+  const { width } = useWindowDimensions();
   const user = auth.currentUser;
   const isGuest = !user || user.isAnonymous;
   const since = user?.metadata?.creationTime ? new Date(user.metadata.creationTime).getFullYear() : null;
 
   const load = useCallback(async () => {
     try {
-      const [gam, mine, types, followed, custom] = await Promise.all([
-        getMyGamification(), getMyLocalData(), getEnabledTypes(), getFollowedLists(), customListsService.getLists().catch(() => []),
+      const [gam, mine, followed, custom] = await Promise.all([
+        getMyGamification(), getMyLocalData(), getFollowedLists(), customListsService.getLists().catch(() => []),
       ]);
+      // Carteles de lo que he terminado, para elegir foto de perfil
+      const ps = [];
+      for (const [type, field] of Object.entries(FIELD_BY_TYPE)) {
+        for (const it of mine[field] || []) {
+          const u = it && it.status === DONE_STATUS[type] ? imageOfItem(it, 'w342') : null;
+          if (u && !ps.includes(u)) ps.push(u);
+        }
+      }
+      setPosters(ps);
       setG(gam);
       let done = 0; let doing = 0; let rated = 0;
       const ratedItems = [];
@@ -49,6 +66,7 @@ export default function ProfileScreen({ navigation }) {
       setFavs(ratedItems.sort((a, b) => Number(b.it.userRating) - Number(a.it.userRating)).slice(0, 10));
       if (!isGuest) {
         setName(await myDisplayName());
+        setPhoto(user?.photoURL || null);
         const fr = await getFriends();
         setFriends(fr);
       }
@@ -76,7 +94,10 @@ export default function ProfileScreen({ navigation }) {
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.accent} colors={[C.accent]} onRefresh={() => { setRefreshing(true); clearDiscoverCache(); load(); }} />}
       >
         <View style={styles.header}>
-          <Avatar name={displayName} photo={user?.photoURL} size={68} />
+          <TouchableOpacity onPress={() => !isGuest && setPicker(true)} activeOpacity={0.85}>
+            <Avatar name={displayName} photo={photo || user?.photoURL} size={68} />
+            {!isGuest ? <View style={styles.editDot}><MaterialIcons name="edit" size={12} color={C.bg} /></View> : null}
+          </TouchableOpacity>
           <View style={{ flex: 1, marginLeft: 14 }}>
             <Text style={styles.name} numberOfLines={1}>{displayName}</Text>
             <Text style={styles.sub}>
@@ -138,7 +159,7 @@ export default function ProfileScreen({ navigation }) {
               {favs.map(({ type, it }) => (
                 <TouchableOpacity key={`${type}-${it.id}`} style={{ marginRight: 10 }} onPress={() => openItem(navigation, type, it)} activeOpacity={0.85}>
                   <Poster uri={imageOfItem(it, 'w185')} type={type} width={76} height={108} radius={10} />
-                  <Text style={styles.favRating}>★ {it.userRating}</Text>
+                  <StarsView value={Number(it.userRating)} size={12} style={{ marginTop: 4 }} />
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -194,6 +215,41 @@ export default function ProfileScreen({ navigation }) {
           <MenuRow icon="settings" label="Ajustes" onPress={() => navigation.navigate('Settings')} />
         </View>
       </ScrollView>
+      <Modal visible={picker} animationType="slide" onRequestClose={() => setPicker(false)}>
+        <SafeAreaView style={styles.container}>
+          <View style={styles.pickHead}>
+            <Text style={styles.pickTitle}>Elige tu foto</Text>
+            <TouchableOpacity onPress={() => setPicker(false)}><MaterialIcons name="close" size={26} color={C.text} /></TouchableOpacity>
+          </View>
+          <Text style={styles.pickSub}>Usa el cartel de algo que hayas visto, jugado o leído.</Text>
+          <FlatList
+            data={posters}
+            numColumns={4}
+            keyExtractor={(u) => u}
+            contentContainerStyle={{ padding: 12 }}
+            renderItem={({ item: u }) => (
+              <TouchableOpacity
+                style={{ width: (width - 24) / 4, padding: 4 }}
+                onPress={async () => {
+                  try {
+                    setPhoto(u);
+                    setPicker(false);
+                    await updateDoc(doc(db, 'users', user.uid), { photoURL: u });
+                    await updateProfile(user, { photoURL: u }).catch(() => {});
+                    invalidateFriends();
+                    syncMyPublicProfile();
+                  } catch (e) {
+                    Alert.alert('No se pudo cambiar la foto');
+                  }
+                }}
+              >
+                <Image source={{ uri: u }} style={{ width: '100%', aspectRatio: 2 / 3, borderRadius: 8, backgroundColor: C.surface2 }} />
+              </TouchableOpacity>
+            )}
+            ListEmptyComponent={<Text style={styles.pickSub}>Marca algo como visto y podrás usar su cartel.</Text>}
+          />
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -203,6 +259,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', padding: 16 },
   name: { color: C.text, fontSize: 24, fontWeight: '800' },
   sub: { color: C.muted, marginTop: 2, fontSize: 13 },
+  editDot: { position: 'absolute', right: 0, bottom: 0, width: 22, height: 22, borderRadius: 11, backgroundColor: C.text, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
+  pickHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 },
+  pickTitle: { color: C.text, fontSize: 22, fontWeight: '800' },
+  pickSub: { color: C.muted, paddingHorizontal: 16, marginBottom: 4 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   cta: { backgroundColor: C.accent, marginHorizontal: 16, borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginBottom: 10 },
   ctaText: { color: '#fff', fontWeight: '700' },

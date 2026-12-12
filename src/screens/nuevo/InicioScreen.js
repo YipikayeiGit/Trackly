@@ -12,8 +12,10 @@ import { getEnabledTypes, getFriends, buildActivity } from '../../services/socia
 import { getNewsFor, getMyLocalData, getPublicLists, getFollowedLists, setFollowList } from '../../services/discoverService';
 import {
   getTrending, getBecauseYouWatched, getByProviderMixed, STREAMING, getDigitalReleases, seasonalTheme, getSeasonal,
-  pickGenreRows, getGenreRow,
+  pickGenreRows, getGenreRow, GAME_ROWS, BOOK_ROWS, getGameRow, getBookRow, pickRows,
 } from '../../services/catalogService';
+import { getMyGamification } from '../../services/discoverService';
+import { ProgressBar } from './MissionsScreen';
 import { saveItem, saveItemsBulk, invalidateLocalListCache } from '../../services/storageService';
 import { checkForNewVersion } from '../../services/versionService';
 import { completedOf, FIELD_BY_TYPE } from '../../shared/missionsEngine';
@@ -65,6 +67,10 @@ export default function InicioScreen({ navigation }) {
   const [seasonal, setSeasonal] = useState({ theme: seasonalTheme(), items: [] });
   const [genreRows] = useState(() => pickGenreRows(['movie', 'tv'], 3));
   const [genreItems, setGenreItems] = useState({});
+  const [gameRows] = useState(() => pickRows(GAME_ROWS, 3));
+  const [bookRows] = useState(() => pickRows(BOOK_ROWS, 2));
+  const [extraItems, setExtraItems] = useState({});
+  const [seasonMission, setSeasonMission] = useState(null);
   const [lists, setLists] = useState([]);
   const [followed, setFollowed] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -96,6 +102,14 @@ export default function InicioScreen({ navigation }) {
     const pick = [...all.filter((l) => !f.includes(l.id)).sort(() => Math.random() - 0.5), ...all.filter((l) => f.includes(l.id))].slice(0, 2);
     setLists(pick);
     t.forEach((type) => getTrending(type).then((list) => setTrending((prev) => ({ ...prev, [type]: list }))));
+    if (t.includes('game')) gameRows.forEach((r) => getGameRow(r).then((items) => setExtraItems((p) => ({ ...p, [r.title]: items }))));
+    if (t.includes('book')) bookRows.forEach((r) => getBookRow(r).then((items) => setExtraItems((p) => ({ ...p, [r.title]: items }))));
+    // Una misión de temporada al azar, con su lista
+    getMyGamification().then((g) => {
+      const options = (g?.missions || []).filter((mm) => mm.kind === 'season' && mm.active && !mm.completed && mm.listId && g.lists?.[mm.listId]);
+      const pick = options[Math.floor(Math.random() * options.length)];
+      setSeasonMission(pick ? { mission: pick, list: g.lists[pick.listId] } : null);
+    }).catch(() => {});
     const screen = t.filter((x) => x === 'movie' || x === 'tv');
     if (screen.length) {
       getDigitalReleases().then(setDigital);
@@ -297,6 +311,45 @@ export default function InicioScreen({ navigation }) {
           <Row title="Estrenos en plataformas digitales" items={digital} navigation={navigation} />
         ) : null}
 
+        {/* Misión de temporada con su lista */}
+        {seasonMission && (cat === 'all' || cat === seasonMission.list.type) ? (() => {
+          const { mission: mm, list: l } = seasonMission;
+          return (
+            <View style={[styles.listCard, { borderWidth: 1, borderColor: mm.badge?.color || C.gold }]}>
+              <TouchableOpacity onPress={() => navigation.navigate('PublicList', { listId: l.id, missionId: mm.id })} activeOpacity={0.85}>
+                <Text style={[styles.listKicker, { color: C.gold }]}>MISIÓN DE TEMPORADA · +{mm.points} PUNTOS</Text>
+                <Text style={styles.listTitle}>{mm.title}</Text>
+                <Text style={styles.muted}>{mm.description}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+                  <View style={{ flex: 1 }}><ProgressBar value={mm.progress} max={mm.target} color={C.gold} height={6} /></View>
+                  <Text style={[styles.muted, { marginLeft: 8 }]}>{mm.progress}/{mm.target}</Text>
+                </View>
+              </TouchableOpacity>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14 }}>
+                {(l.items || []).slice(0, 15).map((i) => {
+                  const done = (mm.matchedIds || []).includes(String(i.id));
+                  const inList = savedKeys.has(`${l.type}-${i.id}`);
+                  return (
+                    <TouchableOpacity key={i.id} style={{ width: 84, marginRight: 8 }} onPress={() => openItem(navigation, l.type, i)} activeOpacity={0.85}>
+                      <Image source={{ uri: imageUrl(i.image, 'w185') }} style={[styles.listPoster, done && { opacity: 0.5 }]} />
+                      <TouchableOpacity style={[styles.addDot, (done || inList) && { backgroundColor: C.green }]} onPress={() => !inList && addToList({ type: l.type, raw: i })} hitSlop={6}>
+                        <MaterialIcons name={done || inList ? 'check' : 'add'} size={16} color="#fff" />
+                      </TouchableOpacity>
+                      <Text style={styles.listItemTitle} numberOfLines={1}>{i.title}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+              <View style={styles.listFoot}>
+                <Text style={styles.muted}>Cuenta lo que termines durante la temporada</Text>
+                <TouchableOpacity style={styles.listBtn} onPress={() => addWholeList(l)}>
+                  <Text style={styles.listBtnText}>Añadir toda la lista</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          );
+        })() : null}
+
         {/* Listas sugeridas */}
         {listsShown.map((l) => {
           const seen = (l.items || []).filter((i) => savedKeys.has(`${l.type}-${i.id}`)).length;
@@ -336,12 +389,20 @@ export default function InicioScreen({ navigation }) {
           .filter((g) => (cat === 'all' ? screenTypes.includes(g.type) : g.type === cat))
           .map((g) => <Row key={g.title} title={g.title} items={genreItems[g.title]} navigation={navigation} />) : null}
 
+        {/* Juegos y libros */}
+        {(cat === 'all' || cat === 'game') && types.includes('game')
+          ? (cat === 'all' ? gameRows.slice(0, 1) : gameRows).map((r) => <Row key={r.title} title={r.title} items={extraItems[r.title]} navigation={navigation} />)
+          : null}
+        {(cat === 'all' || cat === 'book') && types.includes('book')
+          ? (cat === 'all' ? bookRows.slice(0, 1) : bookRows).map((r) => <Row key={r.title} title={r.title} items={extraItems[r.title]} navigation={navigation} />)
+          : null}
+
         {/* Noticias para ti */}
         {newsShown.length ? (
           <>
             <SectionHeader title="Noticias para ti" action="Ver todas" onAction={() => navigation.navigate('Noticias')} />
             {newsShown.map((n) => (
-              <TouchableOpacity key={n.link} style={styles.newsRow} onPress={() => openNews(n)} activeOpacity={0.85}>
+              <TouchableOpacity key={n.link} style={styles.newsRow} onPress={() => openNews(n, navigation)} activeOpacity={0.85}>
                 {n.image ? <Image source={{ uri: n.image }} style={styles.newsThumb} /> : <View style={styles.newsThumb} />}
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={[styles.newsWhy, { color: n.matched ? C.accent : CAT_COLOR[n.category] }]} numberOfLines={1}>

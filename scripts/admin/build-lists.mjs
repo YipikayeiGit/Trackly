@@ -36,7 +36,43 @@ const pages = async (endpoint, params, n) => {
   return out;
 };
 
+const IGDB = 'https://track-all-verce.vercel.app/api/igdb';
+const igdb = async (query) => {
+  const r = await fetch(IGDB, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'query', endpoint: 'games', query }) });
+  if (!r.ok) throw new Error(`IGDB: HTTP ${r.status}`);
+  return r.json();
+};
+const igdbItem = (g) => ({
+  id: g.id,
+  title: String(g.name || '').slice(0, 200),
+  year: g.first_release_date ? String(new Date(g.first_release_date * 1000).getUTCFullYear()) : '',
+  image: g.cover?.url ? `https:${g.cover.url.replace('t_thumb', 't_cover_big')}` : null,
+});
+
 const resolvers = {
+  // Juegos (IGDB): los ids coinciden con los que guarda la app
+  async igdb(s) {
+    return (await igdb(`fields name,cover.url,first_release_date; ${s.query}`)).map(igdbItem).map((x) => ({ ...x, _game: true }));
+  },
+  async igdb_titles(s) {
+    const out = [];
+    for (const [name, year] of s.items) {
+      const r = await igdb(`search "${name.replace(/"/g, '')}"; fields name,cover.url,first_release_date,total_rating_count; where version_parent = null & cover != null; limit 10;`);
+      const pick = (r || []).filter((g) => !year || (g.first_release_date && Math.abs(new Date(g.first_release_date * 1000).getUTCFullYear() - year) <= 1))
+        .sort((a, b) => (b.total_rating_count || 0) - (a.total_rating_count || 0))[0];
+      if (pick) out.push({ ...igdbItem(pick), _game: true });
+      else console.warn(`  No encontrado: ${name}`);
+    }
+    return out;
+  },
+  async collection(s) {
+    const c = await tmdb('/search/collection', { query: s.collection });
+    const hit = (c?.results || [])[0];
+    if (!hit) throw new Error(`Saga no encontrada: ${s.collection}`);
+    const d = await tmdb(`/collection/${hit.id}`);
+    return (d?.parts || []).filter((p) => p.release_date && p.release_date <= new Date().toISOString().slice(0, 10))
+      .sort((a, b) => String(a.release_date).localeCompare(String(b.release_date)));
+  },
   tmdb_pages: (s) => pages(s.endpoint, s.params || {}, s.pages),
   discover: (s) => pages(s.endpoint, s.params || {}, s.pages),
   async titles(s, list) {
@@ -44,8 +80,11 @@ const resolvers = {
     const endpoint = list.type === 'tv' ? '/search/tv' : '/search/movie';
     for (const [query, year] of s.items) {
       const yearKey = list.type === 'tv' ? 'first_air_date_year' : 'primary_release_year';
-      let d = await tmdb(endpoint, year ? { query, [yearKey]: year } : { query });
-      if (!d?.results?.length && year) d = await tmdb(endpoint, { query });
+      let d = null;
+      for (const y of year ? [year, year + 1, year - 1] : [null]) {
+        d = await tmdb(endpoint, y ? { query, [yearKey]: y } : { query });
+        if (d?.results?.length) break;
+      }
       if (d?.results?.length) out.push(d.results[0]);
       else console.warn(`  No encontrado: ${query} (${year || ''})`);
     }
@@ -89,7 +128,7 @@ for (const def of defs) {
   for (const x of raw) {
     if (!x || seen.has(x.id)) continue;
     seen.add(x.id);
-    items.push(toItem(x));
+    items.push(x._game ? { id: x.id, title: x.title, year: x.year, image: x.image } : toItem(x));
     if (def.limit && items.length >= def.limit) break;
   }
   const { source, limit, ...meta } = def;

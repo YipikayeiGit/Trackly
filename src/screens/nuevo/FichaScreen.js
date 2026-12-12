@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Linking, Alert, useWindowDimensions,
-  Modal, TextInput, Platform,
+  Modal, TextInput, Platform, Animated, Easing,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { saveItem, getItemStatus, invalidateLocalListCache, getCachedLocalList }
 import { friendsRatingsFor } from '../../services/socialService';
 import { getImdbRating } from '../../services/discoverService';
 import { checkProgress } from '../../services/progressService';
+import { POINTS_PER_ITEM } from '../../shared/missionsEngine';
 import RecommendModal from '../../components/social/RecommendModal';
 import AddToCustomListsModal from '../../components/AddToCustomListsModal';
 import Avatar from '../../components/social/Avatar';
@@ -128,6 +129,13 @@ export default function FichaScreen({ navigation, route, type }) {
   const [dateOpen, setDateOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [imdb, setImdb] = useState(null);
+  const fly = useRef(new Animated.Value(0)).current;
+  const [flyOn, setFlyOn] = useState(false);
+  const flyPoints = () => {
+    setFlyOn(true);
+    fly.setValue(0);
+    Animated.timing(fly, { toValue: 1, duration: 1100, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => setFlyOn(false));
+  };
   const isGuest = !auth.currentUser || auth.currentUser.isAnonymous;
   const id = realId(base.id);
 
@@ -177,6 +185,17 @@ export default function FichaScreen({ navigation, route, type }) {
   };
 
   const allEpisodeIds = () => seasons.flatMap((s) => s.episodes.map((e) => e.id));
+  // Temporada y episodio por los que va (para que lo vean los amigos en Social)
+  const tvProgressFor = (w) => {
+    if (type !== 'tv' || !seasons.length) return undefined;
+    const set = new Set(w);
+    let season = 0; let episode = 0;
+    for (const s of seasons) {
+      const eps = s.episodes.filter((e) => set.has(e.id));
+      if (eps.length && s.season_number >= season) { season = s.season_number; episode = Math.max(...eps.map((e) => e.episode_number)); }
+    }
+    return { season, episode, seasons: seasons.filter((s) => s.season_number > 0).length };
+  };
 
   const onState = async (value) => {
     if (status === value) {
@@ -189,13 +208,15 @@ export default function FichaScreen({ navigation, route, type }) {
     if (type === 'tv' && value === 'Watched' && seasons.length) w = allEpisodeIds();
     setStatus(value);
     setWatched(w);
+    const tvProgress = tvProgressFor(w);
     if (value === DONE[type]) {
       const when = watchedAt || new Date().toISOString();
       setWatchedAt(when);
-      await persist(value, rating, w, { watchedAt: when });
+      if (status !== DONE[type]) flyPoints();
+      await persist(value, rating, w, { watchedAt: when, ...(tvProgress ? { tvProgress } : {}) });
     } else {
       setWatchedAt(null);
-      await persist(value, rating, w);
+      await persist(value, rating, w, tvProgress ? { tvProgress } : {});
     }
   };
 
@@ -239,6 +260,7 @@ export default function FichaScreen({ navigation, route, type }) {
     if (!st || st === 'Watchlist' || st === 'Abandoned') st = DONE[type];
     setRating(r);
     setStatus(st);
+    if (st === DONE[type] && status !== DONE[type]) flyPoints();
     if (st === DONE[type] && !watchedAt) {
       const when = new Date().toISOString();
       setWatchedAt(when);
@@ -256,7 +278,9 @@ export default function FichaScreen({ navigation, route, type }) {
     const st = total && w.length === total ? 'Watched' : w.length ? 'Watching' : status === 'Watchlist' ? 'Watchlist' : (status || 'Watching');
     setWatched(w);
     setStatus(st);
-    await persist(st, rating, w);
+    if (st === 'Watched' && status !== 'Watched') flyPoints();
+    const tvProgress = tvProgressFor(w);
+    await persist(st, rating, w, tvProgress ? { tvProgress } : {});
   };
 
   const meta = TYPE_META[type];
@@ -317,6 +341,18 @@ export default function FichaScreen({ navigation, route, type }) {
 
         {/* Estados */}
         <View style={styles.states}>
+          {flyOn ? (
+            <Animated.Text
+              pointerEvents="none"
+              style={[styles.fly, {
+                opacity: fly.interpolate({ inputRange: [0, 0.15, 0.75, 1], outputRange: [0, 1, 1, 0] }),
+                transform: [
+                  { translateY: fly.interpolate({ inputRange: [0, 1], outputRange: [0, -120] }) },
+                  { scale: fly.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0.5, 1.4, 1] }) },
+                ],
+              }]}
+            >+{POINTS_PER_ITEM[type]} ★</Animated.Text>
+          ) : null}
           {STATES[type].map(([value, label, icon]) => {
             const on = status === value;
             return (
@@ -568,6 +604,7 @@ const styles = StyleSheet.create({
   extRating: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
   extStar: { color: C.gold, fontWeight: '800', fontSize: 15 },
   extSrc: { color: C.muted, fontSize: 11, marginLeft: 6, fontWeight: '700' },
+  fly: { position: 'absolute', right: 20, top: -6, zIndex: 10, color: C.gold, fontSize: 26, fontWeight: '900', textShadowColor: '#000', textShadowRadius: 6 },
   states: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginTop: 18 },
   state: { flex: 1, height: 56, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: '#2E2E34', alignItems: 'center', justifyContent: 'center' },
   stateOn: { backgroundColor: C.accent, borderColor: C.accent },

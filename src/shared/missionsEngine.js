@@ -17,6 +17,10 @@ export const DONE_STATUS = {
   book: 'Read',
 };
 
+// Puntos por cada elemento terminado. Se calculan a partir de lo que hay ahora
+// en la biblioteca, así que quitar y volver a poner el visto no da puntos de más.
+export const POINTS_PER_ITEM = { movie: 10, tv: 25, game: 30, book: 30 };
+
 // Nivel n empieza en 50·n·(n−1) puntos: 0, 100, 300, 600, 1000, 1500…
 export const levelStart = (n) => 50 * n * (n - 1);
 export const levelFor = (points) => {
@@ -99,7 +103,9 @@ export const computeGamification = (userData, config, lists, now = Date.now()) =
     };
   });
 
-  let points = 0;
+  let itemPoints = 0;
+  for (const type of Object.keys(FIELD_BY_TYPE)) itemPoints += (done[type] || []).length * (POINTS_PER_ITEM[type] || 0);
+  let points = itemPoints;
   const badges = [];
   for (const m of missions) {
     if (!m.completed) continue;
@@ -136,5 +142,6 @@ export const computeGamification = (userData, config, lists, now = Date.now()) =
     missions,
     seasons: seasonsOut,
     completedCount: missions.filter((m) => m.completed).length,
+    itemPoints,
   };
 };

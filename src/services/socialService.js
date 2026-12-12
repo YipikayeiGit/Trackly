@@ -8,6 +8,7 @@ import {
 import { getUserSnap, searchUsers } from './userDirectory';
 export { searchUsers };
 import { getUserPreferences } from './storageService';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FIELD_BY_TYPE, doneTime, touchTime } from '../shared/missionsEngine';
 import { imageOfItem, titleOfItem, yearOfItem } from '../config/theme';
 
@@ -116,6 +117,7 @@ export const buildActivity = (friends, enabledTypes, max = 80) => {
           done: it.status === DONE[type],
           rating: Number(it.userRating) > 0 ? Math.round(Number(it.userRating)) : null,
           comment: typeof it.comment === 'string' ? it.comment : '',
+          tvProgress: it.tvProgress || null,
           t,
           item: it,
           title: titleOfItem(it),
@@ -395,3 +397,38 @@ export const setRecommendationStatus = async (id, status) => {
       .filter((r) => r.status !== 'dismissed');
   }
 };
+
+
+// ---------- Avisos: "me gusta" y comentarios en mi actividad ----------
+// Se leen los documentos de reacciones de mis elementos más recientes.
+const SEEN_KEY = 'notifSeen.v1';
+export const getMyNotifications = async (myData) => {
+  const u = me();
+  if (!u || u.isAnonymous) return { items: [], unread: 0 };
+  const types = Object.keys(FIELD_BY_TYPE);
+  const mineAsFriend = { id: u.uid, name: 'Tú', photo: null, data: { ...(myData || {}), sharedAchievements: (await getMyDoc().catch(() => null))?.sharedAchievements || [] } };
+  const act = buildActivity([mineAsFriend], types, 80);
+  const reactions = await loadReactions(act.map((a) => a.aid));
+  const friends = await getFriends().catch(() => []);
+  const nameOf = (id) => friends.find((f) => f.id === id)?.name || 'Alguien';
+  const photoOf = (id) => friends.find((f) => f.id === id)?.photo || null;
+  const items = [];
+  for (const a of act) {
+    const r = reactions[a.aid];
+    if (!r) continue;
+    const likers = (r.likes || []).filter((x) => x !== u.uid);
+    if (!likers.length && !(r.commentCount > 0)) continue;
+    const t = r.updatedAt?.toMillis ? r.updatedAt.toMillis() : 0;
+    items.push({
+      activity: { ...a, ownerName: 'ti' },
+      likers: likers.map((id) => ({ id, name: nameOf(id), photo: photoOf(id) })),
+      commentCount: r.commentCount || 0,
+      lastComment: r.lastComment || null,
+      t,
+    });
+  }
+  items.sort((a, b) => b.t - a.t);
+  const seen = Number(await AsyncStorage.getItem(SEEN_KEY)) || 0;
+  return { items, unread: items.filter((x) => x.t > seen).length, seen };
+};
+export const markNotificationsSeen = () => AsyncStorage.setItem(SEEN_KEY, String(Date.now())).catch(() => {});

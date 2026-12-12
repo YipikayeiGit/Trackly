@@ -5,7 +5,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { C, TYPE_META, imageOfItem, titleOfItem, yearOfItem, openItem } from '../../config/theme';
+import { C, TYPE_META, imageOfItem, titleOfItem, yearOfItem, openItem, imageUrl } from '../../config/theme';
 import { getEnabledTypes } from '../../services/socialService';
 import { getMyLocalData, getFollowedLists, getPublicLists } from '../../services/discoverService';
 import { FIELD_BY_TYPE, DONE_STATUS, doneTime } from '../../shared/missionsEngine';
@@ -207,7 +207,7 @@ export default function BibliotecaScreen({ navigation }) {
         </View>
         {followed.map((lid) => publicLists[lid]).filter(Boolean).map((l) => (
           <TouchableOpacity key={l.id} style={styles.listRow} onPress={() => navigation.navigate('PublicList', { listId: l.id })} activeOpacity={0.85}>
-            <View style={styles.tiles}>{(l.items || []).slice(0, 3).map((i, k) => tile(i.image ? `https://image.tmdb.org/t/p/w154${i.image}` : null, k))}</View>
+            <View style={styles.tiles}>{(l.items || []).slice(0, 3).map((i, k) => tile(imageUrl(i.image, 'w154'), k))}</View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.rowTitle} numberOfLines={1}>{l.title}</Text>
               <Text style={styles.rowMeta}>{(l.items || []).length} títulos · lista pública</Text>

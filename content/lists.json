@@ -153,6 +153,507 @@
       },
       "limit": 50,
       "category": "Rankings"
+    },
+    {
+      "id": "globos-2027",
+      "title": "Nominadas a los Globos de Oro 2027",
+      "description": "Las candidatas a mejor película (drama y comedia o musical). La gala es el 10 de enero.",
+      "type": "movie",
+      "icon": "star",
+      "color": "#D4AF37",
+      "category": "Premios",
+      "source": {
+        "kind": "titles",
+        "items": [
+          [
+            "The Odyssey",
+            2026
+          ],
+          [
+            "La bola negra",
+            2026
+          ],
+          [
+            "Fjord",
+            2026
+          ],
+          [
+            "Club Kid",
+            2026
+          ],
+          [
+            "Possible Love",
+            2026
+          ],
+          [
+            "All of a Sudden",
+            2026
+          ],
+          [
+            "Project Hail Mary",
+            2026
+          ],
+          [
+            "The Debut",
+            2026
+          ],
+          [
+            "The Invite",
+            2026
+          ],
+          [
+            "Obsession",
+            2026
+          ],
+          [
+            "I Play Rocky",
+            2026
+          ],
+          [
+            "Wild Horse Nine",
+            2026
+          ]
+        ]
+      }
+    },
+    {
+      "id": "tarantino",
+      "title": "Filmografía de Tarantino",
+      "description": "Todas sus películas como director.",
+      "type": "movie",
+      "icon": "local-movies",
+      "color": "#C0392B",
+      "category": "Directores",
+      "source": {
+        "kind": "director",
+        "person": "Quentin Tarantino"
+      },
+      "limit": 12
+    },
+    {
+      "id": "kubrick",
+      "title": "Filmografía de Kubrick",
+      "description": "Las películas de Stanley Kubrick.",
+      "type": "movie",
+      "icon": "visibility",
+      "color": "#8E9AAF",
+      "category": "Directores",
+      "source": {
+        "kind": "director",
+        "person": "Stanley Kubrick"
+      },
+      "limit": 14
+    },
+    {
+      "id": "spielberg",
+      "title": "Lo mejor de Spielberg",
+      "description": "Las películas más vistas de Steven Spielberg.",
+      "type": "movie",
+      "icon": "movie-creation",
+      "color": "#5DADE2",
+      "category": "Directores",
+      "source": {
+        "kind": "director",
+        "person": "Steven Spielberg"
+      },
+      "limit": 20
+    },
+    {
+      "id": "scorsese",
+      "title": "Lo mejor de Scorsese",
+      "description": "Las películas más vistas de Martin Scorsese.",
+      "type": "movie",
+      "icon": "theaters",
+      "color": "#A04000",
+      "category": "Directores",
+      "source": {
+        "kind": "director",
+        "person": "Martin Scorsese"
+      },
+      "limit": 15
+    },
+    {
+      "id": "almodovar",
+      "title": "Filmografía de Almodóvar",
+      "description": "Las películas de Pedro Almodóvar.",
+      "type": "movie",
+      "icon": "palette",
+      "color": "#E74C3C",
+      "category": "Directores",
+      "source": {
+        "kind": "director",
+        "person": "Pedro Almodóvar"
+      },
+      "limit": 20
+    },
+    {
+      "id": "villeneuve",
+      "title": "Filmografía de Villeneuve",
+      "description": "Las películas de Denis Villeneuve.",
+      "type": "movie",
+      "icon": "public",
+      "color": "#D4A373",
+      "category": "Directores",
+      "source": {
+        "kind": "director",
+        "person": "Denis Villeneuve"
+      },
+      "limit": 12
+    },
+    {
+      "id": "miyazaki",
+      "title": "Hayao Miyazaki",
+      "description": "Sus películas como director.",
+      "type": "movie",
+      "icon": "air",
+      "color": "#6FBF73",
+      "category": "Directores",
+      "source": {
+        "kind": "director",
+        "person": "Hayao Miyazaki"
+      },
+      "limit": 12
+    },
+    {
+      "id": "pixar",
+      "title": "Pixar",
+      "description": "Los largometrajes de Pixar.",
+      "type": "movie",
+      "icon": "toys",
+      "color": "#F4D03F",
+      "category": "Estudios",
+      "source": {
+        "kind": "company",
+        "company": "Pixar",
+        "sort_by": "vote_count.desc",
+        "pages": 2
+      },
+      "limit": 28
+    },
+    {
+      "id": "a24",
+      "title": "A24",
+      "description": "Las películas más vistas de A24.",
+      "type": "movie",
+      "icon": "auto-awesome",
+      "color": "#ECF0F1",
+      "category": "Estudios",
+      "source": {
+        "kind": "company",
+        "company": "A24",
+        "sort_by": "vote_count.desc",
+        "pages": 2
+      },
+      "limit": 30
+    },
+    {
+      "id": "star-wars",
+      "title": "Saga Star Wars",
+      "description": "Las películas de la saga, en orden de estreno.",
+      "type": "movie",
+      "icon": "rocket-launch",
+      "color": "#F1C40F",
+      "category": "Sagas",
+      "source": {
+        "kind": "collection",
+        "collection": "Star Wars"
+      }
+    },
+    {
+      "id": "harry-potter",
+      "title": "Saga Harry Potter",
+      "description": "Las ocho películas, en orden.",
+      "type": "movie",
+      "icon": "auto-fix-high",
+      "color": "#9B59B6",
+      "category": "Sagas",
+      "source": {
+        "kind": "collection",
+        "collection": "Harry Potter"
+      }
+    },
+    {
+      "id": "lotr",
+      "title": "El Señor de los Anillos",
+      "description": "La trilogía original.",
+      "type": "movie",
+      "icon": "landscape",
+      "color": "#B9770E",
+      "category": "Sagas",
+      "source": {
+        "kind": "collection",
+        "collection": "The Lord of the Rings"
+      }
+    },
+    {
+      "id": "padrino",
+      "title": "Trilogía de El Padrino",
+      "description": "Las tres películas.",
+      "type": "movie",
+      "icon": "local-bar",
+      "color": "#7B241C",
+      "category": "Sagas",
+      "source": {
+        "kind": "collection",
+        "collection": "The Godfather"
+      }
+    },
+    {
+      "id": "regreso-futuro",
+      "title": "Regreso al futuro",
+      "description": "La trilogía completa.",
+      "type": "movie",
+      "icon": "bolt",
+      "color": "#E67E22",
+      "category": "Sagas",
+      "source": {
+        "kind": "collection",
+        "collection": "Back to the Future"
+      }
+    },
+    {
+      "id": "indiana-jones",
+      "title": "Indiana Jones",
+      "description": "Todas las aventuras.",
+      "type": "movie",
+      "icon": "explore",
+      "color": "#A0522D",
+      "category": "Sagas",
+      "source": {
+        "kind": "collection",
+        "collection": "Indiana Jones"
+      }
+    },
+    {
+      "id": "terror-clasico",
+      "title": "Terror clásico",
+      "description": "Las películas de terror que marcaron época (hasta 1990).",
+      "type": "movie",
+      "icon": "dark-mode",
+      "color": "#7D3C98",
+      "category": "Géneros",
+      "source": {
+        "kind": "discover",
+        "endpoint": "/discover/movie",
+        "params": {
+          "with_genres": "27",
+          "primary_release_date.lte": "1990-12-31",
+          "sort_by": "vote_count.desc"
+        },
+        "pages": 2
+      },
+      "limit": 30
+    },
+    {
+      "id": "scifi",
+      "title": "Ciencia ficción imprescindible",
+      "description": "Las películas de ciencia ficción más valoradas.",
+      "type": "movie",
+      "icon": "rocket",
+      "color": "#3498DB",
+      "category": "Géneros",
+      "source": {
+        "kind": "discover",
+        "endpoint": "/discover/movie",
+        "params": {
+          "with_genres": "878",
+          "vote_count.gte": "4000",
+          "sort_by": "vote_average.desc"
+        },
+        "pages": 2
+      },
+      "limit": 30
+    },
+    {
+      "id": "comedias",
+      "title": "Comedias para siempre",
+      "description": "Las comedias más vistas.",
+      "type": "movie",
+      "icon": "sentiment-very-satisfied",
+      "color": "#F7DC6F",
+      "category": "Géneros",
+      "source": {
+        "kind": "discover",
+        "endpoint": "/discover/movie",
+        "params": {
+          "with_genres": "35",
+          "sort_by": "vote_count.desc"
+        },
+        "pages": 2
+      },
+      "limit": 30
+    },
+    {
+      "id": "cine-espanol",
+      "title": "Cine español imprescindible",
+      "description": "Las películas españolas mejor valoradas.",
+      "type": "movie",
+      "icon": "flag",
+      "color": "#C0392B",
+      "category": "Géneros",
+      "source": {
+        "kind": "discover",
+        "endpoint": "/discover/movie",
+        "params": {
+          "with_origin_country": "ES",
+          "vote_count.gte": "500",
+          "sort_by": "vote_average.desc"
+        },
+        "pages": 2
+      },
+      "limit": 30
+    },
+    {
+      "id": "anime-cine",
+      "title": "Cine de animación japonés",
+      "description": "Las películas de anime mejor valoradas.",
+      "type": "movie",
+      "icon": "animation",
+      "color": "#EC7063",
+      "category": "Géneros",
+      "source": {
+        "kind": "discover",
+        "endpoint": "/discover/movie",
+        "params": {
+          "with_genres": "16",
+          "with_original_language": "ja",
+          "vote_count.gte": "400",
+          "sort_by": "vote_average.desc"
+        },
+        "pages": 2
+      },
+      "limit": 25
+    },
+    {
+      "id": "anime-series",
+      "title": "Series de anime",
+      "description": "Las series de anime mejor valoradas.",
+      "type": "tv",
+      "icon": "animation",
+      "color": "#EC7063",
+      "category": "Series",
+      "source": {
+        "kind": "discover",
+        "endpoint": "/discover/tv",
+        "params": {
+          "with_genres": "16",
+          "with_original_language": "ja",
+          "vote_count.gte": "500",
+          "sort_by": "vote_average.desc"
+        },
+        "pages": 2
+      },
+      "limit": 30
+    },
+    {
+      "id": "sitcoms",
+      "title": "Comedias de televisión",
+      "description": "Las sitcoms más queridas.",
+      "type": "tv",
+      "icon": "weekend",
+      "color": "#F5B041",
+      "category": "Series",
+      "source": {
+        "kind": "discover",
+        "endpoint": "/discover/tv",
+        "params": {
+          "with_genres": "35",
+          "vote_count.gte": "1500",
+          "sort_by": "vote_count.desc"
+        },
+        "pages": 2
+      },
+      "limit": 30
+    },
+    {
+      "id": "juegos-imprescindibles",
+      "title": "Juegos imprescindibles",
+      "description": "Los juegos mejor valorados de la historia.",
+      "type": "game",
+      "icon": "sports-esports",
+      "color": "#4CAF50",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb",
+        "query": "where total_rating_count > 1000 & cover != null; sort total_rating desc; limit 50;"
+      },
+      "limit": 50
+    },
+    {
+      "id": "goty",
+      "title": "Juegos del Año (The Game Awards)",
+      "description": "Los ganadores del premio al juego del año.",
+      "type": "game",
+      "icon": "emoji-events",
+      "color": "#F2C14E",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_titles",
+        "items": [
+          [
+            "Dragon Age: Inquisition",
+            2014
+          ],
+          [
+            "The Witcher 3: Wild Hunt",
+            2015
+          ],
+          [
+            "Overwatch",
+            2016
+          ],
+          [
+            "The Legend of Zelda: Breath of the Wild",
+            2017
+          ],
+          [
+            "God of War",
+            2018
+          ],
+          [
+            "Sekiro: Shadows Die Twice",
+            2019
+          ],
+          [
+            "The Last of Us Part II",
+            2020
+          ],
+          [
+            "It Takes Two",
+            2021
+          ],
+          [
+            "Elden Ring",
+            2022
+          ],
+          [
+            "Baldur's Gate 3",
+            2023
+          ],
+          [
+            "Astro Bot",
+            2024
+          ],
+          [
+            "Clair Obscur: Expedition 33",
+            2025
+          ]
+        ]
+      }
+    },
+    {
+      "id": "indies",
+      "title": "Joyas indie",
+      "description": "Los juegos independientes mejor valorados.",
+      "type": "game",
+      "icon": "videogame-asset",
+      "color": "#9AD1A0",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb",
+        "query": "where genres = (32) & total_rating_count > 300 & cover != null; sort total_rating desc; limit 30;"
+      },
+      "limit": 30
     }
   ]
 }

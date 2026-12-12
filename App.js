@@ -28,6 +28,8 @@ import SearchScreen from './src/screens/nuevo/SearchScreen';
 import BibliotecaScreen from './src/screens/nuevo/BibliotecaScreen';
 import SettingsScreen from './src/screens/nuevo/SettingsScreen';
 import FriendsScreen from './src/screens/nuevo/FriendsScreen';
+import NotificationsScreen from './src/screens/nuevo/NotificationsScreen';
+import NewsReaderScreen from './src/screens/nuevo/NewsReaderScreen';
 import FriendProfileScreen from './src/screens/nuevo/FriendProfileScreen';
 import PersonScreen from './src/screens/nuevo/PersonScreen';
 import CustomListScreen from './src/screens/nuevo/CustomListScreen';
@@ -39,7 +41,8 @@ import ProfileScreen from './src/screens/nuevo/ProfileScreen';
 import MissionsScreen from './src/screens/nuevo/MissionsScreen';
 import PublicListsScreen from './src/screens/nuevo/PublicListsScreen';
 import PublicListScreen from './src/screens/nuevo/PublicListScreen';
-import { getInbox } from './src/services/socialService';
+import { getInbox, getMyNotifications } from './src/services/socialService';
+import { getMyLocalData } from './src/services/discoverService';
 
 // Ignorar warnings específicos de Firebase
 LogBox.ignoreLogs([
@@ -91,9 +94,16 @@ const MainTabs = () => {
 
   useEffect(() => {
     let alive = true;
-    const check = () => getInbox(true)
-      .then((l) => alive && setNewRecs(l.filter((r) => r.status === 'new').length))
-      .catch(() => {});
+    // Número en la pestaña Social: recomendaciones nuevas + me gusta y comentarios sin ver
+    const check = async () => {
+      try {
+        const [l, n] = await Promise.all([
+          getInbox(true).catch(() => []),
+          getMyLocalData().then((m) => getMyNotifications(m)).catch(() => ({ unread: 0 })),
+        ]);
+        if (alive) setNewRecs(l.filter((r) => r.status === 'new').length + (n.unread || 0));
+      } catch (e) { /* nada */ }
+    };
     const first = setTimeout(check, 4000);
     // Foto inicial de las misiones para poder avisar luego de los avances
     checkProgress(5000);
@@ -198,6 +208,8 @@ const AppNavigator = ({ user }) => {
         <Stack.Screen name="Social" component={FriendsScreen} options={{ title: 'Amigos' }} />
         <Stack.Screen name="UserProfile" component={FriendProfileScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Search" component={SearchScreen} options={{ headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Avisos' }} />
+        <Stack.Screen name="NewsReader" component={NewsReaderScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: 'Amigos' }} />
         <Stack.Screen name="CustomList" component={CustomListScreen} options={{ title: '' }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Ajustes' }} />

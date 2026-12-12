@@ -99,15 +99,17 @@ export function Stars({ value = 0, onChange, size = 38, color = C.gold }) {
   );
 }
 
-export function StarsView({ value = 0, size = 14, color = C.gold, style }) {
+// Estrellas de solo lectura, siempre con el número al lado
+export function StarsView({ value = 0, size = 14, color = C.gold, style, number = true }) {
   if (!value) return null;
   return (
-    <View style={[{ flexDirection: 'row' }, style]}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center' }, style]}>
       {[1, 2, 3, 4, 5].map((i) => (
         <View key={i} style={{ marginRight: 1 }}>
           <StarIcon fill={value >= i * 2 ? 1 : value === i * 2 - 1 ? 0.5 : 0} size={size} color={color} />
         </View>
       ))}
+      {number ? <Text style={{ color, fontWeight: '800', fontSize: Math.max(11, size * 0.85), marginLeft: 4 }}>{value}</Text> : null}
     </View>
   );
 }

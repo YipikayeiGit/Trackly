@@ -2,7 +2,7 @@ import { apiFetch } from '../config/apiClient';
 
 // Las consultas a IGDB se hacen a través de nuestro servidor, que guarda el
 // token de Twitch. La app nunca lo recibe.
-const igdbRequest = async (endpoint, query) => {
+export const igdbRequest = async (endpoint, query) => {
   const response = await apiFetch('/igdb', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
