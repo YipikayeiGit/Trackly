@@ -23,7 +23,7 @@ const toMs = (v) => {
   return 0;
 };
 const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
-const LISTS = ['watchedMovies', 'watchedTVShows', 'playedGames', 'readBooks', 'listenedMusic'];
+const LISTS = ['watchedMovies', 'watchedTVShows', 'playedGames', 'readBooks'];
 
 // Cuentas (Authentication)
 let total = 0, anon = 0, signedIn = 0, newAccounts = 0;

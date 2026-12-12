@@ -15,7 +15,6 @@ import { getGameDetails as getRAWGGameDetails } from '../api/rawgApi';
 import { getGameDetails as getIGDBGameDetails } from '../api/igdbApi';
 import { getMovieDetails, getTVDetails } from '../api/tmdbApi';
 import { getBookDetails } from '../api/googleBooksApi';
-import { getAlbumDetails } from '../api/spotifyApi';
 import { navigateToDetails } from '../utils/navigationUtils';
 
 // Definir las constantes de categorías igual que en HomeScreen
@@ -23,8 +22,7 @@ const CATEGORIES = {
   GAMES: 'GAMES',
   MOVIES: 'MOVIES',
   TV: 'TV',
-  BOOKS: 'BOOKS',
-  MUSIC: 'MUSIC'
+  BOOKS: 'BOOKS'
 };
 
 // Mapeo de categorías a tipos de lista
@@ -32,8 +30,7 @@ const CATEGORY_TO_TYPE = {
   [CATEGORIES.GAMES]: 'game',
   [CATEGORIES.MOVIES]: 'movie',
   [CATEGORIES.TV]: 'tv',
-  [CATEGORIES.BOOKS]: 'book',
-  [CATEGORIES.MUSIC]: 'music'
+  [CATEGORIES.BOOKS]: 'book'
 };
 
 // Mapeo inverso para búsquedas más eficientes (de tipo a categoría)
@@ -41,8 +38,7 @@ const TYPE_TO_CATEGORY = {
   'game': CATEGORIES.GAMES,
   'movie': CATEGORIES.MOVIES,
   'tv': CATEGORIES.TV,
-  'book': CATEGORIES.BOOKS,
-  'music': CATEGORIES.MUSIC
+  'book': CATEGORIES.BOOKS
 };
 
 const getTruncatedDescription = (text, maxLength = 100, t) => {
@@ -59,7 +55,7 @@ const MyListsScreen = ({ navigation, route }) => {
   const initialType = route.params?.initialType || 'game';
   const initialStatus = route.params?.initialStatus || 'watchlist';
   
-  const [selectedType, setSelectedType] = useState(initialType);
+  const [selectedType, setSelectedType] = useState(initialType === 'music' ? 'movie' : initialType);
   const [selectedStatus, setSelectedStatus] = useState(initialStatus);
   const [lists, setLists] = useState({
     watchlist: [],
@@ -72,8 +68,7 @@ const MyListsScreen = ({ navigation, route }) => {
     [CATEGORIES.GAMES]: true,
     [CATEGORIES.MOVIES]: true,
     [CATEGORIES.TV]: true,
-    [CATEGORIES.BOOKS]: true,
-    [CATEGORIES.MUSIC]: true // Asegurarse de que música esté activada por defecto
+    [CATEGORIES.BOOKS]: true
   });
   
   // Estado para alternar entre vista normal y listas personalizadas
@@ -89,7 +84,6 @@ const MyListsScreen = ({ navigation, route }) => {
     { id: 'movie', label: t('categories.movies'), icon: 'movie' },
     { id: 'tv', label: t('categories.tv'), icon: 'tv' },
     { id: 'book', label: t('categories.books'), icon: 'menu-book' },
-    { id: 'music', label: t('categories.music'), icon: 'music-note' },
   ];
 
   // Establecer manualmente las categorías según lo que viene de AsyncStorage
@@ -379,13 +373,6 @@ const MyListsScreen = ({ navigation, route }) => {
           }
           break;
 
-        case 'music':
-          try {
-            apiData = await getAlbumDetails(itemId);
-          } catch (error) {
-            console.error(`Error obteniendo datos del álbum ${itemId}:`, error);
-          }
-          break;
 
         default:
           console.log(`Tipo ${type} no soportado para enriquecimiento`);

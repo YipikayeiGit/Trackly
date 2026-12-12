@@ -26,8 +26,7 @@ const SocialFeedFilters = ({
     { id: CATEGORIES.MOVIES, label: t('categories.movies'), icon: 'movie' },
     { id: CATEGORIES.TV, label: t('categories.tv'), icon: 'tv' },
     { id: CATEGORIES.GAMES, label: t('categories.games'), icon: 'videogame-asset' },
-    { id: CATEGORIES.BOOKS, label: t('categories.books'), icon: 'menu-book' },
-    { id: CATEGORIES.MUSIC, label: t('categories.music'), icon: 'music-note' }
+    { id: CATEGORIES.BOOKS, label: t('categories.books'), icon: 'menu-book' }
   ];
 
   // Plataformas de streaming

@@ -6,7 +6,6 @@ import { getGames as getIGDBGames, searchGames as searchIGDBGames } from '../api
 import { getMovies, searchMovies, getTVShows, getMoviesByProvider, getTVShowsByProvider, searchTVShows, searchPeople, getTopRatedMovies, getTopRatedTVShows, getMoviesByGenre, getTVShowsByGenre, PROVIDERS } from '../api/tmdbApi';
 import { getBooks, searchBooks } from '../api/googleBooksApi';
 import { getBestsellers, searchBestsellers, testNYTConfiguration, testNYTAPI, NYT_LISTS } from '../api/nytimesApi';
-import { getMusic, searchMusic, getMusicGenres } from '../api/spotifyApi';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -19,10 +18,10 @@ import RatingPopup from '../components/RatingPopup';
 import VersionUpdateModal from '../components/VersionUpdateModal';
 import GenreFilterModal from '../components/GenreFilterModal';
 import PlatformFilter from '../components/home/PlatformFilter';
-import { DEFAULT_GAME_IMAGE, DEFAULT_MOVIE_IMAGE, DEFAULT_TV_IMAGE, DEFAULT_BOOK_IMAGE, DEFAULT_MUSIC_IMAGE } from '../assets/images/placeholder';
+import { DEFAULT_GAME_IMAGE, DEFAULT_MOVIE_IMAGE, DEFAULT_TV_IMAGE, DEFAULT_BOOK_IMAGE } from '../assets/images/placeholder';
 import {
-  addToGameList, addToMovieList, addToTVList, addToBookList, addToMusicList,
-  getGameLists, getMovieLists, getTVLists, getBookLists, getMusicLists,
+  addToGameList, addToMovieList, addToTVList, addToBookList,
+  getGameLists, getMovieLists, getTVLists, getBookLists,
   buildSavedItem, getCachedLocalList, invalidateLocalListCache
 } from '../services/storageService';
 import { auth } from '../config/firebase';
@@ -57,7 +56,6 @@ const SEARCH_CATEGORY_ICONS = {
   [CATEGORIES.MOVIES]: 'movie',
   [CATEGORIES.TV]: 'tv',
   [CATEGORIES.BOOKS]: 'menu-book',
-  [CATEGORIES.MUSIC]: 'music-note',
 };
 
 // Cuánto se parece un título a lo buscado, de 0 a 1. No basta con "lo
@@ -83,7 +81,7 @@ const computeTitleRelevance = (title, query) => {
 
 // Da a cada resultado de un mismo array una puntuación de fama relativa
 // (0-1) según la métrica disponible en su fuente (popularidad actual de
-// TMDB/Spotify, valoración de IGDB, nº de valoraciones de Google Books...).
+// TMDB, valoración de IGDB, nº de valoraciones de Google Books...).
 // Al combinar categorías tan distintas no hay una escala común, así que se
 // normaliza cada lista contra su propio máximo: el resultado más popular
 // de cada categoría queda cerca de 1. Se combina con la relevancia del
@@ -1389,299 +1387,6 @@ const BookCard = memo(({ item, onPress }) => {
   );
 });
 
-const MusicCard = memo(({ item, onPress, activeCategory }) => {
-  const [musicStatus, setMusicStatus] = useState(null);
-  const [userRating, setUserRating] = useState(null);
-  const { getCounts } = useGlobalCounts();
-  const totalCounts = getCounts('music', item.id, musicStatus);
-  const [showRatingModal, setShowRatingModal] = useState(false);
-  const [tempStatus, setTempStatus] = useState(null);
-  const [musicGenres, setMusicGenres] = useState([]);
-  const [activeMusicGenre, setActiveMusicGenre] = useState(null);
-
-  useEffect(() => {
-    checkMusicStatus();
-  }, [item.id]);
-
-  useFocusEffect(
-    React.useCallback(() => {
-      checkMusicStatus();
-    }, [item.id])
-  );
-
-  useEffect(() => {
-    const fetchGenres = async () => {
-      if (activeCategory === CATEGORIES.MUSIC) {
-        try {
-          const genres = await getMusicGenres();
-          setMusicGenres(genres);
-        } catch (error) {
-          console.error('Error obteniendo géneros musicales:', error);
-        }
-      }
-    };
-    
-    fetchGenres();
-  }, [activeCategory]);
-
-  const checkMusicStatus = async () => {
-    try {
-      const musicList = await getCachedLocalList('myMusic');
-      const savedMusic = musicList.find(m => m.id === item.id);
-      if (savedMusic) {
-        setMusicStatus(savedMusic.status);
-        setUserRating(savedMusic.userRating);
-      } else {
-        setMusicStatus(null);
-        setUserRating(null);
-      }
-    } catch (error) {
-      console.error('Error checking music status:', error);
-      setMusicStatus(null);
-      setUserRating(null);
-    }
-  };
-
-  const getStatusIcon = () => {
-    if (!musicStatus) return null;
-
-    const iconProps = {
-      size: 24,
-      style: styles.statusIcon
-    };
-
-    switch (musicStatus) {
-      case ITEM_STATUS.MUSIC.WATCHLIST:
-        return <MaterialIcons name="bookmark" {...iconProps} color="#FFD700" />;
-      case ITEM_STATUS.MUSIC.LISTENING:
-        return <MaterialIcons name="headset" {...iconProps} color="#2196F3" />;
-      case ITEM_STATUS.MUSIC.LISTENED:
-        return (
-          <View style={styles.completedContainer}>
-            <MaterialIcons name="check-circle" {...iconProps} color="#4CAF50" />
-            {userRating && (
-              <View style={styles.userRatingBadge}>
-                <MaterialIcons name="star" size={12} color="#FFD700" />
-                <Text style={styles.userRatingText}>{userRating}</Text>
-              </View>
-            )}
-          </View>
-        );
-      default:
-        return null;
-    }
-  };
-
-  const handleStatusPress = async (statusType) => {
-    try {
-      if (statusType === musicStatus) {
-        await updateStatus(null);
-        return;
-      }
-
-      if (statusType === ITEM_STATUS.MUSIC.LISTENED) {
-        setTempStatus(statusType);
-        setShowRatingModal(true);
-        return;
-      }
-
-      await updateStatus(statusType);
-    } catch (error) {
-      console.error('Error handling status press:', error);
-    }
-  };
-
-  const updateStatus = async (status, rating = null) => {
-    try {
-      const currentUser = auth.currentUser;
-      if (!currentUser) {
-        console.error('No hay usuario autenticado');
-        return;
-      }
-
-      // Si status es null, estamos eliminando el estado
-      if (status === null) {
-        // Obtener toda la música
-        const allMusicJson = await AsyncStorage.getItem('myMusic');
-        const allMusic = allMusicJson ? JSON.parse(allMusicJson) : [];
-        
-        // Encontrar y actualizar la música actual
-        const musicIndex = allMusic.findIndex(m => m.id === item.id);
-        if (musicIndex >= 0) {
-          // Guardar el estado anterior para poder eliminarlo de su lista específica
-          const previousStatus = allMusic[musicIndex].status;
-          
-          // Eliminar el estado
-          allMusic.splice(musicIndex, 1);
-          await AsyncStorage.setItem('myMusic', JSON.stringify(allMusic));
-          invalidateLocalListCache('myMusic');
-
-          // Eliminar de la lista específica (watchlist, listening o listened)
-          if (previousStatus) {
-            const key = `music_${previousStatus.toLowerCase()}`;
-            const statusListJson = await AsyncStorage.getItem(key);
-            if (statusListJson) {
-              const statusList = JSON.parse(statusListJson);
-              const filteredList = statusList.filter(m => m.id !== item.id);
-              await AsyncStorage.setItem(key, JSON.stringify(filteredList));
-            }
-          }
-
-          // Actualizar en Firestore
-          const userRef = doc(db, 'users', currentUser.uid);
-          const userDoc = await getDoc(userRef);
-          
-          if (userDoc.exists()) {
-            const userData = userDoc.data();
-            const listenedMusic = userData.listenedMusic || [];
-            
-            // Encontrar y actualizar la música en Firestore
-            const updatedMusic = listenedMusic.filter(m => m.id !== item.id);
-            
-            await updateDoc(userRef, {
-              listenedMusic: updatedMusic
-            });
-          }
-        }
-        
-        // Actualizar el estado en la UI
-        setMusicStatus(null);
-        setUserRating(null);
-        return;
-      }
-      
-      // Si llegamos aquí, estamos añadiendo o actualizando el estado
-      const updatedItem = buildSavedItem(item, status, rating);
-      
-      // Obtener el estado anterior para poder eliminarlo si es necesario
-      const allMusicJson = await AsyncStorage.getItem('myMusic');
-      const allMusic = allMusicJson ? JSON.parse(allMusicJson) : [];
-      const musicIndex = allMusic.findIndex(m => m.id === updatedItem.id);
-      
-      // Guardar en la lista específica del nuevo estado
-      const key = `music_${status.toLowerCase()}`;
-      const existingListJson = await AsyncStorage.getItem(key);
-      const existingList = existingListJson ? JSON.parse(existingListJson) : [];
-      
-      const existingIndex = existingList.findIndex(i => i.id === updatedItem.id);
-      if (existingIndex >= 0) {
-        existingList[existingIndex] = updatedItem;
-      } else {
-        existingList.push(updatedItem);
-      }
-      
-      await AsyncStorage.setItem(key, JSON.stringify(existingList));
-      
-      // Actualizar en la lista general
-      if (musicIndex >= 0) {
-        allMusic[musicIndex] = updatedItem;
-      } else {
-        allMusic.push(updatedItem);
-      }
-      await AsyncStorage.setItem('myMusic', JSON.stringify(allMusic));
-      invalidateLocalListCache('myMusic');
-
-      // Actualizar en Firestore
-      const userRef = doc(db, 'users', currentUser.uid);
-      const userDoc = await getDoc(userRef);
-
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
-        const listenedMusic = userData.listenedMusic || [];
-        
-        // Encontrar y actualizar la música en Firestore
-        const musicFirestoreIndex = listenedMusic.findIndex(m => m.id === item.id);
-        if (musicFirestoreIndex >= 0) {
-          listenedMusic[musicFirestoreIndex] = updatedItem;
-        } else {
-          listenedMusic.push(updatedItem);
-        }
-        
-        await updateDoc(userRef, {
-          listenedMusic: listenedMusic
-        });
-      }
-
-      // Actualizar el estado en la UI
-      setMusicStatus(status);
-      setUserRating(rating);
-    } catch (error) {
-      console.error('Error al actualizar estado de la música:', error);
-    }
-  };
-
-  return (
-    <TouchableOpacity style={styles.card} onPress={onPress}>
-      <View style={styles.imageContainer}>
-        <ExpoImage
-          source={{
-            uri: item.background_image || item.cover_image || DEFAULT_MUSIC_IMAGE
-          }}
-          style={styles.image}
-          contentFit="cover"
-          cachePolicy="memory-disk"
-          transition={150}
-        />
-        {musicStatus && (
-          <View style={styles.statusIconContainer}>
-            {getStatusIcon()}
-          </View>
-        )}
-        <View style={styles.titleGradient}>
-          <Text style={styles.cardTitle} numberOfLines={2}>
-            {item.name || item.title}
-          </Text>
-          <Text style={styles.cardAuthor} numberOfLines={1}>
-            {item.artist}
-          </Text>
-        </View>
-      </View>
-      <View style={styles.cardFooter}>
-        <View style={styles.statusContainer}>
-          <StatusIndicator 
-            iconName="bookmark" 
-            count={totalCounts.watchlist} 
-            color="#FFD700"
-            active={musicStatus === ITEM_STATUS.MUSIC.WATCHLIST}
-            onPress={() => handleStatusPress(
-              musicStatus === ITEM_STATUS.MUSIC.WATCHLIST ? 
-                null : 
-                ITEM_STATUS.MUSIC.WATCHLIST
-            )}
-          />
-          <StatusIndicator
-            iconName="headset"
-            count={totalCounts.listening}
-            color="#2196F3"
-            active={musicStatus === ITEM_STATUS.MUSIC.LISTENING}
-            onPress={() => handleStatusPress(
-              musicStatus === ITEM_STATUS.MUSIC.LISTENING ? 
-                null : 
-                ITEM_STATUS.MUSIC.LISTENING
-            )}
-          />
-          <StatusIndicator 
-            iconName="check-circle" 
-            count={totalCounts.completed} 
-            color="#4CAF50"
-            active={musicStatus === ITEM_STATUS.MUSIC.LISTENED}
-            onPress={() => handleStatusPress(
-              musicStatus === ITEM_STATUS.MUSIC.LISTENED ? 
-                null : 
-                ITEM_STATUS.MUSIC.LISTENED
-            )}
-          />
-        </View>
-      </View>
-
-      <RatingPopup
-        visible={showRatingModal}
-        onClose={() => setShowRatingModal(false)}
-        onRate={(rating) => updateStatus(tempStatus, rating)}
-      />
-    </TouchableOpacity>
-  );
-});
 
 
 
@@ -1739,16 +1444,13 @@ const HomeScreen = () => {
   const [categoryChangeMessage, setCategoryChangeMessage] = useState('');
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const navigation = useNavigation();
-  const [musicGenres, setMusicGenres] = useState([]);
-  const [activeMusicGenre, setActiveMusicGenre] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const drawerAnimation = useRef(new Animated.Value(-300)).current;
   const [selectedCategories, setSelectedCategories] = useState({
     [CATEGORIES.GAMES]: true,
     [CATEGORIES.MOVIES]: true,
     [CATEGORIES.TV]: true,
-    [CATEGORIES.BOOKS]: true,
-    [CATEGORIES.MUSIC]: true
+    [CATEGORIES.BOOKS]: true
   });
   const [favoriteCategory, setFavoriteCategory] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
@@ -1956,13 +1658,7 @@ const HomeScreen = () => {
           }
           break;
           
-        case CATEGORIES.MUSIC:
-          const savedMusic = await AsyncStorage.getItem('myMusic');
-          if (savedMusic) {
-            const musicList = JSON.parse(savedMusic);
-            completedItems = musicList.filter(music => music.status === ITEM_STATUS.MUSIC.LISTENED);
-          }
-          break;
+
       }
 
       // Crear Set de IDs completados para búsqueda rápida
@@ -2081,30 +1777,6 @@ const HomeScreen = () => {
     outputRange: ['0deg', '360deg'],
   });
 
-  // Obtener géneros musicales cuando la categoría activa es Música
-  useEffect(() => {
-    const fetchGenres = async () => {
-      if (activeCategory === CATEGORIES.MUSIC) {
-        try {
-          const genres = await getMusicGenres();
-          setMusicGenres(genres);
-        } catch (error) {
-          console.error('Error obteniendo géneros musicales:', error);
-        }
-      }
-    };
-    
-    fetchGenres();
-  }, [activeCategory]);
-
-  // Reiniciar el género activo cuando cambiamos de categoría
-  useEffect(() => {
-    // Si cambiamos a una categoría diferente de música, reiniciar el género activo
-    if (activeCategory !== CATEGORIES.MUSIC) {
-      setActiveMusicGenre(null);
-    }
-  }, [activeCategory]);
-
   // Efecto para cargar el contenido cuando cambian categorías, plataformas, etc.
   useEffect(() => {
     // Solo cargar contenido si las categorías y filtros ya se han cargado
@@ -2198,6 +1870,19 @@ const HomeScreen = () => {
         
         // Obtener preferencias de usuario
         const userPreferences = await getUserPreferences();
+        // La música se ha retirado de la app: limpiar preferencias antiguas
+        if (userPreferences) {
+          const notMusic = (c) => String(c).toUpperCase() !== 'MUSIC';
+          if (Array.isArray(userPreferences.favoriteCategories)) {
+            userPreferences.favoriteCategories = userPreferences.favoriteCategories.filter(notMusic);
+            if (userPreferences.favoriteCategories.length === 0) {
+              userPreferences.favoriteCategories = [CATEGORIES.GAMES, CATEGORIES.MOVIES, CATEGORIES.TV, CATEGORIES.BOOKS];
+            }
+          }
+          if (userPreferences.mainCategory && !notMusic(userPreferences.mainCategory)) {
+            userPreferences.mainCategory = CATEGORIES.MOVIES;
+          }
+        }
         console.log(`[HOME-LOAD] Preferencias cargadas:`, JSON.stringify(userPreferences));
         
         // 🔥 SINCRONIZAR IDIOMA GLOBAL con las preferencias del usuario
@@ -2274,7 +1959,7 @@ const HomeScreen = () => {
           // Si no hay preferencias guardadas, guardar las predeterminadas con todas activadas
           setIsOnboardingComplete(true);
           
-          const allCategories = ['GAMES', 'MOVIES', 'TV', 'BOOKS', 'MUSIC'].map(cat => CATEGORIES[cat]);
+          const allCategories = ['GAMES', 'MOVIES', 'TV', 'BOOKS'].map(cat => CATEGORIES[cat]);
           const categoriesObject = {};
           allCategories.forEach(cat => categoriesObject[cat] = true);
           setSelectedCategories(categoriesObject);
@@ -2380,7 +2065,6 @@ const HomeScreen = () => {
           case 'movie': return CATEGORIES.MOVIES;
           case 'tv': return CATEGORIES.TV;
           case 'book': return CATEGORIES.BOOKS;
-          case 'music': return CATEGORIES.MUSIC;
           default: return category;
         }
       };
@@ -2537,7 +2221,6 @@ const HomeScreen = () => {
           case CATEGORIES.MOVIES: categoryName = 'Películas'; break;
           case CATEGORIES.TV: categoryName = 'TV'; break;
           case CATEGORIES.BOOKS: categoryName = 'Libros'; break;
-          case CATEGORIES.MUSIC: categoryName = 'Música'; break;
         }
         
         setCategoryChangeMessage(`${categoryName} establecida como favorita`);
@@ -2638,15 +2321,6 @@ const HomeScreen = () => {
     }
   };
 
-  const searchMusicTagged = async (query) => {
-    try {
-      const results = await searchMusic(query);
-      return tagWithFameScore(results, CATEGORIES.MUSIC, m => m.rating || 0, query);
-    } catch (error) {
-      console.error('Error buscando música:', error);
-      return [];
-    }
-  };
 
   // Función de búsqueda con debounce: la categoría activa decide qué se
   // busca. Películas y TV se buscan juntas en ambos casos; Juegos, Libros
@@ -2661,10 +2335,8 @@ const HomeScreen = () => {
             searches = [searchMoviesTagged(searchQuery), searchTVTagged(searchQuery)];
           } else if (activeCategory === CATEGORIES.GAMES) {
             searches = [searchGamesTagged(searchQuery)];
-          } else if (activeCategory === CATEGORIES.BOOKS) {
-            searches = [searchBooksTagged(searchQuery)];
           } else {
-            searches = [searchMusicTagged(searchQuery)];
+            searches = [searchBooksTagged(searchQuery)];
           }
 
           const resultGroups = await Promise.all(searches);
@@ -3106,24 +2778,6 @@ const HomeScreen = () => {
           }
           break;
         
-        case CATEGORIES.MUSIC:
-          console.log(`Cargando música: género=${activeMusicGenre}, página=${page}`);
-          // Cargar música con el género activo
-          const music = await getMusic(activeMusicGenre);
-          
-          if (music && music.results) {
-            console.log(`Música cargada: ${music.results.length} elementos`);
-            response = {
-              results: music.results,
-              page: 1,
-              total_pages: 1
-            };
-          } else {
-            console.log("No se encontraron resultados de música");
-            response = { results: [], page: 1, total_pages: 0 };
-          }
-          break;
-        
         default:
           response = { results: [], page: 1, total_pages: 0 };
       }
@@ -3299,112 +2953,6 @@ const HomeScreen = () => {
   };
 
   // Renderizar los filtros de género
-  const renderMusicGenreFilters = () => {
-    if (activeCategory !== CATEGORIES.MUSIC) return null;
-
-    // Mapeo de géneros a iconos representativos - versión original correcta
-    const getGenreIcon = (genreName) => {
-      const genreLower = genreName.toLowerCase();
-      
-      // Iconos específicos para cada género basados en la imagen original
-      if (genreLower.includes('rock')) return 'music-video';
-      if (genreLower.includes('pop')) return 'radio';
-      if (genreLower.includes('hip') || genreLower.includes('rap')) return 'mic';
-      if (genreLower.includes('jazz')) return 'music-note';
-      if (genreLower.includes('clásic') || genreLower.includes('classic')) return 'piano';
-      if (genreLower.includes('electr')) return 'speaker';
-      if (genreLower.includes('latin') || genreLower.includes('salsa')) return 'water-drop';
-      if (genreLower.includes('reggae') || genreLower.includes('reggaeton')) return 'music-note';
-      if (genreLower.includes('metal')) return 'volume-up';
-      if (genreLower.includes('indie') || genreLower.includes('alternativ')) return 'album';
-      if (genreLower.includes('folk') || genreLower.includes('country')) return 'music-note';
-      if (genreLower.includes('blues')) return 'music-note';
-      if (genreLower.includes('r&b') || genreLower.includes('soul')) return 'music-note';
-      
-      return 'music-note';
-    };
-
-    const handleGenreFilter = async (genreId) => {
-      // Si ya está seleccionado, no hacemos nada
-      if (activeMusicGenre === genreId) {
-        return;
-      }
-      
-      // PASO 1: Limpiar contenido y mostrar loading inmediatamente
-      setContent([]);
-      setIsLoading(true);
-      
-      try {
-        // PASO 2: Actualizar el género activo
-        setActiveMusicGenre(genreId);
-        setCurrentPage(1);
-        setTotalPages(1);
-        
-        // PASO 3: Cargar el nuevo contenido directamente
-        console.log(`Cargando música con género: ${genreId || 'todos'}`);
-        const musicData = await getMusic(genreId);
-        
-        if (musicData && musicData.results) {
-          console.log(`Música cargada: ${musicData.results.length} elementos`);
-          setContent(musicData.results);
-        } else {
-          console.log("No se encontraron resultados de música");
-          setContent([]);
-        }
-      } catch (error) {
-        console.error("Error cargando música:", error);
-        setErrorMessage('Error al cargar música. Inténtalo de nuevo.');
-        setContent([]);
-      } finally {
-        // PASO 4: Ocultar indicador de carga
-        setIsLoading(false);
-      }
-    };
-
-    return (
-      <View style={styles.musicGenresContainer}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <TouchableOpacity
-            style={[
-              styles.musicGenreButton,
-              activeMusicGenre === null && styles.musicGenreButtonActive
-            ]}
-            onPress={() => handleGenreFilter(null)}
-          >
-            <MaterialIcons 
-              name="apps" 
-              size={24} 
-              color={activeMusicGenre === null ? "#E50914" : "#fff"} 
-            />
-            <Text style={styles.musicGenreText}>Todos</Text>
-          </TouchableOpacity>
-          
-          {musicGenres.map(genre => (
-            <TouchableOpacity
-              key={genre.id}
-              style={[
-                styles.musicGenreButton,
-                activeMusicGenre === genre.id && styles.musicGenreButtonActive
-              ]}
-              onPress={() => handleGenreFilter(genre.id)}
-            >
-              <MaterialIcons 
-                name={getGenreIcon(genre.name)} 
-                size={24} 
-                color={activeMusicGenre === genre.id ? "#E50914" : "#fff"} 
-              />
-              <Text style={[
-                styles.musicGenreText,
-                activeMusicGenre === genre.id && styles.musicGenreTextActive
-              ]}>
-                {genre.name}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  };
 
   const toggleCategory = (category) => {
     setSelectedCategories(prev => {
@@ -3445,8 +2993,7 @@ const HomeScreen = () => {
             case CATEGORIES.MOVIES: categoryName = 'Películas'; break;
             case CATEGORIES.TV: categoryName = 'TV'; break;
             case CATEGORIES.BOOKS: categoryName = 'Libros'; break;
-            case CATEGORIES.MUSIC: categoryName = 'Música'; break;
-          }
+            }
           
           setCategoryChangeMessage(`Cambiado a ${categoryName}`);
           
@@ -3613,7 +3160,6 @@ const HomeScreen = () => {
       case CATEGORIES.MOVIES: categoryName = 'Películas'; break;
       case CATEGORIES.TV: categoryName = 'TV'; break;
       case CATEGORIES.BOOKS: categoryName = 'Libros'; break;
-      case CATEGORIES.MUSIC: categoryName = 'Música'; break;
     }
     
     setCategoryChangeMessage(`${categoryName} establecida como favorita`);
@@ -3851,12 +3397,6 @@ const HomeScreen = () => {
         return <TVCard item={item} onPress={() => navigateToDetails(navigation, item, CATEGORIES.TV)} />;
       case CATEGORIES.BOOKS:
         return <BookCard item={item} onPress={() => navigateToDetails(navigation, item, CATEGORIES.BOOKS)} />;
-      case CATEGORIES.MUSIC:
-        return <MusicCard
-          item={item}
-          activeCategory={category}
-          onPress={() => navigateToDetails(navigation, item, CATEGORIES.MUSIC)}
-        />;
       default:
         return null;
     }
@@ -4059,28 +3599,6 @@ const HomeScreen = () => {
                       </TouchableOpacity>
                     </TouchableOpacity>
 
-                    <TouchableOpacity 
-                      style={styles.drawerCategoryItem} 
-                      onPress={() => toggleCategory(CATEGORIES.MUSIC)}
-                    >
-                      <MaterialIcons 
-                        name={selectedCategories[CATEGORIES.MUSIC] ? "check-box" : "check-box-outline-blank"} 
-                        size={24} 
-                        color={selectedCategories[CATEGORIES.MUSIC] ? "#E50914" : "#666"} 
-                      />
-                      <MaterialIcons name="music-note" size={24} color="#fff" style={styles.categoryIcon} />
-                      <Text style={styles.drawerItemText}>{t('categories.music')}</Text>
-                      <TouchableOpacity 
-                        style={styles.favoriteButton}
-                        onPress={() => setFavorite(CATEGORIES.MUSIC)}
-                      >
-                        <MaterialIcons 
-                          name={favoriteCategory === CATEGORIES.MUSIC ? "star" : "star-border"} 
-                          size={24} 
-                          color={favoriteCategory === CATEGORIES.MUSIC ? "#FFD700" : "#666"} 
-                        />
-                      </TouchableOpacity>
-                    </TouchableOpacity>
                   </View>
 
                   {/* Sección de Cuenta */}
@@ -4164,7 +3682,6 @@ const HomeScreen = () => {
                   [CATEGORIES.MOVIES]: 'movie',
                   [CATEGORIES.TV]: 'tv',
                   [CATEGORIES.BOOKS]: 'book',
-                  [CATEGORIES.MUSIC]: 'music'
                 };
                 
                 // Navegar a Lists como pantalla independiente usando push
@@ -4203,7 +3720,6 @@ const HomeScreen = () => {
 
 
 
-          {renderMusicGenreFilters()}
 
           <FlatList
             ref={flatListRef}
@@ -4377,31 +3893,6 @@ const HomeScreen = () => {
                   </Text>
                 </TouchableOpacity>
               )}
-              {selectedCategories[CATEGORIES.MUSIC] && (
-                <TouchableOpacity 
-                  style={{
-                    alignItems: 'center',
-                    flex: 1,
-                    justifyContent: 'flex-start',
-                    paddingTop: 0,
-                  }}
-                  onPress={() => handleCategoryChange(CATEGORIES.MUSIC)}
-                >
-                  <MaterialIcons 
-                    name="music-note" 
-                    size={24} 
-                    color={activeCategory === CATEGORIES.MUSIC ? '#E50914' : 'white'} 
-                  />
-                  <Text style={{
-                    color: activeCategory === CATEGORIES.MUSIC ? '#E50914' : 'white',
-                    fontSize: 12,
-                    marginTop: 5,
-                    fontWeight: activeCategory === CATEGORIES.MUSIC ? 'bold' : 'normal'
-                  }}>
-                    {t('categories.music')}
-                  </Text>
-                </TouchableOpacity>
-              )}
             </View>
           </View>
 
@@ -4546,37 +4037,6 @@ const HomeScreen = () => {
                     </TouchableOpacity>
                   </TouchableOpacity>
 
-                  <TouchableOpacity 
-                    style={[
-                      styles.categoryButton,
-                      newUserPreferences.favoriteCategories.includes('music') && styles.categoryButtonActive
-                    ]}
-                    onPress={() => handleOnboardingCategoryToggle('music')}
-                    activeOpacity={0.7}
-                  >
-                    <MaterialIcons 
-                      name="music-note" 
-                      size={28} 
-                      color={newUserPreferences.favoriteCategories.includes('music') ? "#E50914" : "#666"} 
-                    />
-                    <Text style={[
-                      styles.categoryText,
-                      newUserPreferences.favoriteCategories.includes('music') && styles.categoryTextActive
-                    ]}>{t('categories.music')}</Text>
-                    <TouchableOpacity
-                      onPress={(e) => {
-                        e.stopPropagation();
-                        handleOnboardingFavoriteSelect('music');
-                      }}
-                      style={styles.starButton}
-                    >
-                      <MaterialIcons 
-                        name={newUserPreferences.mainCategory === 'music' ? "star" : "star-border"} 
-                        size={20} 
-                        color={newUserPreferences.mainCategory === 'music' ? "#FFD700" : "#666"} 
-                      />
-                    </TouchableOpacity>
-                  </TouchableOpacity>
                 </View>
                 
                 <TouchableOpacity 
@@ -5431,39 +4891,6 @@ const styles = StyleSheet.create({
   versionText: {
     color: '#aaa',
     fontSize: 12,
-  },
-  // Estilos específicos para filtros de géneros musicales
-  musicGenresContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: '#000',
-  },
-  musicGenreButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    marginHorizontal: 4,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    minWidth: 80,
-    flexDirection: 'row',
-  },
-  musicGenreButtonActive: {
-    backgroundColor: '#E50914',
-  },
-  musicGenreText: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '600',
-    marginLeft: 6,
-    textAlign: 'center',
-  },
-  musicGenreTextActive: {
-    color: '#fff',
-    fontWeight: 'bold',
   },
 
 

@@ -26,8 +26,6 @@ export const navigateToDetails = (navigation, item, category = null) => {
       detectedCategory = CATEGORIES.TV;
     } else if (item.authors || item.isbn || item.pageCount) {
       detectedCategory = CATEGORIES.BOOKS;
-    } else if (item.artists || item.album || item.duration_ms) {
-      detectedCategory = CATEGORIES.MUSIC;
     }
   }
 
@@ -45,9 +43,6 @@ export const navigateToDetails = (navigation, item, category = null) => {
     case CATEGORIES.BOOKS:
       navigation.navigate('BookDetails', { item });
       break;
-    case CATEGORIES.MUSIC:
-      navigation.navigate('MusicDetails', { item });
-      break;
     default:
       console.warn('navigateToDetails: No se pudo determinar el tipo de contenido para el item:', item);
       // Fallback: intentar navegar basándose en propiedades específicas
@@ -59,8 +54,6 @@ export const navigateToDetails = (navigation, item, category = null) => {
         navigation.navigate('GameDetails', { item });
       } else if (item.authors) {
         navigation.navigate('BookDetails', { item });
-      } else if (item.artists) {
-        navigation.navigate('MusicDetails', { item });
       } else {
         console.error('navigateToDetails: No se pudo determinar cómo navegar para este item');
       }
@@ -93,9 +86,6 @@ export const detectCategoryFromSavedItem = (item) => {
     return CATEGORIES.BOOKS;
   }
   
-  if (item.artists || item.album || item.duration_ms || item.track_number) {
-    return CATEGORIES.MUSIC;
-  }
 
   // Fallback: verificar por estructura de imagen o ID
   if (item.imageUrl && item.imageUrl.includes('igdb')) {
@@ -115,9 +105,6 @@ export const detectCategoryFromSavedItem = (item) => {
     return CATEGORIES.BOOKS;
   }
   
-  if (item.imageUrl && item.imageUrl.includes('spotify')) {
-    return CATEGORIES.MUSIC;
-  }
 
   return null;
 };
@@ -160,7 +147,7 @@ export const navigateToDetailsFromActivity = (navigation, activityItem) => {
         category = CATEGORIES.BOOKS;
         break;
       case 'music-note':
-        category = CATEGORIES.MUSIC;
+        category = null;
         break;
     }
   }

@@ -1,5 +1,5 @@
 - Seguridad: tus datos (correo y listas) solo los ven tú y tus amigos confirmados.
 - Buscador de amigos nuevo: busca por el principio de cualquier palabra del nombre.
 - Contadores globales más rápidos: la app ya no descarga datos de otros usuarios.
-- Las consultas a TMDB, IGDB y Spotify pasan siempre por el servidor de Trackly.
-- Versión preparada también para Google Play.
+- Las consultas a TMDB e IGDB pasan siempre por el servidor de Trackly.
+- Se retira la sección de música.

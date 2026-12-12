@@ -29,11 +29,7 @@ const CATEGORY_CONFIG = {
     statuses: ITEM_STATUS.BOOK,
     countKeys: { WATCHLIST: 'watchlist', READING: 'playing', READ: 'completed' },
   },
-  music: {
-    firestoreCollection: 'listenedMusic',
-    statuses: ITEM_STATUS.MUSIC,
-    countKeys: { WATCHLIST: 'watchlist', LISTENING: 'listening', LISTENED: 'completed' },
-  },
+
 };
 
 // Incluye todas las claves de contador posibles entre categorías (algunas usan

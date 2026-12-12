@@ -13,8 +13,7 @@ export const useUserPreferences = () => {
     [CATEGORIES.GAMES]: true,
     [CATEGORIES.MOVIES]: true,
     [CATEGORIES.TV]: true,
-    [CATEGORIES.BOOKS]: true,
-    [CATEGORIES.MUSIC]: true
+    [CATEGORIES.BOOKS]: true
   });
   const [favoriteCategory, setFavoriteCategory] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -201,8 +200,7 @@ export const useUserPreferences = () => {
         [CATEGORIES.GAMES]: true,
         [CATEGORIES.MOVIES]: true,
         [CATEGORIES.TV]: true,
-        [CATEGORIES.BOOKS]: true,
-        [CATEGORIES.MUSIC]: true
+        [CATEGORIES.BOOKS]: true
       });
       setFavoriteCategory(null);
       return true;

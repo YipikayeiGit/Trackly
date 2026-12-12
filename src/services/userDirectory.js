@@ -33,7 +33,6 @@ const LIST_STATS = {
   tvShows: ['watchedTVShows', 'watchingTVShows'],
   games: ['playedGames', 'playingGames'],
   books: ['readBooks', 'readingBooks'],
-  music: ['listenedMusic', 'listeningMusic'],
 };
 
 const statsFrom = (data) => {

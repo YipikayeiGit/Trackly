@@ -363,8 +363,7 @@ const CustomListDetailsScreen = ({ navigation, route }) => {
       movie: 'MovieDetails',
       tv: 'TVDetails', 
       game: 'GameDetails',
-      book: 'BookDetails',
-      music: 'MusicDetails'
+      book: 'BookDetails'
     };
     
     const routeName = routes[item.type];

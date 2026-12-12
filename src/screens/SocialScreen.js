@@ -87,8 +87,7 @@ const SocialScreen = () => {
         [CATEGORIES.MOVIES]: 'película',
         [CATEGORIES.TV]: 'serie',
         [CATEGORIES.GAMES]: 'juego',
-        [CATEGORIES.BOOKS]: 'libro',
-        [CATEGORIES.MUSIC]: 'música'
+        [CATEGORIES.BOOKS]: 'libro'
       };
       const categoryType = categoryMap[selectedCategory];
       filtered = filtered.filter(item => item.type === categoryType);
@@ -1496,8 +1495,7 @@ const SocialScreen = () => {
             { name: 'movies', type: 'MOVIE', mappedCollection: 'userMovies' },
             { name: 'tvshows', type: 'TV', mappedCollection: 'userTVShows' },
             { name: 'games', type: 'GAME', mappedCollection: 'userGames' },
-            { name: 'books', type: 'BOOK', mappedCollection: 'userBooks' },
-            { name: 'music', type: 'MUSIC', mappedCollection: 'userMusic' }
+            { name: 'books', type: 'BOOK', mappedCollection: 'userBooks' }
           ];
           
           for (const collectionObj of collections) {
@@ -1989,55 +1987,6 @@ const SocialScreen = () => {
               });
             }
             
-            if (userData.listenedMusic && userData.listenedMusic.length > 0) {
-              console.log(`\nRevisando listenedMusic de Firestore: ${userData.listenedMusic.length} elementos`);
-              
-              userData.listenedMusic.forEach((music) => {
-                if (music.status === 'Listened' || music.status === 'Listening') {
-                  const activityDate = extractValidDate(music, ['addedAt', 'timestamp', 'date', 'addedDate', 'createdAt', 'updatedAt']);
-                  
-                  // Si no hay fecha válida, omitir este elemento
-                  if (!activityDate || activityDate === null) {
-                    console.log(`  - OMITIENDO música "${music.name}" porque no tiene fecha válida`);
-                    return;
-                  }
-                  
-                  const statusText = music.status === 'Listened' ? 'escuchó' : 'está escuchando';
-                  console.log(`  + AÑADIENDO desde Firestore: "${music.name}" - Estado: ${statusText} - Fecha: ${activityDate.toLocaleString()}`);
-                  
-                  allActivity.push({
-                    id: `fb-music-${music.id}`,
-                    userId: friendId,
-                    userName: userData.displayName || userData.name || 'Usuario',
-                    userPhoto: userData.photoURL || DEFAULT_BOOK_IMAGE,
-                    type: 'música',
-                    typeIcon: 'music-note',
-                                  title: music.name || music.title || t('social.noTitle'),
-              name: music.name || music.title || t('social.noTitle'), // Asegurar campo name
-                    status: statusText,
-                    date: activityDate,
-                    imageUrl: music.background_image || music.cover_image || music.imagePath || DEFAULT_BOOK_IMAGE,
-                    background_image: music.background_image || music.cover_image || music.imagePath || DEFAULT_BOOK_IMAGE, // Campo principal
-                    cover_image: music.cover_image || music.background_image || music.imagePath || DEFAULT_BOOK_IMAGE,
-                    imagePath: music.imagePath || music.cover_image || music.background_image || DEFAULT_BOOK_IMAGE,
-                    rating: music.userRating || null,
-                    collection: 'userMusic',
-                    // Añadir campos adicionales para mostrar correctamente en la pantalla de detalles
-                    description: music.description || '',
-                    genres: music.genres || [],
-                    background_image: music.background_image || music.cover_image || music.imagePath || DEFAULT_BOOK_IMAGE,
-                    cover_image: music.cover_image || music.background_image || music.imagePath || DEFAULT_BOOK_IMAGE,
-                    imagePath: music.imagePath || music.cover_image || music.background_image || DEFAULT_BOOK_IMAGE,
-                    artist: music.artist || "",
-                    artists: music.artists || [{ name: music.artist || "" }],
-                    releaseDate: music.releaseDate || music.release_date || '',
-                    release_date: music.release_date || music.releaseDate || '',
-                    tracks: music.tracks || { items: [] },
-                    similar: music.similar || []
-                  });
-                }
-              });
-            }
           } catch (fbErr) {
             console.error(`Error al procesar datos de Firestore para ${friendId}:`, fbErr.message);
           }

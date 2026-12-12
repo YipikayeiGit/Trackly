@@ -18,7 +18,7 @@ Si en las novedades aparece `[obligatoria]`, el aviso no deja posponer la actual
 
 - **Ninguna clave va en el repo.** Todo vive en el secret `TRACKLY_SECRETS`
   (keystore de firma, sus contraseñas y la configuración de Firebase) y en las
-  variables de entorno de Vercel (claves de TMDB, RAWG, IGDB, Spotify, NYT...).
+  variables de entorno de Vercel (claves de TMDB, RAWG, IGDB, NYT...).
 - En cada push se ejecuta `gitleaks` y la compilación no continúa si detecta una clave.
 - `.gitignore` bloquea `.env`, keystores, `google-services.json` y las carpetas nativas.
 

@@ -20,7 +20,6 @@ import GameDetailsScreen from './src/screens/GameDetailsScreen';
 import MovieDetailsScreen from './src/screens/MovieDetailsScreen';
 import TVDetailsScreen from './src/screens/TVDetailsScreen';
 import BookDetailsScreen from './src/screens/BookDetailsScreen';
-import MusicDetailsScreen from './src/screens/MusicDetailsScreen';
 import MyListsScreen from './src/screens/MyListsScreen';
 import SocialScreen from './src/screens/SocialScreen';
 import UserProfileScreen from './src/screens/UserProfileScreen';
@@ -141,11 +140,6 @@ const AppNavigator = ({ user }) => {
           name="BookDetails"
           component={BookDetailsScreen}
           options={{ title: t('details.bookDetails') }}
-        />
-        <Stack.Screen
-          name="MusicDetails"
-          component={MusicDetailsScreen}
-          options={{ title: t('details.musicDetails') }}
         />
 
         {/* Other Screens */}

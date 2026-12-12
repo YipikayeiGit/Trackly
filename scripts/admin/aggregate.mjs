@@ -15,14 +15,12 @@ const CATEGORIES = {
   tv: { field: 'watchedTVShows', keys: { Watchlist: 'watchlist', Watching: 'playing', Watched: 'completed' } },
   game: { field: 'playedGames', keys: { Watchlist: 'watchlist', Playing: 'playing', Played: 'completed' } },
   book: { field: 'readBooks', keys: { Watchlist: 'watchlist', Reading: 'playing', Read: 'completed' } },
-  music: { field: 'listenedMusic', keys: { Watchlist: 'watchlist', Listening: 'listening', Listened: 'completed' } },
 };
 const LIST_STATS = {
   movies: ['watchedMovies', 'watchingMovies'],
   tvShows: ['watchedTVShows', 'watchingTVShows'],
   games: ['playedGames', 'playingGames'],
   books: ['readBooks', 'readingBooks'],
-  music: ['listenedMusic', 'listeningMusic'],
 };
 
 const normalize = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')

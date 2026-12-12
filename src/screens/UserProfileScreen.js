@@ -342,8 +342,7 @@ const UserProfileScreen = () => {
           {field: 'playingGames', type: 'game', status: 'playing'},
           {field: 'readBooks', type: 'book', status: 'read'},
           {field: 'readingBooks', type: 'book', status: 'reading'},
-          {field: 'listenedMusic', type: 'music', status: 'listened'},
-          {field: 'listeningMusic', type: 'music', status: 'listening'}
+
         ];
         
         for (const list of listsToCheck) {
@@ -432,8 +431,7 @@ const UserProfileScreen = () => {
         { name: 'movies', type: 'movie' },
         { name: 'tvshows', type: 'tvshow' },
         { name: 'games', type: 'game' },
-        { name: 'books', type: 'book' },
-        { name: 'music', type: 'music' }
+        { name: 'books', type: 'book' }
       ];
       
       // Crear una función reutilizable para consultar colecciones
@@ -547,8 +545,7 @@ const UserProfileScreen = () => {
         { name: 'userMovies', type: 'movie' },
         { name: 'userTVShows', type: 'tvshow' },
         { name: 'userGames', type: 'game' },
-        { name: 'userBooks', type: 'book' },
-        { name: 'userMusic', type: 'music' }
+        { name: 'userBooks', type: 'book' }
       ];
       
       for (const col of oldCollections) {
@@ -779,11 +776,6 @@ const UserProfileScreen = () => {
             <Text style={styles.statCount}>{user.stats.books}</Text>
             <Text style={styles.statLabel}>Libros</Text>
           </View>
-          <View style={styles.statItem}>
-            <MaterialIcons name="music-note" size={24} color="#E50914" />
-            <Text style={styles.statCount}>{user.stats.music}</Text>
-            <Text style={styles.statLabel}>Música</Text>
-          </View>
         </View>
 
         <View style={styles.tabContainer}>
@@ -826,14 +818,6 @@ const UserProfileScreen = () => {
             >
               <Text style={[styles.tabButtonText, activeTab === 'libros' && styles.activeTabButtonText]}>
                 Libros
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.tabButton, activeTab === 'musica' && styles.activeTabButton]}
-              onPress={() => setActiveTab('musica')}
-            >
-              <Text style={[styles.tabButtonText, activeTab === 'musica' && styles.activeTabButtonText]}>
-                Música
               </Text>
             </TouchableOpacity>
           </ScrollView>

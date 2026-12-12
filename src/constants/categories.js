@@ -5,8 +5,7 @@ export const CATEGORIES = {
   GAMES: 'GAMES',
   MOVIES: 'MOVIES',
   TV: 'TV',
-  BOOKS: 'BOOKS',
-  MUSIC: 'MUSIC'
+  BOOKS: 'BOOKS'
 };
 
 /**
@@ -32,11 +31,6 @@ export const CATEGORY_BUTTONS = [
     id: CATEGORIES.BOOKS,
     title: 'Libros',
     iconName: 'book',
-  },
-  {
-    id: CATEGORIES.MUSIC,
-    title: 'Música',
-    iconName: 'music-note',
   }
 ];
 
@@ -65,18 +59,5 @@ export const STREAMING_PROVIDERS = {
     iconName: 'movie'
   }
 };
-
-/**
- * Configuración de géneros musicales para filtrado
- */
-export const MUSIC_GENRES = [
-  { id: 'pop', name: 'Pop', iconName: 'music-note' },
-  { id: 'rock', name: 'Rock', iconName: 'music-note' },
-  { id: 'hiphop', name: 'Hip Hop', iconName: 'music-note' },
-  { id: 'electronic', name: 'Electrónica', iconName: 'music-note' },
-  { id: 'jazz', name: 'Jazz', iconName: 'music-note' },
-  { id: 'classical', name: 'Clásica', iconName: 'music-note' },
-  { id: 'latin', name: 'Latina', iconName: 'music-note' }
-];
 
 export default CATEGORIES; 
