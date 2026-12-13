@@ -1,3 +1,3 @@
-Trackly 2.0.1
+Trackly 2.0.2
 
-Rebobinado mejorado: lo mejor de cada categoría, presentación de los niveles y nuevo confeti.
+Arreglo: los iconos de visto y pendiente se actualizan al entrar con tu cuenta.

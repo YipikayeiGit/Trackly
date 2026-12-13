@@ -456,6 +456,7 @@ export const downloadUserDataFromFirestore = async (preloadedSnapshot = null) =>
         await AsyncStorage.setItem(STORAGE_KEYS.MOVIES, JSON.stringify([]));
         await AsyncStorage.setItem(STORAGE_KEYS.TV, JSON.stringify([]));
         await AsyncStorage.setItem(STORAGE_KEYS.BOOKS, JSON.stringify([]));
+        [STORAGE_KEYS.GAMES, STORAGE_KEYS.MOVIES, STORAGE_KEYS.TV, STORAGE_KEYS.BOOKS].forEach(invalidateLocalListCache);
         await AsyncStorage.setItem(STORAGE_KEYS.MUSIC, JSON.stringify([]));
         
         // Importante: forzar a guardar las preferencias exactamente como están definidas
@@ -479,6 +480,8 @@ export const downloadUserDataFromFirestore = async (preloadedSnapshot = null) =>
       await AsyncStorage.setItem(STORAGE_KEYS.MOVIES, JSON.stringify(userData.watchedMovies || []));
       await AsyncStorage.setItem(STORAGE_KEYS.TV, JSON.stringify(userData.watchedTVShows || []));
       await AsyncStorage.setItem(STORAGE_KEYS.BOOKS, JSON.stringify(userData.readBooks || []));
+      // Avisar a las tarjetas (iconos de visto/pendiente) de que ya están los datos de la cuenta
+      [STORAGE_KEYS.GAMES, STORAGE_KEYS.MOVIES, STORAGE_KEYS.TV, STORAGE_KEYS.BOOKS].forEach(invalidateLocalListCache);
       await AsyncStorage.setItem(STORAGE_KEYS.MUSIC, JSON.stringify(userData.listenedMusic || []));
       
       // Guardar preferencias
