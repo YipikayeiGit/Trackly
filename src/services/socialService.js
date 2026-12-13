@@ -246,8 +246,9 @@ export const shareAchievement = async (m) => {
   const entry = {
     id: String(m.id),
     title: String(m.title || '').slice(0, 120),
+    title_en: m.title_en ? String(m.title_en).slice(0, 120) : null,
     points: Number(m.points) || 0,
-    badge: m.badge ? { name: m.badge.name, icon: m.badge.icon || 'military-tech', color: m.badge.color || '#F2C14E' } : null,
+    badge: m.badge ? { name: m.badge.name, name_en: m.badge.name_en || null, icon: m.badge.icon || 'military-tech', color: m.badge.color || '#F2C14E' } : null,
     kind: m.kind || 'mission',
     listId: m.listId || null,
     at: new Date().toISOString(),
@@ -259,7 +260,7 @@ export const shareAchievement = async (m) => {
 
 // Compartir una lista en Social (propia o pública). Se guarda un resumen para pintar la tarjeta;
 // al tocarla se abre la lista de verdad (tus amigos pueden leer tus listas).
-export const shareList = async ({ listId, source, title, count, images }) => {
+export const shareList = async ({ listId, source, title, title_en, count, images }) => {
   const u = me();
   if (!u || u.isAnonymous) throw new Error('Sin cuenta');
   const entry = {
@@ -269,6 +270,7 @@ export const shareList = async ({ listId, source, title, count, images }) => {
     listId: String(listId),
     ownerId: u.uid,
     title: String(title || 'Lista').slice(0, 120),
+    title_en: title_en ? String(title_en).slice(0, 120) : null,
     count: Number(count) || 0,
     images: (images || []).filter((x) => typeof x === 'string' && /^https?:/.test(x)).slice(0, 3),
     at: new Date().toISOString(),

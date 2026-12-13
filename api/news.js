@@ -3,6 +3,17 @@
 // e imagen: el artículo se lee en la web del medio.
 import { handleCors, requireUser } from './_lib/auth.js';
 
+// Medios en inglés (para la app en inglés)
+const FEEDS_EN = [
+  { url: 'https://variety.com/feed/', source: 'Variety', cats: ['movie', 'tv'] },
+  { url: 'https://www.hollywoodreporter.com/feed/', source: 'The Hollywood Reporter', cats: ['movie', 'tv'] },
+  { url: 'https://collider.com/feed/', source: 'Collider', cats: ['movie', 'tv'] },
+  { url: 'https://www.polygon.com/rss/index.xml', source: 'Polygon', cats: ['game'] },
+  { url: 'https://www.eurogamer.net/feed', source: 'Eurogamer', cats: ['game'] },
+  { url: 'https://lithub.com/feed/', source: 'Literary Hub', cats: ['book'] },
+  { url: 'https://bookriot.com/feed/', source: 'Book Riot', cats: ['book'] },
+];
+
 const FEEDS = [
   { url: 'https://www.espinof.com/feedburner.xml', source: 'Espinof', cats: ['movie', 'tv'] },
   { url: 'https://www.sensacine.com/rss/noticias.xml', source: 'SensaCine', cats: ['movie', 'tv'] },
@@ -89,7 +100,9 @@ export default async function handler(req, res) {
   if ((await requireUser(req, res)) === false) return;
   res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600');
 
-  const results = await Promise.all(FEEDS.map(fetchFeed));
+  const lang = String((req.query && req.query.lang) || 'es').startsWith('en') ? 'en' : 'es';
+  const feeds = lang === 'en' ? FEEDS_EN : FEEDS;
+  const results = await Promise.all(feeds.map(fetchFeed));
   const seen = new Set();
   const items = results
     .flatMap((r) => r.items)
@@ -98,7 +111,7 @@ export default async function handler(req, res) {
 
   res.json({
     items,
-    sources: FEEDS.map((f, i) => ({ source: f.source, ok: results[i].ok, count: results[i].items.length })),
+    sources: feeds.map((f, i) => ({ source: f.source, ok: results[i].ok, count: results[i].items.length })),
     generatedAt: Date.now(),
   });
 }

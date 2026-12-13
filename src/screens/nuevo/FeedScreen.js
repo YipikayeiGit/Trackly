@@ -22,7 +22,7 @@ import RecommendationsStrip from '../../components/social/RecommendationsStrip';
 import ActionSheet from '../../components/nuevo/ActionSheet';
 import { Chips, StarsView, StatusBadge } from '../../components/nuevo/UI';
 import { useLibraryStatus } from '../../services/libraryStatus';
-import { tr } from '../../i18n/tr';
+import { tr, loc } from '../../i18n/tr';
 
 const HIDDEN_KEY = 'feedHidden.v1';
 const PAGE = 20;
@@ -237,7 +237,7 @@ export default function FeedScreen({ navigation }) {
                   : <View key={k} style={[styles.listTile, { marginLeft: k ? -26 : 0, zIndex: 3 - k, backgroundColor: C.surface2 }]} />))}
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={styles.missionTitle} numberOfLines={2}>{L.title}</Text>
+                <Text style={styles.missionTitle} numberOfLines={2}>{loc(L, 'title')}</Text>
                 <Text style={styles.missionSub}>{L.count} {L.count === 1 ? tr("título") : tr("títulos")}</Text>
                 <Text style={styles.missionLink}>{tr("Ver la lista ›")}</Text>
               </View>
@@ -273,10 +273,10 @@ export default function FeedScreen({ navigation }) {
               <MaterialIcons name={a.mission.badge?.icon || 'emoji-events'} size={30} color={color} />
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={styles.missionTitle}>{a.mission.title}</Text>
+              <Text style={styles.missionTitle}>{loc(a.mission, 'title')}</Text>
               <Text style={styles.missionSub}>{tr("+{0} puntos{1}", [
                   a.mission.points,
-                  a.mission.badge ? tr(" · insignia «{0}»", [a.mission.badge.name]) : ''
+                  a.mission.badge ? tr(" · insignia «{0}»", [loc(a.mission.badge, 'name')]) : ''
                 ])}</Text>
               <Text style={styles.missionLink}>{tr("Ver la misión ›")}</Text>
             </View>

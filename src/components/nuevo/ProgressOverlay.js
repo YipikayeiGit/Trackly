@@ -6,7 +6,7 @@ import { auth } from '../../config/firebase';
 import { C } from '../../config/theme';
 import { onProgress } from '../../services/progressService';
 import { shareAchievement } from '../../services/socialService';
-import { tr, locale } from '../../i18n/tr';
+import { tr, locale, loc } from '../../i18n/tr';
 
 const LEVEL_TITLES = ['Recién llegado', 'Curioso', 'Aficionado', 'Espectador habitual', 'Entusiasta', 'Devorador', 'Cinéfilo', 'Experto', 'Erudito', 'Leyenda'];
 const levelTitle = (n) => tr(LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, Math.max(0, n - 1))]);
@@ -44,11 +44,11 @@ function Banner({ event, onDone }) {
 
   const share = async () => {
     setShared(true);
-    try { await shareAchievement(event.type === 'season' ? { id: event.season.id, title: event.season.title, points: event.season.bonus, badge: event.season.badge, kind: 'season' } : m); } catch (e) { setShared(false); }
+    try { await shareAchievement(event.type === 'season' ? { id: event.season.id, title: event.season.title, title_en: event.season.title_en, points: event.season.bonus, badge: event.season.badge, kind: 'season' } : m); } catch (e) { setShared(false); }
   };
 
   const title = event.type === 'season' ? tr("¡Temporada completada!") : complete ? tr("¡Misión completada!") : tr("Misión en marcha");
-  const name = event.type === 'season' ? event.season.title : m.title;
+  const name = event.type === 'season' ? loc(event.season) : loc(m);
   const pts = event.type === 'season' ? event.season.bonus : m.points;
 
   return (

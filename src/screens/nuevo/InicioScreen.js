@@ -17,6 +17,8 @@ import {
 import { getMyGamification, getHomeConfig, getFollowing } from '../../services/discoverService';
 import { flyToLibrary } from '../../services/flyToLibrary';
 import WhatToWatch from '../../components/nuevo/WhatToWatch';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { REWIND_SEEN_KEY } from './RewindScreen';
 import { ProgressBar } from './MissionsScreen';
 import { saveItem, invalidateLocalListCache } from '../../services/storageService';
 import { checkForNewVersion } from '../../services/versionService';
@@ -27,7 +29,7 @@ import ActivityPosterCard from '../../components/social/ActivityPosterCard';
 import { Chips, SectionHeader, PosterCard, StatusBadge, statusLook } from '../../components/nuevo/UI';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { openNews } from './NewsScreen';
-import { tr, locale } from '../../i18n/tr';
+import { tr, locale, loc } from '../../i18n/tr';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 const CAT_COLOR = { movie: '#7FB8E6', tv: '#D9A3E6', game: '#9AD1A0', book: '#F2C14E' };
@@ -62,6 +64,12 @@ export default function InicioScreen({ navigation }) {
   const [mine, setMine] = useState({});
   const [releases, setReleases] = useState([]);
   const [wtwOpen, setWtwOpen] = useState(false);
+  // Rebobinado: del 1 de diciembre al 31 de enero; se abre solo la primera vez
+  const rewindOn = (() => { const d = new Date(); return d.getMonth() === 11 || d.getMonth() === 0; })();
+  useEffect(() => {
+    if (!rewindOn || isGuest) return;
+    AsyncStorage.getItem(REWIND_SEEN_KEY).then((v) => { if (!v) setTimeout(() => navigation.navigate('Rewind'), 1200); }).catch(() => {});
+  }, []);
   const [because, setBecause] = useState({ source: null, items: [] });
   const [news, setNews] = useState([]);
   const [friendsAct, setFriendsAct] = useState([]);
@@ -269,6 +277,18 @@ export default function InicioScreen({ navigation }) {
       >
         <Chips items={chips} value={cat} onChange={(v) => { setCat(v); heroRef.current?.scrollToOffset?.({ offset: 0, animated: false }); }} style={{ marginTop: 4 }} />
 
+        {rewindOn && !isGuest ? (
+          <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate('Rewind')} style={styles.rewind}>
+            <LinearGradient colors={['#E5533D', '#7A1E4D', '#1A0B2E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            <MaterialIcons name="replay" size={30} color="#fff" />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.rewindTitle}>{tr('Tu Rebobinado {0} ya está aquí', [2026])}</Text>
+              <Text style={styles.rewindSub}>{tr('Tu año en Trackly y todas las novedades de la app')}</Text>
+            </View>
+            <MaterialIcons name="chevron-right" size={26} color="#fff" />
+          </TouchableOpacity>
+        ) : null}
+
         {/* Tendencias: scroll horizontal de tarjetas grandes que avanza sola hasta que lo tocas */}
         <SectionHeader title={tr("Tendencia esta semana")} />
         {hero.length ? (
@@ -355,7 +375,7 @@ export default function InicioScreen({ navigation }) {
         ) : null}
 
         {/* Temporada (Navidad, Halloween…) */}
-        {showScreenRows ? specials.map((x) => <Row key={x.id} title={x.title} items={byCat(x.items)} navigation={navigation} />) : null}
+        {showScreenRows ? specials.map((x) => <Row key={x.id} title={loc(x)} items={byCat(x.items)} navigation={navigation} />) : null}
 
         {/* Plataformas */}
         {showScreenRows ? (
@@ -382,8 +402,8 @@ export default function InicioScreen({ navigation }) {
                     "{0} · +{1} PUNTOS",
                     [mm.kind === 'season' ? tr("MISIÓN DE TEMPORADA") : tr("MISIÓN"), mm.points]
                   )}</Text>
-                <Text style={styles.listTitle}>{mm.title}</Text>
-                <Text style={styles.muted}>{mm.description}</Text>
+                <Text style={styles.listTitle}>{loc(mm, 'title')}</Text>
+                <Text style={styles.muted}>{loc(mm, 'description')}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
                   <View style={{ flex: 1 }}><ProgressBar value={mm.progress} max={mm.target} color={C.gold} height={6} /></View>
                   <Text style={[styles.muted, { marginLeft: 8 }]}>{mm.progress}/{mm.target}</Text>
@@ -418,9 +438,9 @@ export default function InicioScreen({ navigation }) {
           return (
             <View key={l.id} style={styles.listCard}>
               <TouchableOpacity onPress={() => navigation.navigate('PublicList', { listId: l.id })} activeOpacity={0.85}>
-                <Text style={styles.listKicker}>{tr("LISTA SUGERIDA{0}", [l.category ? ` · ${l.category.toUpperCase()}` : ''])}</Text>
-                <Text style={styles.listTitle}>{l.title}</Text>
-                <Text style={styles.muted}>{l.description}</Text>
+                <Text style={styles.listKicker}>{tr("LISTA SUGERIDA{0}", [l.category ? ` · ${loc(l, 'category').toUpperCase()}` : ''])}</Text>
+                <Text style={styles.listTitle}>{loc(l, 'title')}</Text>
+                <Text style={styles.muted}>{loc(l, 'description')}</Text>
               </TouchableOpacity>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14 }}>
                 {(l.items || []).slice(0, 15).map((i) => {
@@ -504,6 +524,9 @@ export default function InicioScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 },
+  rewind: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 12, borderRadius: 16, overflow: 'hidden', padding: 14 },
+  rewindTitle: { color: '#fff', fontWeight: '900', fontSize: 16 },
+  rewindSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 2 },
   relCard: { width: 120, marginRight: 12 },
   relPoster: { width: 120, height: 180, borderRadius: 12 },
   relTag: { position: 'absolute', left: 6, top: 6, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },

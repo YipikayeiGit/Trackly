@@ -249,6 +249,27 @@ export const searchPeople = async (q) => {
   }
 };
 
+// Autores de libros que coinciden con la búsqueda, con sus libros (para la búsqueda mixta)
+export const searchAuthors = async (q) => {
+  const words = normTitleLocal(q).split(' ').filter((w) => w.length > 1);
+  if (!words.length) return { authors: [], books: [] };
+  const res = await searchBooks(`inauthor:"${q}"`).catch(() => []);
+  const map = new Map();
+  const books = [];
+  (res || []).forEach((b) => {
+    const match = (b.authors || []).find((a) => { const n = normTitleLocal(a); return words.every((w) => n.includes(w)); });
+    if (!match) return;
+    const key = normTitleLocal(match);
+    const cur = map.get(key) || { name: match, count: 0, image: null };
+    cur.count++;
+    if (!cur.image && b.background_image && !/placeholder/.test(b.background_image)) cur.image = b.background_image;
+    map.set(key, cur);
+    const c = toCard('book', b);
+    if (c?.image && !/placeholder/.test(c.image)) books.push(c);
+  });
+  return { authors: [...map.values()].sort((a, b) => b.count - a.count).slice(0, 6), books };
+};
+
 export const searchCatalog = async (type, q) => {
   try {
     if (type === 'movie') return (await searchMovies(q)).map((x) => toCard('movie', x));

@@ -4,7 +4,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { C } from '../../config/theme';
 import { getMyGamification, clearDiscoverCache } from '../../services/discoverService';
-import { tr } from '../../i18n/tr';
+import { tr, loc } from '../../i18n/tr';
 
 export const ProgressBar = ({ value, max, color = C.accent, height = 6 }) => (
   <View style={[styles.barBg, { height, borderRadius: height / 2 }]}>
@@ -21,14 +21,14 @@ export function MissionCard({ m, onPress }) {
       </View>
       <View style={{ flex: 1, marginLeft: 12 }}>
         <View style={styles.mHead}>
-          <Text style={styles.mTitle} numberOfLines={1}>{m.title}</Text>
+          <Text style={styles.mTitle} numberOfLines={1}>{loc(m, 'title')}</Text>
           <Text style={styles.points}>+{m.points}</Text>
         </View>
-        <Text style={styles.mDesc} numberOfLines={2}>{m.description}</Text>
+        <Text style={styles.mDesc} numberOfLines={2}>{loc(m, 'description')}</Text>
         {m.badge ? (
           <View style={styles.badgeHint}>
             <MaterialIcons name="military-tech" size={13} color={m.badge.color || C.gold} />
-            <Text style={[styles.badgeHintText, { color: m.badge.color || C.gold }]}>{tr("Insignia: {0}", [m.badge.name])}</Text>
+            <Text style={[styles.badgeHintText, { color: m.badge.color || C.gold }]}>{tr("Insignia: {0}", [loc(m.badge, 'name')])}</Text>
           </View>
         ) : null}
         <View style={styles.mProgress}>
@@ -120,8 +120,8 @@ export default function MissionsScreen({ navigation }) {
                 )}</Text>
               <Text style={styles.seasonPts}>{tr("+{0} pts", [pts])}</Text>
             </View>
-            <Text style={styles.seasonTitle}>{season.title}</Text>
-            <Text style={styles.seasonDesc}>{season.description}</Text>
+            <Text style={styles.seasonTitle}>{loc(season, 'title')}</Text>
+            <Text style={styles.seasonDesc}>{loc(season, 'description')}</Text>
             <View style={styles.mProgress}>
               <View style={{ flex: 1 }}><ProgressBar value={Math.min(season.completedMissions, season.required)} max={season.required} color={season.color || C.accent} height={8} /></View>
               <Text style={styles.mCount}>{Math.min(season.completedMissions, season.required)}/{season.required}</Text>
@@ -129,7 +129,7 @@ export default function MissionsScreen({ navigation }) {
             <Text style={styles.dotsText}>
               {season.done ? tr("¡Insignia conseguida!") : tr(
                 "Completa {0} de estas {1} misiones para la insignia{2}:",
-                [season.required, own.length, season.badge ? ` «${season.badge.name}»` : '']
+                [season.required, own.length, season.badge ? ` «${loc(season.badge, 'name')}»` : '']
               )}
             </Text>
             {/* Las misiones que forman la temporada */}
@@ -141,7 +141,7 @@ export default function MissionsScreen({ navigation }) {
                 activeOpacity={0.8}
               >
                 <MaterialIcons name={m.completed ? 'check-circle' : 'radio-button-unchecked'} size={20} color={m.completed ? C.green : C.faint} />
-                <Text style={[styles.seasonMissionTitle, m.completed && { color: C.muted }]} numberOfLines={1}>{m.title}</Text>
+                <Text style={[styles.seasonMissionTitle, m.completed && { color: C.muted }]} numberOfLines={1}>{loc(m, 'title')}</Text>
                 <Text style={styles.seasonMissionCount}>{m.progress}/{m.target}</Text>
                 <MaterialIcons name="chevron-right" size={18} color={C.faint} />
               </TouchableOpacity>

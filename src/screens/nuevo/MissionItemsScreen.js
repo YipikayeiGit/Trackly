@@ -6,7 +6,7 @@ import { getMyGamification, getMyLocalData } from '../../services/discoverServic
 import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import { PosterCard } from '../../components/nuevo/UI';
 import { MissionCard } from './MissionsScreen';
-import { tr } from '../../i18n/tr';
+import { tr, loc } from '../../i18n/tr';
 
 // Misiones sin lista (p. ej. "Ve 50 películas"): enseña lo que ya cuenta
 export default function MissionItemsScreen({ route, navigation }) {
@@ -24,7 +24,7 @@ export default function MissionItemsScreen({ route, navigation }) {
       const mm = g?.missions?.find((x) => x.id === missionId) || null;
       if (!alive) return;
       setM(mm);
-      navigation.setOptions({ title: mm?.title || tr("Misión") });
+      navigation.setOptions({ title: loc(mm) || tr("Misión") });
       if (!mm) return;
       const ids = new Set(mm.matchedIds || []);
       const list = (mine[FIELD_BY_TYPE[mm.type]] || []).filter((it) => it && ids.has(String(it.id)));

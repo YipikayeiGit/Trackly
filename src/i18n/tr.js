@@ -14,3 +14,11 @@ export const tr = (es, vars) => {
 
 // Formato regional (fechas, números) y de las APIs según el idioma
 export const locale = () => (appLang() === 'en' ? 'en-US' : 'es-ES');
+
+// Campo de un contenido del servidor (lista, misión, temporada…) en el idioma de la app:
+// en inglés usa "<campo>_en" si existe.
+export const loc = (o, field = 'title') => {
+  if (!o) return '';
+  if (appLang() === 'en' && o[`${field}_en`]) return o[`${field}_en`];
+  return o[field] || '';
+};

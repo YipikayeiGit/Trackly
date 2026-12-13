@@ -12,7 +12,7 @@ import { StatusBadge } from '../../components/nuevo/UI';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { shareList } from '../../services/socialService';
 import customListsService from '../../services/customListsService';
-import { tr } from '../../i18n/tr';
+import { tr, loc } from '../../i18n/tr';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 const FIELD = { movie: 'watchedMovies', tv: 'watchedTVShows', game: 'playedGames', book: 'readBooks' };
@@ -30,14 +30,14 @@ export default function PublicListScreen({ route, navigation }) {
   const cardW = (width - 16 * 2 - 10 * (cols - 1)) / cols;
   const isGuest = !auth.currentUser || auth.currentUser.isAnonymous;
 
-  const share = () => Alert.alert(tr("¿Compartir en Social?"), tr("Tus amigos verán «{0}» en su feed.", [list?.title]), [
+  const share = () => Alert.alert(tr("¿Compartir en Social?"), tr("Tus amigos verán «{0}» en su feed.", [loc(list)]), [
     { text: tr("Cancelar"), style: 'cancel' },
     { text: tr("Compartir"), onPress: doShare },
   ]);
   const doShare = async () => {
     try {
       const its = list?.items || [];
-      await shareList({ listId, source: 'public', title: list.title, count: its.length, images: its.slice(0, 3).map((i) => imageUrl(i.image, 'w185')) });
+      await shareList({ listId, source: 'public', title: list.title, title_en: list.title_en, count: its.length, images: its.slice(0, 3).map((i) => imageUrl(i.image, 'w185')) });
       Alert.alert(tr("Compartida"), tr("Tus amigos la verán en Social."));
     } catch (e) {
       Alert.alert(tr("No se pudo compartir"), tr("Necesitas una cuenta para compartir listas."));
@@ -45,7 +45,7 @@ export default function PublicListScreen({ route, navigation }) {
   };
   useLayoutEffect(() => {
     navigation.setOptions({
-      title: list?.title || '',
+      title: loc(list),
       headerRight: () => (!isGuest && list?.items?.length ? (
         <TouchableOpacity onPress={share} hitSlop={10}>
           <MaterialIcons name="share" size={22} color="#fff" />
@@ -102,7 +102,7 @@ export default function PublicListScreen({ route, navigation }) {
       tr("Crear una copia tuya"),
       tr(
         "Se creará «{0} (mi copia)» en Mis listas. Es privada y puedes añadir o quitar títulos.\n\nOjo: es independiente de la lista pública, así que no recibirá sus cambios.",
-        [list.title]
+        [loc(list)]
       ),
       [
         { text: tr("Cancelar"), style: 'cancel' },
@@ -122,7 +122,7 @@ export default function PublicListScreen({ route, navigation }) {
                   release_date: i.year ? `${i.year}-01-01` : undefined,
                 }).filter(([, v]) => v !== undefined)),
               }));
-              const l = await customListsService.createListWithItems(tr("{0} (mi copia)", [list.title]), items);
+              const l = await customListsService.createListWithItems(tr("{0} (mi copia)", [loc(list)]), items);
               Alert.alert(tr("Copia creada"), tr("Ya la tienes en Mis listas y puedes editarla."), [
                 { text: tr("Vale") },
                 { text: tr("Abrirla"), onPress: () => navigation.push('CustomList', { listId: l.id }) },
@@ -139,7 +139,7 @@ export default function PublicListScreen({ route, navigation }) {
   const Header = (
     <View style={{ paddingBottom: 10 }}>
       {mission ? <MissionCard m={mission} /> : null}
-      {list.description ? <Text style={styles.desc}>{list.description}</Text> : null}
+      {list.description ? <Text style={styles.desc}>{loc(list, 'description')}</Text> : null}
       <View style={styles.progressRow}>
         <View style={{ flex: 1 }}><ProgressBar value={p.seen} max={p.total} color={list.color || C.accent} height={8} /></View>
         <Text style={styles.count}>{tr("{0}/{1} vistas", [p.seen, p.total])}</Text>

@@ -7,7 +7,7 @@ import { getPublicLists, getFollowedLists, getMyLocalData, getCommunity } from '
 import { Chips } from '../../components/nuevo/UI';
 import { completedOf, normTitle } from '../../shared/missionsEngine';
 import { ProgressBar } from './MissionsScreen';
-import { tr } from '../../i18n/tr';
+import { tr, loc } from '../../i18n/tr';
 
 // Cuántos elementos de cada lista he terminado ya
 export const listProgress = (list, mine) => {
@@ -49,6 +49,7 @@ export default function PublicListsScreen({ navigation }) {
 
   const featured = lists.find((l) => l.featured) || lists[0];
   const cats = [...new Set(lists.map((l) => l.category).filter(Boolean))];
+  const catLabel = (c) => loc(lists.find((l) => l.category === c), 'category') || c;
   const people = () => '';
   const mineFirst = [...lists].filter((l) => cat === 'all' || l.category === cat).sort((a, b) => (followed.includes(b.id) ? 1 : 0) - (followed.includes(a.id) ? 1 : 0));
   const covers = (l, n) => (l.items || []).slice(0, n).map((i) => imageUrl(i.image, 'w185')).filter(Boolean);
@@ -57,7 +58,7 @@ export default function PublicListsScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 90 }}>
-      <Chips items={[{ id: 'all', label: tr("Destacadas") }, ...cats.map((c) => ({ id: c, label: c }))]} value={cat} onChange={setCat} style={{ marginHorizontal: -16, marginBottom: 14 }} />
+      <Chips items={[{ id: 'all', label: tr("Destacadas") }, ...cats.map((c) => ({ id: c, label: catLabel(c) }))]} value={cat} onChange={setCat} style={{ marginHorizontal: -16, marginBottom: 14 }} />
       {cat === 'all' ? (
       <TouchableOpacity style={[styles.featured, { borderColor: featured.color || C.accent }]} activeOpacity={0.85} onPress={() => open(featured)}>
         <View style={styles.featuredCovers}>
@@ -67,9 +68,9 @@ export default function PublicListsScreen({ navigation }) {
         </View>
         <Text style={styles.featuredLabel}>{tr(
             "DESTACADA{0}",
-            [featured.category ? ` · ${featured.category.toUpperCase()}` : '']
+            [featured.category ? ` · ${loc(featured, 'category').toUpperCase()}` : '']
           )}</Text>
-        <Text style={styles.featuredTitle}>{featured.title}</Text>
+        <Text style={styles.featuredTitle}>{loc(featured, 'title')}</Text>
         <Text style={styles.desc}>{(featured.items || []).length} {featured.type === 'tv' ? 'series' : tr("películas")}{people(featured)}</Text>
         {(() => {
           const p = listProgress(featured, mine);
@@ -96,10 +97,10 @@ export default function PublicListsScreen({ navigation }) {
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={styles.rowTitle} numberOfLines={1}>{l.title}</Text>
+                <Text style={styles.rowTitle} numberOfLines={1}>{loc(l, 'title')}</Text>
                 {isFollowed ? <MaterialIcons name="bookmark" size={16} color={C.accent} style={{ marginLeft: 4 }} /> : null}
               </View>
-              <Text style={styles.rowMeta}>{l.category ? `${l.category} · ` : ''}{p.total} {l.type === 'tv' ? 'series' : tr("películas")}{people(l)}</Text>
+              <Text style={styles.rowMeta}>{l.category ? `${loc(l, 'category')} · ` : ''}{p.total} {l.type === 'tv' ? 'series' : tr("películas")}{people(l)}</Text>
               <Text style={styles.rowSeen}>{tr("Has visto {0}/{1}", [p.seen, p.total])}</Text>
               <View style={{ marginTop: 6 }}><ProgressBar value={p.seen} max={p.total} color={l.color || C.accent} height={4} /></View>
             </View>

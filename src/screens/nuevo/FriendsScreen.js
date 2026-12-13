@@ -139,7 +139,7 @@ export default function FriendsScreen({ navigation }) {
         <>
           <Text style={styles.section}>{tr("SOLICITUDES ENVIADAS")}</Text>
           {requests.sent.map((r) => (
-            <Person key={r.id} id={r.userId} name={r.name} photo={r.photo} sub="Esperando respuesta"
+            <Person key={r.id} id={r.userId} name={r.name} photo={r.photo} sub={tr("Esperando respuesta")}
               right={<Btn label={tr("Cancelar")} loading={busy[r.id]} onPress={() => run(r.id, () => cancelFriendRequest(r.id))} />} />
           ))}
         </>
@@ -148,7 +148,7 @@ export default function FriendsScreen({ navigation }) {
       <Text style={styles.section}>{tr("TUS AMIGOS · {0}", [friends.length])}</Text>
       {friends.length ? friends.map((f) => (
         <Person key={f.id} id={f.id} name={f.name} photo={f.photo}
-          sub={f.data ? null : 'Aún no te ha agregado'}
+          sub={f.data ? null : tr("Aún no te ha agregado")}
           right={<MaterialIcons name="chevron-right" size={22} color={C.faint} />} />
       )) : <Text style={styles.empty}>{tr("Busca arriba a tus amigos por su nombre para añadirlos.")}</Text>}
     </ScrollView>

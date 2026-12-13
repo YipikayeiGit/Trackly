@@ -17,7 +17,7 @@ import Avatar from '../../components/social/Avatar';
 import RecommendationsStrip from '../../components/social/RecommendationsStrip';
 import { SectionHeader, Poster, StarsView } from '../../components/nuevo/UI';
 import { ProgressBar } from './MissionsScreen';
-import { tr, locale } from '../../i18n/tr';
+import { tr, locale, loc } from '../../i18n/tr';
 
 const LEVEL_TITLES = ['Recién llegado', 'Curioso', 'Aficionado', 'Espectador habitual', 'Entusiasta', 'Devorador', 'Cinéfilo', 'Experto', 'Erudito', 'Leyenda'];
 export const levelTitle = (n) => tr(LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, Math.max(0, n - 1))]);
@@ -160,7 +160,7 @@ export default function ProfileScreen({ navigation }) {
                 {g.badges.map((b) => (
                   <View key={`${b.id}-${b.from}`} style={[styles.badge, { backgroundColor: `${b.color || C.gold}33` }]}>
                     <MaterialIcons name={b.icon || 'military-tech'} size={14} color={b.color || C.gold} />
-                    <Text style={styles.badgeText}>{b.name}</Text>
+                    <Text style={styles.badgeText}>{loc(b, 'name')}</Text>
                   </View>
                 ))}
               </View>
@@ -197,7 +197,7 @@ export default function ProfileScreen({ navigation }) {
                 <TouchableOpacity style={[styles.seasonCard, { borderColor: season.color || C.accent }]} onPress={() => navigation.navigate('Missions')} activeOpacity={0.85}>
                   <MaterialIcons name={season.badge?.icon || 'celebration'} size={26} color={season.color || C.accent} />
                   <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={styles.seasonTitle}>{season.title}</Text>
+                    <Text style={styles.seasonTitle}>{loc(season, 'title')}</Text>
                     <Text style={styles.seasonSub}>{tr("{0}/{1} misiones · quedan {2} días", [
                         Math.min(season.completedMissions, season.required),
                         season.required,
@@ -213,7 +213,7 @@ export default function ProfileScreen({ navigation }) {
                     <MaterialIcons name={m.icon || 'flag'} size={22} color={m.badge?.color || C.accent} />
                     <View style={{ flex: 1, marginLeft: 12 }}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                        <Text style={styles.missionTitle} numberOfLines={1}>{m.title}</Text>
+                        <Text style={styles.missionTitle} numberOfLines={1}>{loc(m, 'title')}</Text>
                         <Text style={styles.missionPts}>+{m.points}</Text>
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
@@ -231,6 +231,7 @@ export default function ProfileScreen({ navigation }) {
         {!isGuest ? <RecommendationsStrip navigation={navigation} title={tr("Recomendaciones recibidas")} /> : null}
 
         <View style={[styles.card, { marginTop: 22, paddingVertical: 0 }]}>
+          <MenuRow icon="replay" label={tr('Tu Rebobinado {0}', [2026])} onPress={() => navigation.navigate('Rewind')} color={C.accent} />
           <MenuRow icon="flag" label={tr("Misiones")} onPress={() => navigation.navigate('Missions')} color={C.gold} />
           <MenuRow icon="explore" label={tr("Explorar listas")} onPress={() => navigation.navigate('PublicLists')} />
           {!isGuest ? <MenuRow icon="person-add-alt" label={tr("Siguiendo")} onPress={() => navigation.navigate('Following')} /> : null}

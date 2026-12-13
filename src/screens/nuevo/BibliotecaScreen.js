@@ -12,7 +12,7 @@ import { getMyLocalData, getFollowedLists, getPublicLists } from '../../services
 import { FIELD_BY_TYPE, DONE_STATUS, doneTime, completedOf, normTitle } from '../../shared/missionsEngine';
 import customListsService from '../../services/customListsService';
 import { Chips, Poster, StarsView } from '../../components/nuevo/UI';
-import { tr, locale } from '../../i18n/tr';
+import { tr, locale, loc } from '../../i18n/tr';
 
 const DOING = { tv: 'Watching', game: 'Playing', book: 'Reading' };
 const DOING_LABEL = { tv: 'Viendo', game: 'Jugando', book: 'Leyendo' };
@@ -300,7 +300,7 @@ export default function BibliotecaScreen({ navigation }) {
           <TouchableOpacity key={l.id} style={styles.listRow} onPress={() => navigation.navigate('PublicList', { listId: l.id })} activeOpacity={0.85}>
             <View style={styles.tiles}>{(l.items || []).slice(0, 3).map((i, k) => tile(imageUrl(i.image, 'w154'), k))}</View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={styles.rowTitle} numberOfLines={1}>{l.title}</Text>
+              <Text style={styles.rowTitle} numberOfLines={1}>{loc(l, 'title')}</Text>
               <Text style={styles.rowMeta}>{tr("{0} títulos · lista pública", [(l.items || []).length])}</Text>
               <ProgressBar p={progressOf(l.items, l.type)} />
             </View>

@@ -5,6 +5,7 @@ import { doc, getDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firest
 import { apiFetch } from '../config/apiClient';
 import { getCachedLocalList } from './storageService';
 import { computeGamification } from '../shared/missionsEngine';
+import { appLang } from '../i18n/tr';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 const FIELD = { movie: 'watchedMovies', tv: 'watchedTVShows', game: 'playedGames', book: 'readBooks' };
@@ -121,19 +122,21 @@ export const getCommunityRatings = async (type, id) => {
 
 // ---------- Noticias ----------
 const NEWS_KEY = 'newsCache.v1';
+const newsKey = () => `${NEWS_KEY}.${appLang()}`;
 export const getNews = (force = false) => {
-  if (force) clearDiscoverCache('news');
-  return cached('news', 15 * 60 * 1000, async () => {
+  if (force) clearDiscoverCache(`news-${appLang()}`);
+  const lang = appLang();
+  return cached(`news-${lang}`, 15 * 60 * 1000, async () => {
     try {
-      const r = await apiFetch('/news');
+      const r = await apiFetch(`/news?lang=${lang}`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const j = await r.json();
       const items = Array.isArray(j.items) ? j.items : [];
-      AsyncStorage.setItem(NEWS_KEY, JSON.stringify(items)).catch(() => {});
+      AsyncStorage.setItem(newsKey(), JSON.stringify(items)).catch(() => {});
       return items;
     } catch (e) {
       try {
-        const raw = await AsyncStorage.getItem(NEWS_KEY);
+        const raw = await AsyncStorage.getItem(newsKey());
         return raw ? JSON.parse(raw) : [];
       } catch (e2) {
         return [];

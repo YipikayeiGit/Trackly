@@ -135,7 +135,7 @@ export default function CustomListScreen({ route, navigation }) {
             ) : (
               <TouchableOpacity style={[styles.addBtn, copied && { backgroundColor: C.surface2 }]} onPress={saveCopy} disabled={copied || !items.length}>
                 <MaterialIcons name={copied ? 'check' : 'playlist-add'} size={18} color={copied ? C.text : C.bg} />
-                <Text style={[styles.addText, copied && { color: C.text }]}>{copied ? 'En tus listas' : 'Guardar en mis listas'}</Text>
+                <Text style={[styles.addText, copied && { color: C.text }]}>{copied ? tr("En tus listas") : tr("Guardar en mis listas")}</Text>
               </TouchableOpacity>
             )}
           </View>

@@ -1,3 +1,3 @@
-Trackly 1.9.0
+Trackly 2.0
 
-Toda la app nueva disponible en inglés. Fichas y fechas en el idioma elegido.
+Llega tu Rebobinado 2026. Listas y misiones en inglés, noticias en inglés y búsqueda de autores.

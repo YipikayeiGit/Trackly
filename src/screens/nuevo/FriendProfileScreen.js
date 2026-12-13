@@ -13,7 +13,7 @@ import ActivityPosterCard from '../../components/social/ActivityPosterCard';
 import { SectionHeader, Poster, StarsView } from '../../components/nuevo/UI';
 import { ProgressBar } from './MissionsScreen';
 import { levelTitle } from './ProfileScreen';
-import { tr, locale } from '../../i18n/tr';
+import { tr, locale, loc } from '../../i18n/tr';
 
 // Perfil de otra persona: nivel, insignias, misiones, favoritos y lo último que ha visto
 export default function FriendProfileScreen({ navigation, route }) {
@@ -132,7 +132,7 @@ export default function FriendProfileScreen({ navigation, route }) {
             {gam.badges.map((b) => (
               <View key={b.id} style={[styles.badge, { backgroundColor: `${b.color || C.gold}33` }]}>
                 <MaterialIcons name={b.icon || 'military-tech'} size={14} color={b.color || C.gold} />
-                <Text style={styles.badgeText}>{b.name}</Text>
+                <Text style={styles.badgeText}>{loc(b, 'name')}</Text>
               </View>
             ))}
           </View>
@@ -146,7 +146,7 @@ export default function FriendProfileScreen({ navigation, route }) {
             {missions.map((m) => (
               <View key={m.id} style={styles.missionRow}>
                 <MaterialIcons name={m.icon || 'flag'} size={20} color={m.badge?.color || C.gold} />
-                <Text style={styles.missionTitle} numberOfLines={1}>{m.title}</Text>
+                <Text style={styles.missionTitle} numberOfLines={1}>{loc(m, 'title')}</Text>
                 <Text style={styles.points}>+{m.points}</Text>
               </View>
             ))}

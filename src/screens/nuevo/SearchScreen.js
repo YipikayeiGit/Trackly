@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { C, TYPE_META, openItem } from '../../config/theme';
 import { getEnabledTypes } from '../../services/socialService';
-import { searchCatalog, searchAll, searchPeople, getTrending, getByProviderMixed, STREAMING, GENRES, DECADES, discoverFiltered } from '../../services/catalogService';
+import { searchCatalog, searchAll, searchPeople, searchAuthors, getTrending, getByProviderMixed, STREAMING, GENRES, DECADES, discoverFiltered } from '../../services/catalogService';
 import { getMyLocalData } from '../../services/discoverService';
 import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import { Chips, PosterCard } from '../../components/nuevo/UI';
@@ -20,6 +20,7 @@ export default function SearchScreen({ navigation, route }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState([]);
   const [people, setPeople] = useState([]);
+  const [authors, setAuthors] = useState([]);
   const [loading, setLoading] = useState(false);
   const [provider, setProvider] = useState('all');
   const [filters, setFilters] = useState({ genres: [], sort: 'popular', minRating: 0, decade: null, hideSeen: false });
@@ -53,6 +54,8 @@ export default function SearchScreen({ navigation, route }) {
       let r;
       // Personas solo cuando se busca en Todo, Películas o Series
       const peopleP = text.length >= 2 && screen.length ? searchPeople(text) : Promise.resolve([]);
+      // Autores de libros: sus libros primero, y fuera las personas de cine que solo son el mismo autor adaptado
+      const authorsP = text.length >= 2 && pool.includes('book') ? searchAuthors(text) : Promise.resolve({ authors: [], books: [] });
       if (text.length < 2 && filtersOn && screen.length) r = await discoverFiltered(screen, filters);
       else if (text.length >= 2) r = cat === 'all' ? await searchAll(pool, text) : await searchCatalog(cat, text);
       else if (byProvider) r = await getByProviderMixed(provider, screen);
@@ -61,9 +64,18 @@ export default function SearchScreen({ navigation, route }) {
         r = [];
         for (let i = 0; r.length < 60 && lists.some((l) => l[i]); i++) for (const l of lists) if (l[i]) r.push(l[i]);
       }
-      const ppl = await peopleP;
+      let ppl = await peopleP;
+      const au = await authorsP;
+      if (au.authors.length) {
+        const an = au.authors.map((a) => a.name.toLowerCase());
+        ppl = ppl.filter((p) => !(p.raw?.known_for_department === 'Writing' && an.some((n) => n.includes(p.name.toLowerCase().split(' ').pop()))));
+        const seenB = new Set();
+        const rest = (r || []).filter(Boolean).filter((c) => !(c.type === 'book' && au.books.some((b) => b.id === c.id)));
+        r = [...au.books.filter((b) => !seenB.has(b.id) && seenB.add(b.id)).slice(0, 12), ...rest];
+      }
       if (alive) {
         setPeople(ppl);
+        setAuthors(au.authors);
         setResults((r || []).filter(Boolean));
         setLoading(false);
       }
@@ -133,8 +145,26 @@ export default function SearchScreen({ navigation, route }) {
               <PosterCard card={c} width={cardW} style={{ marginRight: 0 }} showType={cat === 'all'} onPress={() => openItem(navigation, c.type, c.raw)} meta={c.year || ' '} />
             </View>
           )}
-          ListHeaderComponent={q.trim().length >= 2 && people.length ? (
+          ListHeaderComponent={q.trim().length >= 2 && (people.length || authors.length) ? (
             <View style={{ marginBottom: 14 }}>
+              {authors.length ? (
+                <>
+                  <Text style={[styles.label, { paddingHorizontal: 0, marginTop: 0 }]}>{tr('Autores')}</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginBottom: 10 }}>
+                    {authors.map((a) => (
+                      <TouchableOpacity key={a.name} style={styles.person} onPress={() => navigation.navigate('Works', { kind: 'author', id: a.name, name: a.name })} activeOpacity={0.8}>
+                        {a.image ? <Image source={{ uri: a.image }} style={[styles.personPhoto, { borderRadius: 10, width: 60, height: 84 }]} /> : (
+                          <View style={[styles.personPhoto, { alignItems: 'center', justifyContent: 'center' }]}><MaterialIcons name="menu-book" size={30} color={C.faint} /></View>
+                        )}
+                        <Text style={styles.personName} numberOfLines={2}>{a.name}</Text>
+                        <Text style={styles.personRole} numberOfLines={1}>{tr('Autor')}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </>
+              ) : null}
+              {people.length ? (
+              <>
               <Text style={[styles.label, { paddingHorizontal: 0, marginTop: 0 }]}>{tr("Personas")}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                 {people.map((p) => (
@@ -147,9 +177,11 @@ export default function SearchScreen({ navigation, route }) {
                   </TouchableOpacity>
                 ))}
               </ScrollView>
+              </>
+              ) : null}
             </View>
           ) : null}
-          ListEmptyComponent={<Text style={styles.empty}>{q.trim().length >= 2 && !people.length ? 'No hay resultados.' : ''}</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>{q.trim().length >= 2 && !people.length ? tr("No hay resultados.") : ''}</Text>}
         />
       )}
       <Modal visible={!!draft} transparent animationType="slide" onRequestClose={() => setDraft(null)}>

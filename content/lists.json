@@ -53,7 +53,10 @@
           ]
         ]
       },
-      "category": "Premios"
+      "category": "Premios",
+      "title_en": "2026 Oscar nominees",
+      "description_en": "The ten Best Picture nominees at the 98th Academy Awards.",
+      "category_en": "Awards"
     },
     {
       "id": "navidad",
@@ -69,7 +72,10 @@
         "pages": 2
       },
       "limit": 30,
-      "category": "Temporada"
+      "category": "Temporada",
+      "title_en": "Christmas movies",
+      "description_en": "The most watched Christmas movies for the holidays.",
+      "category_en": "Season"
     },
     {
       "id": "hitchcock",
@@ -83,7 +89,10 @@
         "person": "Alfred Hitchcock",
         "order": "release"
       },
-      "category": "Directores"
+      "category": "Directores",
+      "title_en": "Hitchcock filmography",
+      "description_en": "Every film the master of suspense directed, in release order.",
+      "category_en": "Directors"
     },
     {
       "id": "clasicos",
@@ -103,7 +112,10 @@
         "pages": 2
       },
       "limit": 30,
-      "category": "Clásicos"
+      "category": "Clásicos",
+      "title_en": "Film classics",
+      "description_en": "Movies from before 1975 that are still essential.",
+      "category_en": "Classics"
     },
     {
       "id": "ghibli",
@@ -119,7 +131,10 @@
         "pages": 1
       },
       "limit": 15,
-      "category": "Estudios"
+      "category": "Estudios",
+      "title_en": "Studio Ghibli",
+      "description_en": "The feature films of Miyazaki and Takahata's studio.",
+      "category_en": "Studios"
     },
     {
       "id": "nolan",
@@ -133,7 +148,10 @@
         "person": "Christopher Nolan"
       },
       "limit": 15,
-      "category": "Directores"
+      "category": "Directores",
+      "title_en": "Christopher Nolan filmography",
+      "description_en": "All his films as director.",
+      "category_en": "Directors"
     },
     {
       "id": "series-top",
@@ -152,7 +170,10 @@
         "pages": 3
       },
       "limit": 50,
-      "category": "Rankings"
+      "category": "Rankings",
+      "title_en": "Essential series",
+      "description_en": "The highest rated series on TMDB among those with thousands of votes.",
+      "category_en": "Rankings"
     },
     {
       "id": "globos-2027",
@@ -214,7 +235,10 @@
             2026
           ]
         ]
-      }
+      },
+      "title_en": "2027 Golden Globe nominees",
+      "description_en": "The Best Picture nominees (drama and comedy or musical). The ceremony is on January 10.",
+      "category_en": "Awards"
     },
     {
       "id": "tarantino",
@@ -228,7 +252,10 @@
         "kind": "director",
         "person": "Quentin Tarantino"
       },
-      "limit": 12
+      "limit": 12,
+      "title_en": "Tarantino filmography",
+      "description_en": "All his films as director.",
+      "category_en": "Directors"
     },
     {
       "id": "kubrick",
@@ -242,7 +269,10 @@
         "kind": "director",
         "person": "Stanley Kubrick"
       },
-      "limit": 14
+      "limit": 14,
+      "title_en": "Kubrick filmography",
+      "description_en": "Stanley Kubrick's films.",
+      "category_en": "Directors"
     },
     {
       "id": "spielberg",
@@ -256,7 +286,10 @@
         "kind": "director",
         "person": "Steven Spielberg"
       },
-      "limit": 20
+      "limit": 20,
+      "title_en": "Best of Spielberg",
+      "description_en": "Steven Spielberg's most watched films.",
+      "category_en": "Directors"
     },
     {
       "id": "scorsese",
@@ -270,7 +303,10 @@
         "kind": "director",
         "person": "Martin Scorsese"
       },
-      "limit": 15
+      "limit": 15,
+      "title_en": "Best of Scorsese",
+      "description_en": "Martin Scorsese's most watched films.",
+      "category_en": "Directors"
     },
     {
       "id": "almodovar",
@@ -284,7 +320,10 @@
         "kind": "director",
         "person": "Pedro Almodóvar"
       },
-      "limit": 20
+      "limit": 20,
+      "title_en": "Almodóvar filmography",
+      "description_en": "Pedro Almodóvar's films.",
+      "category_en": "Directors"
     },
     {
       "id": "villeneuve",
@@ -298,7 +337,10 @@
         "kind": "director",
         "person": "Denis Villeneuve"
       },
-      "limit": 12
+      "limit": 12,
+      "title_en": "Villeneuve filmography",
+      "description_en": "Denis Villeneuve's films.",
+      "category_en": "Directors"
     },
     {
       "id": "miyazaki",
@@ -312,7 +354,10 @@
         "kind": "director",
         "person": "Hayao Miyazaki"
       },
-      "limit": 12
+      "limit": 12,
+      "title_en": "Hayao Miyazaki",
+      "description_en": "His films as director.",
+      "category_en": "Directors"
     },
     {
       "id": "pixar",
@@ -328,7 +373,10 @@
         "sort_by": "vote_count.desc",
         "pages": 2
       },
-      "limit": 28
+      "limit": 28,
+      "title_en": "Pixar",
+      "description_en": "Pixar's feature films.",
+      "category_en": "Studios"
     },
     {
       "id": "a24",
@@ -347,7 +395,10 @@
         },
         "pages": 2
       },
-      "limit": 30
+      "limit": 30,
+      "title_en": "A24",
+      "description_en": "A24's most watched films.",
+      "category_en": "Studios"
     },
     {
       "id": "star-wars",
@@ -360,7 +411,10 @@
       "source": {
         "kind": "collection",
         "id": 10
-      }
+      },
+      "title_en": "Star Wars saga",
+      "description_en": "The saga's films, in release order.",
+      "category_en": "Sagas"
     },
     {
       "id": "harry-potter",
@@ -373,7 +427,10 @@
       "source": {
         "kind": "collection",
         "collection": "Harry Potter"
-      }
+      },
+      "title_en": "Harry Potter saga",
+      "description_en": "All eight films, in order.",
+      "category_en": "Sagas"
     },
     {
       "id": "lotr",
@@ -386,7 +443,10 @@
       "source": {
         "kind": "collection",
         "collection": "The Lord of the Rings"
-      }
+      },
+      "title_en": "The Lord of the Rings",
+      "description_en": "The original trilogy.",
+      "category_en": "Sagas"
     },
     {
       "id": "padrino",
@@ -399,7 +459,10 @@
       "source": {
         "kind": "collection",
         "collection": "The Godfather"
-      }
+      },
+      "title_en": "The Godfather trilogy",
+      "description_en": "All three films.",
+      "category_en": "Sagas"
     },
     {
       "id": "regreso-futuro",
@@ -412,7 +475,10 @@
       "source": {
         "kind": "collection",
         "collection": "Back to the Future"
-      }
+      },
+      "title_en": "Back to the Future",
+      "description_en": "The complete trilogy.",
+      "category_en": "Sagas"
     },
     {
       "id": "indiana-jones",
@@ -425,7 +491,10 @@
       "source": {
         "kind": "collection",
         "collection": "Indiana Jones"
-      }
+      },
+      "title_en": "Indiana Jones",
+      "description_en": "Every adventure.",
+      "category_en": "Sagas"
     },
     {
       "id": "terror-clasico",
@@ -445,7 +514,10 @@
         },
         "pages": 2
       },
-      "limit": 30
+      "limit": 30,
+      "title_en": "Classic horror",
+      "description_en": "The horror films that defined an era (up to 1990).",
+      "category_en": "Genres"
     },
     {
       "id": "scifi",
@@ -465,7 +537,10 @@
         },
         "pages": 2
       },
-      "limit": 30
+      "limit": 30,
+      "title_en": "Essential sci-fi",
+      "description_en": "The highest rated science fiction films.",
+      "category_en": "Genres"
     },
     {
       "id": "comedias",
@@ -484,7 +559,10 @@
         },
         "pages": 2
       },
-      "limit": 30
+      "limit": 30,
+      "title_en": "Timeless comedies",
+      "description_en": "The most watched comedies.",
+      "category_en": "Genres"
     },
     {
       "id": "cine-espanol",
@@ -504,7 +582,10 @@
         },
         "pages": 2
       },
-      "limit": 30
+      "limit": 30,
+      "title_en": "Essential Spanish cinema",
+      "description_en": "The highest rated Spanish films.",
+      "category_en": "Genres"
     },
     {
       "id": "anime-cine",
@@ -525,7 +606,10 @@
         },
         "pages": 2
       },
-      "limit": 25
+      "limit": 25,
+      "title_en": "Japanese animated films",
+      "description_en": "The highest rated anime films.",
+      "category_en": "Genres"
     },
     {
       "id": "anime-series",
@@ -546,7 +630,10 @@
         },
         "pages": 2
       },
-      "limit": 30
+      "limit": 30,
+      "title_en": "Anime series",
+      "description_en": "The highest rated anime series.",
+      "category_en": "Series"
     },
     {
       "id": "sitcoms",
@@ -566,7 +653,10 @@
         },
         "pages": 2
       },
-      "limit": 30
+      "limit": 30,
+      "title_en": "TV comedies",
+      "description_en": "The most beloved sitcoms.",
+      "category_en": "Series"
     },
     {
       "id": "juegos-imprescindibles",
@@ -580,7 +670,10 @@
         "kind": "igdb",
         "query": "where total_rating_count > 1000 & cover != null; sort total_rating desc; limit 50;"
       },
-      "limit": 50
+      "limit": 50,
+      "title_en": "Essential games",
+      "description_en": "The highest rated games of all time.",
+      "category_en": "Games"
     },
     {
       "id": "goty",
@@ -642,7 +735,10 @@
             2025
           ]
         ]
-      }
+      },
+      "title_en": "Game of the Year (The Game Awards)",
+      "description_en": "The winners of the Game of the Year award.",
+      "category_en": "Games"
     },
     {
       "id": "indies",
@@ -656,7 +752,10 @@
         "kind": "igdb",
         "query": "where genres = (32) & total_rating_count > 300 & cover != null; sort total_rating desc; limit 30;"
       },
-      "limit": 30
+      "limit": 30,
+      "title_en": "Indie gems",
+      "description_en": "The highest rated independent games.",
+      "category_en": "Games"
     },
     {
       "id": "clasicos-literatura",
@@ -770,7 +869,10 @@
             "Homero"
           ]
         ]
-      }
+      },
+      "title_en": "Timeless classics",
+      "description_en": "The books everyone should read at least once.",
+      "category_en": "Books"
     },
     {
       "id": "libros-imprescindibles",
@@ -984,7 +1086,10 @@
             "Murakami"
           ]
         ]
-      }
+      },
+      "title_en": "50 essential books",
+      "description_en": "A selection of the most influential and beloved books of all time.",
+      "category_en": "Books"
     },
     {
       "id": "stephen-king",
@@ -1046,7 +1151,10 @@
             "King"
           ]
         ]
-      }
+      },
+      "title_en": "Best of Stephen King",
+      "description_en": "The most beloved novels by the master of horror.",
+      "category_en": "Books"
     },
     {
       "id": "garcia-marquez",
@@ -1092,7 +1200,10 @@
             "García Márquez"
           ]
         ]
-      }
+      },
+      "title_en": "Gabriel García Márquez",
+      "description_en": "The Colombian Nobel laureate's novels.",
+      "category_en": "Books"
     },
     {
       "id": "fantasia-epica",
@@ -1154,7 +1265,10 @@
             "Gaiman"
           ]
         ]
-      }
+      },
+      "title_en": "Epic fantasy",
+      "description_en": "Huge worlds to get lost in.",
+      "category_en": "Books"
     },
     {
       "id": "ciencia-ficcion-libros",
@@ -1224,7 +1338,10 @@
             "Weir"
           ]
         ]
-      }
+      },
+      "title_en": "Essential science fiction",
+      "description_en": "The genre's classics.",
+      "category_en": "Books"
     },
     {
       "id": "novela-negra",
@@ -1286,7 +1403,10 @@
             "Michaelides"
           ]
         ]
-      }
+      },
+      "title_en": "Crime fiction",
+      "description_en": "Crimes, detectives and mysteries.",
+      "category_en": "Books"
     },
     {
       "id": "goty-2026",
@@ -1325,7 +1445,10 @@
             2026
           ]
         ]
-      }
+      },
+      "title_en": "GOTY 2026 nominees",
+      "description_en": "The six Game of the Year nominees at The Game Awards 2026.",
+      "category_en": "Games"
     },
     {
       "id": "juegos-nintendo",
@@ -1340,7 +1463,10 @@
         "name": "Nintendo",
         "minVotes": 150
       },
-      "limit": 40
+      "limit": 40,
+      "title_en": "Best of Nintendo",
+      "description_en": "The most played games developed or published by Nintendo.",
+      "category_en": "Games"
     },
     {
       "id": "juegos-capcom",
@@ -1355,7 +1481,10 @@
         "name": "Capcom",
         "minVotes": 150
       },
-      "limit": 40
+      "limit": 40,
+      "title_en": "Best of Capcom",
+      "description_en": "From Resident Evil to Monster Hunter: Capcom's greats.",
+      "category_en": "Games"
     },
     {
       "id": "juegos-rockstar",
@@ -1370,7 +1499,10 @@
         "name": "Rockstar Games",
         "minVotes": 60
       },
-      "limit": 30
+      "limit": 30,
+      "title_en": "Rockstar Games",
+      "description_en": "Every Rockstar game, from GTA to Red Dead Redemption.",
+      "category_en": "Games"
     },
     {
       "id": "juegos-fromsoftware",
@@ -1386,7 +1518,10 @@
         "role": "developer",
         "minVotes": 60
       },
-      "limit": 25
+      "limit": 25,
+      "title_en": "FromSoftware",
+      "description_en": "Souls, Elden Ring, Sekiro and friends.",
+      "category_en": "Games"
     },
     {
       "id": "juegos-naughty-dog",
@@ -1402,7 +1537,10 @@
         "role": "developer",
         "minVotes": 60
       },
-      "limit": 25
+      "limit": 25,
+      "title_en": "Naughty Dog",
+      "description_en": "Uncharted, The Last of Us, Crash and Jak.",
+      "category_en": "Games"
     },
     {
       "id": "juegos-square-enix",
@@ -1417,7 +1555,10 @@
         "name": "Square Enix",
         "minVotes": 150
       },
-      "limit": 40
+      "limit": 40,
+      "title_en": "Best of Square Enix",
+      "description_en": "Final Fantasy, Dragon Quest, Kingdom Hearts and more.",
+      "category_en": "Games"
     },
     {
       "id": "saga-resident-evil",
@@ -1444,7 +1585,10 @@
           "Re:Verse",
           "Mercenaries"
         ]
-      }
+      },
+      "title_en": "Resident Evil saga",
+      "description_en": "Every main Resident Evil and its remakes, in release order.",
+      "category_en": "Games"
     },
     {
       "id": "saga-super-mario",
@@ -1471,7 +1615,10 @@
           "Run",
           "Bros. (1993)"
         ]
-      }
+      },
+      "title_en": "Super Mario saga",
+      "description_en": "Mario's main adventures, in release order.",
+      "category_en": "Games"
     },
     {
       "id": "saga-zelda",
@@ -1495,7 +1642,10 @@
           "Triforce Heroes",
           "Four Swords Adventures"
         ]
-      }
+      },
+      "title_en": "The Legend of Zelda saga",
+      "description_en": "Every main Zelda, in release order.",
+      "category_en": "Games"
     },
     {
       "id": "saga-final-fantasy",
@@ -1526,7 +1676,10 @@
           "Crystal Chronicles: Ring",
           "Pixel Remaster"
         ]
-      }
+      },
+      "title_en": "Final Fantasy saga",
+      "description_en": "The main Final Fantasy games and their remakes.",
+      "category_en": "Games"
     },
     {
       "id": "saga-pokemon",
@@ -1572,7 +1725,10 @@
           "Sleep",
           "Trading Card"
         ]
-      }
+      },
+      "title_en": "Pokémon saga",
+      "description_en": "The main Pokémon games.",
+      "category_en": "Games"
     },
     {
       "id": "saga-metal-gear",
@@ -1594,7 +1750,10 @@
           "Survive",
           "Ghost Babel"
         ]
-      }
+      },
+      "title_en": "Metal Gear saga",
+      "description_en": "From Metal Gear to Metal Gear Solid V.",
+      "category_en": "Games"
     },
     {
       "id": "saga-gta",
@@ -1616,7 +1775,10 @@
           "Mission Pack",
           "London 1961"
         ]
-      }
+      },
+      "title_en": "Grand Theft Auto saga",
+      "description_en": "Every GTA in release order.",
+      "category_en": "Games"
     },
     {
       "id": "saga-god-of-war",
@@ -1639,7 +1801,11 @@
           "Collection",
           "A Call from the Wilds"
         ]
-      }
+      },
+      "title_en": "God of War saga",
+      "description_en": "Kratos from start to finish.",
+      "category_en": "Games"
     }
-  ]
+  ],
+  "_info_en": "Cada lista lleva su versión en inglés: title_en, description_en y category_en. Es obligatorio rellenarlas al crear listas nuevas."
 }

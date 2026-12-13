@@ -214,6 +214,15 @@ const liveSeasons = new Set(missions.seasons.map((x) => x.id));
 missions.missions = (missions.missions || []).filter((m) => on(m) && (!m.season || liveSeasons.has(m.season)));
 home.sections = (home.sections || []).filter(on);
 
+// Todo lo que se ve en la app tiene que estar en español e inglés
+const sinIngles = [
+  ...defs.filter(on).filter((l) => !l.title_en || (l.description && !l.description_en)).map((l) => `lista ${l.id}`),
+  ...missions.missions.filter((m) => !m.title_en || (m.description && !m.description_en) || (m.badge && !m.badge.name_en)).map((m) => `misión ${m.id}`),
+  ...missions.seasons.filter((x) => !x.title_en || (x.badge && !x.badge.name_en)).map((x) => `temporada ${x.id}`),
+  ...home.sections.filter((x) => !x.title_en).map((x) => `sección ${x.id}`),
+];
+if (sinIngles.length) throw new Error(`Falta la versión en inglés (title_en, description_en, name_en) en: ${sinIngles.join(', ')}`);
+
 const lists = {};
 for (const def of defs.filter(on)) {
   const resolve = resolvers[def.source?.kind];

@@ -13,9 +13,12 @@
         "id": "navidad-2026",
         "name": "Espíritu navideño",
         "icon": "ac-unit",
-        "color": "#7FC8F8"
+        "color": "#7FC8F8",
+        "name_en": "Christmas spirit"
       },
-      "bonus": 200
+      "bonus": 200,
+      "title_en": "Christmas marathon",
+      "description_en": "Complete 3 missions before January 6 and earn the season badge."
     },
     {
       "id": "premios-2027",
@@ -29,9 +32,12 @@
         "id": "premios-2027",
         "name": "Crítico de alfombra roja",
         "icon": "star",
-        "color": "#D4AF37"
+        "color": "#D4AF37",
+        "name_en": "Red carpet critic"
       },
-      "bonus": 200
+      "bonus": 200,
+      "title_en": "Awards season",
+      "description_en": "Catch up before the Golden Globes on January 10."
     }
   ],
   "missions": [
@@ -45,7 +51,9 @@
       "points": 150,
       "icon": "ac-unit",
       "title": "Navidad en pantalla",
-      "description": "Ve 5 películas navideñas."
+      "description": "Ve 5 películas navideñas.",
+      "title_en": "Christmas on screen",
+      "description_en": "Watch 5 Christmas movies."
     },
     {
       "id": "navidad-clasicos",
@@ -57,7 +65,9 @@
       "points": 100,
       "icon": "movie-filter",
       "title": "Sesión de clásicos",
-      "description": "Ve 2 clásicos del cine estas fiestas."
+      "description": "Ve 2 clásicos del cine estas fiestas.",
+      "title_en": "Classics session",
+      "description_en": "Watch 2 film classics this holiday season."
     },
     {
       "id": "navidad-series",
@@ -68,7 +78,9 @@
       "points": 100,
       "icon": "tv",
       "title": "Maratón de sofá",
-      "description": "Termina 2 series durante las fiestas."
+      "description": "Termina 2 series durante las fiestas.",
+      "title_en": "Couch marathon",
+      "description_en": "Finish 2 series during the holidays."
     },
     {
       "id": "navidad-juego",
@@ -79,7 +91,9 @@
       "points": 100,
       "icon": "sports-esports",
       "title": "Mando en mano",
-      "description": "Termina un juego durante las fiestas."
+      "description": "Termina un juego durante las fiestas.",
+      "title_en": "Controller in hand",
+      "description_en": "Finish a game during the holidays."
     },
     {
       "id": "navidad-libro",
@@ -90,7 +104,9 @@
       "points": 100,
       "icon": "menu-book",
       "title": "Junto a la chimenea",
-      "description": "Lee un libro durante las fiestas."
+      "description": "Lee un libro durante las fiestas.",
+      "title_en": "By the fireplace",
+      "description_en": "Read a book during the holidays."
     },
     {
       "id": "hitchcock",
@@ -106,8 +122,11 @@
         "id": "hitchcock",
         "name": "Maestro del suspense",
         "icon": "visibility",
-        "color": "#A3A3AD"
-      }
+        "color": "#A3A3AD",
+        "name_en": "Master of suspense"
+      },
+      "title_en": "Hitchcock filmography",
+      "description_en": "Watch 10 films from Alfred Hitchcock's filmography."
     },
     {
       "id": "top100",
@@ -123,8 +142,11 @@
         "id": "imdb-top100",
         "name": "Cinéfilo total",
         "icon": "emoji-events",
-        "color": "#F5C518"
-      }
+        "color": "#F5C518",
+        "name_en": "Total cinephile"
+      },
+      "title_en": "IMDb Top 100",
+      "description_en": "Watch all 100 films in the IMDb Top 100."
     },
     {
       "id": "ghibli",
@@ -140,8 +162,11 @@
         "id": "ghibli",
         "name": "Espíritu Ghibli",
         "icon": "park",
-        "color": "#6FBF73"
-      }
+        "color": "#6FBF73",
+        "name_en": "Ghibli spirit"
+      },
+      "title_en": "Journey to Ghibli",
+      "description_en": "Watch 8 Studio Ghibli films."
     },
     {
       "id": "series-top",
@@ -157,8 +182,11 @@
         "id": "series-top",
         "name": "Seriéfilo",
         "icon": "tv",
-        "color": "#B388FF"
-      }
+        "color": "#B388FF",
+        "name_en": "Series buff"
+      },
+      "title_en": "Series buff",
+      "description_en": "Finish 10 of the essential series."
     },
     {
       "id": "top100-25",
@@ -169,7 +197,9 @@
       "points": 200,
       "icon": "emoji-events",
       "title": "Camino al Top 100 (I)",
-      "description": "Ve 25 películas del Top 100 de IMDb."
+      "description": "Ve 25 películas del Top 100 de IMDb.",
+      "title_en": "Road to the Top 100 (I)",
+      "description_en": "Watch 25 films from the IMDb Top 100."
     },
     {
       "id": "top100-50",
@@ -180,7 +210,9 @@
       "points": 300,
       "icon": "emoji-events",
       "title": "Camino al Top 100 (II)",
-      "description": "Ve 50 películas del Top 100 de IMDb."
+      "description": "Ve 50 películas del Top 100 de IMDb.",
+      "title_en": "Road to the Top 100 (II)",
+      "description_en": "Watch 50 films from the IMDb Top 100."
     },
     {
       "id": "clasicos-10",
@@ -191,7 +223,9 @@
       "points": 200,
       "icon": "movie-filter",
       "title": "Amante de los clásicos",
-      "description": "Ve 10 clásicos del cine."
+      "description": "Ve 10 clásicos del cine.",
+      "title_en": "Classics lover",
+      "description_en": "Watch 10 film classics."
     },
     {
       "id": "nolan",
@@ -202,7 +236,9 @@
       "points": 150,
       "icon": "hourglass-bottom",
       "title": "Universo Nolan",
-      "description": "Ve 6 películas de Christopher Nolan."
+      "description": "Ve 6 películas de Christopher Nolan.",
+      "title_en": "Nolan universe",
+      "description_en": "Watch 6 Christopher Nolan films."
     },
     {
       "id": "peliculas-50",
@@ -212,7 +248,9 @@
       "points": 300,
       "icon": "movie",
       "title": "50 películas",
-      "description": "Marca 50 películas como vistas."
+      "description": "Marca 50 películas como vistas.",
+      "title_en": "50 movies",
+      "description_en": "Mark 50 movies as watched."
     },
     {
       "id": "series-10",
@@ -222,7 +260,9 @@
       "points": 200,
       "icon": "tv",
       "title": "10 series",
-      "description": "Termina 10 series."
+      "description": "Termina 10 series.",
+      "title_en": "10 series",
+      "description_en": "Finish 10 series."
     },
     {
       "id": "juegos-5",
@@ -232,7 +272,9 @@
       "points": 200,
       "icon": "sports-esports",
       "title": "Jugón",
-      "description": "Termina 5 juegos."
+      "description": "Termina 5 juegos.",
+      "title_en": "Gamer",
+      "description_en": "Finish 5 games."
     },
     {
       "id": "libros-5",
@@ -242,7 +284,9 @@
       "points": 200,
       "icon": "menu-book",
       "title": "Ratón de biblioteca",
-      "description": "Lee 5 libros."
+      "description": "Lee 5 libros.",
+      "title_en": "Bookworm",
+      "description_en": "Read 5 books."
     },
     {
       "id": "globos-2027",
@@ -254,7 +298,9 @@
       "title": "Globos de Oro 2027",
       "description": "Ve 4 nominadas a mejor película antes de la gala.",
       "listId": "globos-2027",
-      "season": "premios-2027"
+      "season": "premios-2027",
+      "title_en": "2027 Golden Globes",
+      "description_en": "Watch 4 Best Picture nominees before the ceremony."
     },
     {
       "id": "tarantino",
@@ -270,8 +316,11 @@
         "id": "tarantino",
         "name": "Pulp Fan",
         "icon": "local-movies",
-        "color": "#C0392B"
-      }
+        "color": "#C0392B",
+        "name_en": "Pulp fan"
+      },
+      "title_en": "Tarantino universe",
+      "description_en": "Watch 6 Tarantino films."
     },
     {
       "id": "kubrick",
@@ -287,8 +336,11 @@
         "id": "kubrick",
         "name": "Perfeccionista",
         "icon": "visibility",
-        "color": "#8E9AAF"
-      }
+        "color": "#8E9AAF",
+        "name_en": "Perfectionist"
+      },
+      "title_en": "Kubrick odyssey",
+      "description_en": "Watch 6 Kubrick films."
     },
     {
       "id": "spielberg",
@@ -299,7 +351,9 @@
       "icon": "movie-creation",
       "title": "Magia Spielberg",
       "description": "Ve 8 películas de Spielberg.",
-      "listId": "spielberg"
+      "listId": "spielberg",
+      "title_en": "Spielberg magic",
+      "description_en": "Watch 8 Spielberg films."
     },
     {
       "id": "scorsese",
@@ -310,7 +364,9 @@
       "icon": "theaters",
       "title": "Calles de Scorsese",
       "description": "Ve 5 películas de Scorsese.",
-      "listId": "scorsese"
+      "listId": "scorsese",
+      "title_en": "Scorsese streets",
+      "description_en": "Watch 5 Scorsese films."
     },
     {
       "id": "almodovar",
@@ -326,8 +382,11 @@
         "id": "almodovar",
         "name": "Chica Almodóvar",
         "icon": "palette",
-        "color": "#E74C3C"
-      }
+        "color": "#E74C3C",
+        "name_en": "Almodóvar girl"
+      },
+      "title_en": "Almodóvar girl",
+      "description_en": "Watch 6 Almodóvar films."
     },
     {
       "id": "villeneuve",
@@ -338,7 +397,9 @@
       "icon": "public",
       "title": "Arena y niebla",
       "description": "Ve 5 películas de Denis Villeneuve.",
-      "listId": "villeneuve"
+      "listId": "villeneuve",
+      "title_en": "Sand and fog",
+      "description_en": "Watch 5 Denis Villeneuve films."
     },
     {
       "id": "miyazaki",
@@ -349,7 +410,9 @@
       "icon": "air",
       "title": "El mundo de Miyazaki",
       "description": "Ve 6 películas de Hayao Miyazaki.",
-      "listId": "miyazaki"
+      "listId": "miyazaki",
+      "title_en": "Miyazaki's world",
+      "description_en": "Watch 6 Hayao Miyazaki films."
     },
     {
       "id": "pixar",
@@ -365,8 +428,11 @@
         "id": "pixar",
         "name": "Lámpara Pixar",
         "icon": "toys",
-        "color": "#F4D03F"
-      }
+        "color": "#F4D03F",
+        "name_en": "Pixar lamp"
+      },
+      "title_en": "To infinity and beyond",
+      "description_en": "Watch 12 Pixar films."
     },
     {
       "id": "a24",
@@ -377,7 +443,9 @@
       "icon": "auto-awesome",
       "title": "Indie de autor",
       "description": "Ve 8 películas de A24.",
-      "listId": "a24"
+      "listId": "a24",
+      "title_en": "Arthouse indie",
+      "description_en": "Watch 8 A24 films."
     },
     {
       "id": "star-wars",
@@ -393,8 +461,11 @@
         "id": "star-wars",
         "name": "Jedi",
         "icon": "rocket-launch",
-        "color": "#F1C40F"
-      }
+        "color": "#F1C40F",
+        "name_en": "Jedi"
+      },
+      "title_en": "A long time ago…",
+      "description_en": "Watch every Star Wars film."
     },
     {
       "id": "harry-potter",
@@ -410,8 +481,11 @@
         "id": "harry-potter",
         "name": "Mago de Hogwarts",
         "icon": "auto-fix-high",
-        "color": "#9B59B6"
-      }
+        "color": "#9B59B6",
+        "name_en": "Hogwarts wizard"
+      },
+      "title_en": "Hogwarts",
+      "description_en": "Watch all eight Harry Potter films."
     },
     {
       "id": "lotr",
@@ -427,8 +501,11 @@
         "id": "lotr",
         "name": "Portador del anillo",
         "icon": "landscape",
-        "color": "#B9770E"
-      }
+        "color": "#B9770E",
+        "name_en": "Ring-bearer"
+      },
+      "title_en": "Road to Mordor",
+      "description_en": "Watch The Lord of the Rings trilogy."
     },
     {
       "id": "padrino",
@@ -439,7 +516,9 @@
       "icon": "local-bar",
       "title": "Una oferta que no podrás rechazar",
       "description": "Ve la trilogía de El Padrino.",
-      "listId": "padrino"
+      "listId": "padrino",
+      "title_en": "An offer you can't refuse",
+      "description_en": "Watch The Godfather trilogy."
     },
     {
       "id": "regreso-futuro",
@@ -450,7 +529,9 @@
       "icon": "bolt",
       "title": "88 millas por hora",
       "description": "Ve la trilogía de Regreso al futuro.",
-      "listId": "regreso-futuro"
+      "listId": "regreso-futuro",
+      "title_en": "88 miles per hour",
+      "description_en": "Watch the Back to the Future trilogy."
     },
     {
       "id": "indiana-jones",
@@ -461,7 +542,9 @@
       "icon": "explore",
       "title": "Aventurero",
       "description": "Ve todas las de Indiana Jones.",
-      "listId": "indiana-jones"
+      "listId": "indiana-jones",
+      "title_en": "Adventurer",
+      "description_en": "Watch every Indiana Jones film."
     },
     {
       "id": "terror-clasico",
@@ -477,8 +560,11 @@
         "id": "terror",
         "name": "Superviviente",
         "icon": "dark-mode",
-        "color": "#7D3C98"
-      }
+        "color": "#7D3C98",
+        "name_en": "Survivor"
+      },
+      "title_en": "Nights of fear",
+      "description_en": "Watch 8 horror classics."
     },
     {
       "id": "scifi",
@@ -489,7 +575,9 @@
       "icon": "rocket",
       "title": "Viajero de las estrellas",
       "description": "Ve 10 imprescindibles de ciencia ficción.",
-      "listId": "scifi"
+      "listId": "scifi",
+      "title_en": "Star traveler",
+      "description_en": "Watch 10 essential sci-fi films."
     },
     {
       "id": "comedias",
@@ -500,7 +588,9 @@
       "icon": "sentiment-very-satisfied",
       "title": "Risas aseguradas",
       "description": "Ve 10 comedias de la lista.",
-      "listId": "comedias"
+      "listId": "comedias",
+      "title_en": "Laughs guaranteed",
+      "description_en": "Watch 10 comedies from the list."
     },
     {
       "id": "cine-espanol",
@@ -516,8 +606,11 @@
         "id": "cine-espanol",
         "name": "Cinéfilo patrio",
         "icon": "flag",
-        "color": "#C0392B"
-      }
+        "color": "#C0392B",
+        "name_en": "Spanish film buff"
+      },
+      "title_en": "Spanish cinema",
+      "description_en": "Watch 10 essential Spanish films."
     },
     {
       "id": "anime-cine",
@@ -528,7 +621,9 @@
       "icon": "animation",
       "title": "Otaku de cine",
       "description": "Ve 6 películas de anime.",
-      "listId": "anime-cine"
+      "listId": "anime-cine",
+      "title_en": "Anime film otaku",
+      "description_en": "Watch 6 anime films."
     },
     {
       "id": "anime-series",
@@ -539,7 +634,9 @@
       "icon": "animation",
       "title": "Maratón anime",
       "description": "Termina 3 series de anime de la lista.",
-      "listId": "anime-series"
+      "listId": "anime-series",
+      "title_en": "Anime marathon",
+      "description_en": "Finish 3 anime series from the list."
     },
     {
       "id": "sitcoms",
@@ -550,7 +647,9 @@
       "icon": "weekend",
       "title": "Risas enlatadas",
       "description": "Termina 3 comedias de televisión.",
-      "listId": "sitcoms"
+      "listId": "sitcoms",
+      "title_en": "Canned laughter",
+      "description_en": "Finish 3 TV comedies."
     },
     {
       "id": "juegos-imprescindibles",
@@ -566,8 +665,11 @@
         "id": "juegos",
         "name": "Leyenda del mando",
         "icon": "sports-esports",
-        "color": "#4CAF50"
-      }
+        "color": "#4CAF50",
+        "name_en": "Controller legend"
+      },
+      "title_en": "Video game history",
+      "description_en": "Finish 5 essential games."
     },
     {
       "id": "goty",
@@ -583,8 +685,11 @@
         "id": "goty",
         "name": "Jurado de los Game Awards",
         "icon": "emoji-events",
-        "color": "#F2C14E"
-      }
+        "color": "#F2C14E",
+        "name_en": "Game Awards juror"
+      },
+      "title_en": "Game of the Year",
+      "description_en": "Finish 3 Game of the Year winners."
     },
     {
       "id": "indies",
@@ -595,7 +700,9 @@
       "icon": "videogame-asset",
       "title": "Corazón indie",
       "description": "Termina 4 joyas indie.",
-      "listId": "indies"
+      "listId": "indies",
+      "title_en": "Indie heart",
+      "description_en": "Finish 4 indie gems."
     },
     {
       "id": "libros-10",
@@ -605,7 +712,9 @@
       "points": 300,
       "icon": "menu-book",
       "title": "Lector incansable",
-      "description": "Lee 10 libros."
+      "description": "Lee 10 libros.",
+      "title_en": "Tireless reader",
+      "description_en": "Read 10 books."
     },
     {
       "id": "juegos-10",
@@ -615,7 +724,9 @@
       "points": 300,
       "icon": "sports-esports",
       "title": "Diez partidas",
-      "description": "Termina 10 juegos."
+      "description": "Termina 10 juegos.",
+      "title_en": "Ten playthroughs",
+      "description_en": "Finish 10 games."
     },
     {
       "id": "peliculas-100",
@@ -630,8 +741,11 @@
         "id": "cien",
         "name": "Centenario",
         "icon": "movie",
-        "color": "#E5533D"
-      }
+        "color": "#E5533D",
+        "name_en": "Centenarian"
+      },
+      "title_en": "One hundred movies",
+      "description_en": "Mark 100 movies as watched."
     },
     {
       "id": "series-25",
@@ -641,7 +755,9 @@
       "points": 400,
       "icon": "tv",
       "title": "Seriéfilo total",
-      "description": "Termina 25 series."
+      "description": "Termina 25 series.",
+      "title_en": "Ultimate series buff",
+      "description_en": "Finish 25 series."
     },
     {
       "id": "clasicos-literatura",
@@ -657,8 +773,11 @@
         "id": "clasicos-lit",
         "name": "Biblioteca clásica",
         "icon": "auto-stories",
-        "color": "#C9A46B"
-      }
+        "color": "#C9A46B",
+        "name_en": "Classic library"
+      },
+      "title_en": "Classics reader",
+      "description_en": "Read 5 timeless classics."
     },
     {
       "id": "libros-imprescindibles-10",
@@ -669,7 +788,9 @@
       "points": 300,
       "icon": "menu-book",
       "title": "Los imprescindibles (I)",
-      "description": "Lee 10 de los 50 libros imprescindibles."
+      "description": "Lee 10 de los 50 libros imprescindibles.",
+      "title_en": "The essentials (I)",
+      "description_en": "Read 10 of the 50 essential books."
     },
     {
       "id": "libros-imprescindibles-25",
@@ -685,8 +806,11 @@
         "id": "imprescindibles",
         "name": "Devorador de libros",
         "icon": "menu-book",
-        "color": "#E5533D"
-      }
+        "color": "#E5533D",
+        "name_en": "Book devourer"
+      },
+      "title_en": "The essentials (II)",
+      "description_en": "Read 25 of the 50 essential books."
     },
     {
       "id": "stephen-king",
@@ -702,8 +826,11 @@
         "id": "king",
         "name": "Constant Reader",
         "icon": "dark-mode",
-        "color": "#8E44AD"
-      }
+        "color": "#8E44AD",
+        "name_en": "Constant Reader"
+      },
+      "title_en": "Constant Reader",
+      "description_en": "Read 3 Stephen King novels."
     },
     {
       "id": "garcia-marquez",
@@ -714,7 +841,9 @@
       "points": 250,
       "icon": "auto-stories",
       "title": "Macondo",
-      "description": "Lee 3 novelas de García Márquez."
+      "description": "Lee 3 novelas de García Márquez.",
+      "title_en": "Macondo",
+      "description_en": "Read 3 García Márquez novels."
     },
     {
       "id": "fantasia-epica",
@@ -725,7 +854,9 @@
       "points": 250,
       "icon": "castle",
       "title": "Más allá del mapa",
-      "description": "Lee 3 libros de fantasía épica."
+      "description": "Lee 3 libros de fantasía épica.",
+      "title_en": "Beyond the map",
+      "description_en": "Read 3 epic fantasy books."
     },
     {
       "id": "ciencia-ficcion-libros",
@@ -736,7 +867,9 @@
       "points": 250,
       "icon": "rocket",
       "title": "Lector del futuro",
-      "description": "Lee 3 clásicos de ciencia ficción."
+      "description": "Lee 3 clásicos de ciencia ficción.",
+      "title_en": "Reader from the future",
+      "description_en": "Read 3 science fiction classics."
     },
     {
       "id": "novela-negra",
@@ -747,7 +880,9 @@
       "points": 250,
       "icon": "search",
       "title": "Detective de sofá",
-      "description": "Lee 3 novelas negras."
+      "description": "Lee 3 novelas negras.",
+      "title_en": "Armchair detective",
+      "description_en": "Read 3 crime novels."
     },
     {
       "id": "goty-2026",
@@ -763,8 +898,11 @@
         "id": "goty-2026",
         "name": "Jurado 2026",
         "icon": "emoji-events",
-        "color": "#F2C14E"
-      }
+        "color": "#F2C14E",
+        "name_en": "2026 juror"
+      },
+      "title_en": "GOTY 2026 contenders",
+      "description_en": "Finish 2 of the 2026 Game of the Year nominees."
     }
   ]
 }
