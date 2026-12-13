@@ -92,6 +92,19 @@ const resolvers = {
   async igdb(s) {
     return (await igdb(`fields name,cover.url,first_release_date; ${s.query}`)).map(igdbItem).map((x) => ({ ...x, _game: true }));
   },
+  // IGDB cambió "category" por "game_type": se prueba uno, luego el otro y, si no, sin filtrar
+  // (0 = juego principal, 8 = remake, 9 = remasterización)
+  async _gamesByIds(ids, extra, fields) {
+    for (const typeFilter of ['& game_type = (0,8,9)', '& category = (0,8,9)', '']) {
+      const out = [];
+      for (let i = 0; i < ids.length; i += 200) {
+        out.push(...await igdb(`fields ${fields}; where id = (${ids.slice(i, i + 200).join(',')}) & version_parent = null & cover != null ${extra} ${typeFilter}; limit 200;`));
+      }
+      console.log(`    ${ids.length} ids -> ${out.length} juegos (${typeFilter || 'sin filtro de tipo'})`);
+      if (out.length) return out;
+    }
+    return [];
+  },
   // Juegos de una compañía (por nombre exacto), los más valorados por la gente
   async igdb_company(s) {
     const c = (await igdb(`fields id,name; where name = "${s.name.replace(/"/g, '')}";`, 'companies'))[0];
@@ -99,10 +112,8 @@ const resolvers = {
     const role = s.role === 'developer' ? 'developer = true' : s.role === 'publisher' ? 'publisher = true' : '(developer = true | publisher = true)';
     const inv = await igdb(`fields game; where company = ${c.id} & ${role}; limit 500;`, 'involved_companies');
     const ids = [...new Set(inv.map((x) => x.game).filter(Boolean))];
-    const out = [];
-    for (let i = 0; i < ids.length; i += 200) {
-      out.push(...await igdb(`fields name,cover.url,first_release_date,total_rating_count; where id = (${ids.slice(i, i + 200).join(',')}) & version_parent = null & cover != null & total_rating_count >= ${s.minVotes || 50} & category = (0,8,9); limit 200;`));
-    }
+    console.log(`    ${c.name} (id ${c.id}): ${ids.length} juegos asociados`);
+    const out = await resolvers._gamesByIds(ids, `& total_rating_count >= ${s.minVotes || 50}`, 'name,cover.url,first_release_date,total_rating_count');
     return out.sort((a, b) => (b.total_rating_count || 0) - (a.total_rating_count || 0)).map((g) => ({ ...igdbItem(g), _game: true }));
   },
   // Saga: franquicia o serie de IGDB por nombre, en orden de salida (solo juegos principales y remakes)
@@ -116,10 +127,7 @@ const resolvers = {
       ids = col?.games || [];
     }
     if (!ids.length) { console.warn(`  Saga no encontrada: ${s.name}`); return []; }
-    const out = [];
-    for (let i = 0; i < ids.length; i += 200) {
-      out.push(...await igdb(`fields name,cover.url,first_release_date,total_rating_count,category; where id = (${ids.slice(i, i + 200).join(',')}) & version_parent = null & cover != null & first_release_date != null & category = (0,8,9) & total_rating_count >= ${s.minVotes || 5}; limit 200;`));
-    }
+    const out = await resolvers._gamesByIds(ids, `& first_release_date != null & total_rating_count >= ${s.minVotes || 5}`, 'name,cover.url,first_release_date,total_rating_count');
     const exclude = (s.exclude || []).map((x) => x.toLowerCase());
     return out.filter((g) => !exclude.some((x) => g.name.toLowerCase().includes(x)))
       .sort((a, b) => a.first_release_date - b.first_release_date).map((g) => ({ ...igdbItem(g), _game: true }));
