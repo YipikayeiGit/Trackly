@@ -6,12 +6,13 @@ import { db } from '../../config/firebase';
 import { syncMyPublicProfile } from '../../services/userDirectory';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { auth } from '../../config/firebase';
 import { C, imageOfItem, openItem } from '../../config/theme';
 import { getMyGamification, clearDiscoverCache, getMyLocalData, getFollowedLists } from '../../services/discoverService';
 import { getFriends, myDisplayName, invalidateFriends } from '../../services/socialService';
-import { FIELD_BY_TYPE, DONE_STATUS, doneTime } from '../../shared/missionsEngine';
+import { FIELD_BY_TYPE, DONE_STATUS } from '../../shared/missionsEngine';
 import customListsService from '../../services/customListsService';
 import Avatar from '../../components/social/Avatar';
 import RecommendationsStrip from '../../components/social/RecommendationsStrip';
@@ -33,7 +34,6 @@ export default function ProfileScreen({ navigation }) {
   const [photo, setPhoto] = useState(null);
   const [picker, setPicker] = useState(false);
   const [posters, setPosters] = useState([]);
-  const [yearCounts, setYearCounts] = useState(null);
   const { width } = useWindowDimensions();
   const user = auth.currentUser;
   const isGuest = !user || user.isAnonymous;
@@ -65,13 +65,6 @@ export default function ProfileScreen({ navigation }) {
         }
       }
       setStats({ done, doing, rated, lists: followed.length + (Array.isArray(custom) ? custom.length : 0) });
-      // Lo terminado este año, por tipo (antes estaba en Biblioteca)
-      const y = new Date().getFullYear();
-      const yc = {};
-      for (const [type, field] of Object.entries(FIELD_BY_TYPE)) {
-        yc[type] = (mine[field] || []).filter((it) => it && it.status === DONE_STATUS[type] && doneTime(it) && new Date(doneTime(it)).getFullYear() === y).length;
-      }
-      setYearCounts(yc);
       setFavs(ratedItems.sort((a, b) => Number(b.it.userRating) - Number(a.it.userRating)).slice(0, 10));
       if (!isGuest) {
         setName(await myDisplayName());
@@ -102,6 +95,19 @@ export default function ProfileScreen({ navigation }) {
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.accent} colors={[C.accent]} onRefresh={() => { setRefreshing(true); clearDiscoverCache(); load(); }} />}
       >
+        {/* Rebobinado del año: arriba del todo mientras dure (diciembre y enero) */}
+        {!isGuest && (new Date().getMonth() === 11 || new Date().getMonth() === 0) ? (
+          <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate('Rewind')} style={styles.rewind}>
+            <LinearGradient colors={['#E5533D', '#7A1E4D', '#1A0B2E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            <MaterialIcons name="replay" size={30} color="#fff" />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.rewindTitle}>{tr('Tu Rebobinado {0}', [2026])}</Text>
+              <Text style={styles.rewindSub}>{tr('Tu año en Trackly y todas las novedades de la app')}</Text>
+            </View>
+            <MaterialIcons name="chevron-right" size={26} color="#fff" />
+          </TouchableOpacity>
+        ) : null}
+
         <View style={styles.header}>
           <TouchableOpacity onPress={() => !isGuest && setPicker(true)} activeOpacity={0.85}>
             <Avatar name={displayName} photo={photo || user?.photoURL} size={68} />
@@ -132,12 +138,6 @@ export default function ProfileScreen({ navigation }) {
             </View>
           ))}
         </View>
-        {yearCounts ? (
-          <Text style={styles.yearLine}>{tr("En {0}: {1}", [
-              new Date().getFullYear(),
-              [['movie', 'películas'], ['tv', 'series'], ['game', 'juegos'], ['book', 'libros']].filter(([t]) => yearCounts[t]).map(([t, l]) => `${yearCounts[t]} ${l}`).join(' · ') || tr("aún nada terminado")
-            ])}</Text>
-        ) : null}
 
         {g ? (
           <TouchableOpacity style={styles.levelCard} activeOpacity={0.85} onPress={() => navigation.navigate('Missions')}>
@@ -231,7 +231,6 @@ export default function ProfileScreen({ navigation }) {
         {!isGuest ? <RecommendationsStrip navigation={navigation} title={tr("Recomendaciones recibidas")} /> : null}
 
         <View style={[styles.card, { marginTop: 22, paddingVertical: 0 }]}>
-          <MenuRow icon="replay" label={tr('Tu Rebobinado {0}', [2026])} onPress={() => navigation.navigate('Rewind')} color={C.accent} />
           <MenuRow icon="flag" label={tr("Misiones")} onPress={() => navigation.navigate('Missions')} color={C.gold} />
           <MenuRow icon="explore" label={tr("Explorar listas")} onPress={() => navigation.navigate('PublicLists')} />
           {!isGuest ? <MenuRow icon="person-add-alt" label={tr("Siguiendo")} onPress={() => navigation.navigate('Following')} /> : null}
@@ -294,6 +293,9 @@ const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center' },
   statNum: { color: C.text, fontSize: 20, fontWeight: '800' },
   statLabel: { color: C.muted, fontSize: 12, marginTop: 2 },
+  rewind: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 8, marginBottom: 6, borderRadius: 16, overflow: 'hidden', padding: 14 },
+  rewindTitle: { color: '#fff', fontWeight: '900', fontSize: 16 },
+  rewindSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 2 },
   yearLine: { color: C.muted, fontSize: 13, fontWeight: '600', marginHorizontal: 16, marginTop: 10, textAlign: 'center' },
   levelCard: { backgroundColor: C.surface, borderRadius: 16, marginHorizontal: 16, marginTop: 12, padding: 14 },
   levelTop: { flexDirection: 'row', alignItems: 'center' },

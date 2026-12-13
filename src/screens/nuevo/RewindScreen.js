@@ -10,11 +10,12 @@ import * as Sharing from 'expo-sharing';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C, TYPE_META } from '../../config/theme';
 import { getMyLocalData, getMyGamification } from '../../services/discoverService';
-import { getFriends } from '../../services/socialService';
-import { computeRewind, REWIND_YEAR } from '../../services/rewindService';
+import { getFriends, getEnabledTypes } from '../../services/socialService';
+import { checkProgress } from '../../services/progressService';
+import { computeRewind, REWIND_SEEN_KEY } from '../../services/rewindService';
 import { tr, locale } from '../../i18n/tr';
 
-export const REWIND_SEEN_KEY = `rewind${REWIND_YEAR}.seen`;
+export { REWIND_SEEN_KEY };
 const DURATION = 7000;
 const TYPE_ICON = { movie: 'movie', tv: 'tv', game: 'sports-esports', book: 'menu-book' };
 
@@ -61,33 +62,52 @@ const CountUp = ({ active, to, delay = 200, style, suffix = '' }) => {
   return <Text style={style}>{n.toLocaleString(locale())}{suffix}</Text>;
 };
 
-// Confeti que cae
-const Confetti = ({ active, count = 26 }) => {
-  const { width, height } = useWindowDimensions();
-  const bits = useMemo(() => Array.from({ length: count }, (_, i) => ({
-    x: Math.random() * width, delay: Math.random() * 900, rot: Math.random() * 360, size: 6 + Math.random() * 8,
-    color: ['#F2C14E', '#E5533D', '#5B8DEF', '#9AD1A0', '#D9A3E6', '#F4F1EA'][i % 6], drift: (Math.random() - 0.5) * 120,
-  })), [width, count]);
+// Confeti que cae: cada trozo a su ritmo, con salidas escalonadas
+const ConfettiBit = ({ b, height }) => {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!active) { v.setValue(0); return; }
-    Animated.timing(v, { toValue: 1, duration: 3200, easing: Easing.in(Easing.quad), useNativeDriver: true }).start();
-  }, [active]);
+    let alive = true;
+    const run = (first) => {
+      v.setValue(0);
+      Animated.timing(v, { toValue: 1, duration: b.dur, delay: first ? b.delay : Math.random() * 400, easing: Easing.linear, useNativeDriver: true })
+        .start(({ finished }) => { if (finished && alive && b.loops-- > 0) run(false); });
+    };
+    run(true);
+    return () => { alive = false; v.stopAnimation(); };
+  }, []);
+  return (
+    <Animated.View
+      style={{
+        position: 'absolute', left: b.x, top: -30, width: b.size, height: b.size * (b.round ? 1 : 1.7), borderRadius: b.round ? b.size / 2 : 2, backgroundColor: b.color,
+        opacity: v.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0] }),
+        transform: [
+          { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, height + 60] }) },
+          { translateX: v.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, b.sway, 0, -b.sway, 0] }) },
+          { rotate: v.interpolate({ inputRange: [0, 1], outputRange: [`${b.rot}deg`, `${b.rot + b.spin}deg`] }) },
+          { scaleX: v.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [1, 0.3, 1, 0.3, 1] }) },
+        ],
+      }}
+    />
+  );
+};
+const Confetti = ({ active, count = 34 }) => {
+  const { width, height } = useWindowDimensions();
+  const bits = useMemo(() => Array.from({ length: count }, (_, i) => ({
+    x: Math.random() * width,
+    delay: Math.random() * 2200,
+    dur: 2600 + Math.random() * 2600,
+    rot: Math.random() * 360,
+    spin: (Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 540),
+    sway: 12 + Math.random() * 30,
+    size: 6 + Math.random() * 7,
+    round: Math.random() > 0.7,
+    loops: 1 + Math.floor(Math.random() * 2),
+    color: ['#F2C14E', '#E5533D', '#5B8DEF', '#9AD1A0', '#D9A3E6', '#F4F1EA'][i % 6],
+  })), [width, count]);
+  if (!active) return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {bits.map((b, i) => (
-        <Animated.View
-          key={i}
-          style={{
-            position: 'absolute', left: b.x, top: -20, width: b.size, height: b.size * 1.6, borderRadius: 2, backgroundColor: b.color,
-            transform: [
-              { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, height + 60] }) },
-              { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, b.drift] }) },
-              { rotate: v.interpolate({ inputRange: [0, 1], outputRange: [`${b.rot}deg`, `${b.rot + 540}deg`] }) },
-            ],
-          }}
-        />
-      ))}
+      {bits.map((b, i) => <ConfettiBit key={i} b={b} height={height} />)}
     </View>
   );
 };
@@ -139,10 +159,11 @@ const buildSlides = (r) => {
   s.push({ id: 'intro', bg: ['#E5533D', '#7A1E4D', '#1A0B2E'], blobs: ['#F2C14E55', '#5B8DEF44'] });
   if (r.total) {
     s.push({ id: 'total', bg: ['#1B2A6B', '#3A1C71', '#0F0F11'], blobs: ['#5B8DEF55', '#E5533D33'] });
-    if (r.hours > 0) s.push({ id: 'hours', bg: ['#0B3D2E', '#14532D', '#0F0F11'], blobs: ['#9AD1A055', '#F2C14E33'] });
+    if (r.hours > 0 && (r.types || []).some((t) => t === 'movie' || t === 'tv')) s.push({ id: 'hours', bg: ['#0B3D2E', '#14532D', '#0F0F11'], blobs: ['#9AD1A055', '#F2C14E33'] });
     s.push({ id: 'month', bg: ['#4A1D96', '#1E1B4B', '#0F0F11'], blobs: ['#D9A3E655', '#5B8DEF33'] });
     if (r.genres.length) s.push({ id: 'genres', bg: ['#7C2D12', '#431407', '#0F0F11'], blobs: ['#F2C14E44', '#E5533D44'] });
-    if (r.top.length) s.push({ id: 'top', bg: ['#111827', '#1F2937', '#0F0F11'], blobs: ['#F2C14E33', '#E5533D33'] });
+    const TOP_BG = { movie: ['#7F1D1D', '#1F2937', '#0F0F11'], tv: ['#3B0764', '#1E1B4B', '#0F0F11'], game: ['#14532D', '#0F172A', '#0F0F11'], book: ['#78350F', '#1C1917', '#0F0F11'] };
+    Object.keys(r.topByType || {}).forEach((t) => s.push({ id: `top-${t}`, type: t, bg: TOP_BG[t], blobs: ['#F2C14E33', '#E5533D33'] }));
   }
   s.push({ id: 'persona', bg: ['#BE185D', '#6D28D9', '#0F0F11'], blobs: ['#F2C14E44', '#5B8DEF44'] });
   if (r.soulmate) s.push({ id: 'friend', bg: ['#0E7490', '#1E3A8A', '#0F0F11'], blobs: ['#9AD1A044', '#D9A3E644'] });
@@ -157,6 +178,30 @@ const Kicker = ({ children }) => <Text style={styles.kicker}>{children}</Text>;
 
 function Slide({ slide, active, r, width }) {
   const posterW = Math.min(150, (width - 64) / 3);
+  if (slide.id.startsWith('top-')) {
+    const list = r.topByType[slide.type] || [];
+    const kick = { movie: tr('TUS MEJORES PELÍCULAS'), tv: tr('TUS MEJORES SERIES'), game: tr('TUS MEJORES JUEGOS'), book: tr('TUS MEJORES LIBROS') }[slide.type];
+    return (
+      <View style={styles.center}>
+        <Rise active={active}><Kicker>{kick}</Kicker></Rise>
+        <View style={styles.posters}>
+          {list.map((p, i) => {
+            const n = list.length;
+            const rot = n === 1 ? 0 : n === 2 ? [-6, 6][i] : [-8, 0, 8][i];
+            const mid = n === 3 && i === 1;
+            return (
+              <Pop key={`${p.type}-${p.id}`} active={active} delay={300 + i * 250} style={{ marginHorizontal: -6, zIndex: mid ? 2 : 1, transform: [{ rotate: `${rot}deg` }, { translateY: mid ? -12 : 0 }] }}>
+                {p.image ? <Image source={{ uri: p.image }} style={[styles.poster, { width: posterW, height: posterW * 1.5 }]} /> : <View style={[styles.poster, { width: posterW, height: posterW * 1.5 }]} />}
+                <View style={styles.posterRate}><Text style={styles.posterRateText}>★ {p.rating}</Text></View>
+              </Pop>
+            );
+          })}
+        </View>
+        <Rise active={active} delay={1100}><Text style={styles.lead} numberOfLines={2}>{tr('Tu número uno: {0}', [list[0].title])}</Text></Rise>
+        <Rise active={active} delay={1400}><Text style={styles.sub}>{tr('Terminaste {0} este año.', [r.byType[slide.type] === 1 ? tr('1 título') : tr('{0} títulos', [r.byType[slide.type]])])}</Text></Rise>
+      </View>
+    );
+  }
   switch (slide.id) {
     case 'intro':
       return (
@@ -219,25 +264,6 @@ function Slide({ slide, active, r, width }) {
           ))}
         </View>
       );
-    case 'top':
-      return (
-        <View style={styles.center}>
-          <Rise active={active}><Kicker>{tr('LO QUE MÁS TE GUSTÓ')}</Kicker></Rise>
-          <View style={styles.posters}>
-            {r.top.slice(0, 3).map((p, i) => {
-              const rot = [-8, 0, 8][i];
-              return (
-                <Pop key={`${p.type}-${p.id}`} active={active} delay={300 + i * 250} style={{ marginHorizontal: -6, zIndex: i === 1 ? 2 : 1, transform: [{ rotate: `${rot}deg` }, { translateY: i === 1 ? -12 : 0 }] }}>
-                  {p.image ? <Image source={{ uri: p.image }} style={[styles.poster, { width: posterW, height: posterW * 1.5 }]} /> : <View style={[styles.poster, { width: posterW, height: posterW * 1.5 }]} />}
-                  <View style={styles.posterRate}><Text style={styles.posterRateText}>★ {p.rating}</Text></View>
-                </Pop>
-              );
-            })}
-          </View>
-          <Rise active={active} delay={1200}><Text style={styles.lead} numberOfLines={2}>{tr('Tu número uno: {0}', [r.top[0].title])}</Text></Rise>
-          {r.avg ? <Rise active={active} delay={1500}><Text style={styles.sub}>{tr('Tu nota media del año: {0}/10', [String(r.avg).replace('.', locale() === 'es-ES' ? ',' : '.')])}</Text></Rise> : null}
-        </View>
-      );
     case 'persona':
       return (
         <View style={styles.center}>
@@ -260,25 +286,23 @@ function Slide({ slide, active, r, width }) {
           <Rise active={active} delay={900}><Text style={styles.lead}>{r.soulmate.common === 1 ? tr('Habéis coincidido en 1 título este año.') : tr('Habéis coincidido en {0} títulos este año.', [r.soulmate.common])}</Text></Rise>
         </View>
       );
-    case 'level':
+    case 'level': {
+      const how = (r.types || []).map((t) => ({ movie: tr('viendo películas'), tv: tr('terminando series'), game: tr('pasándote juegos'), book: tr('leyendo libros') }[t])).filter(Boolean);
+      const howText = how.length > 1 ? `${how.slice(0, -1).join(', ')} ${tr('y')} ${how[how.length - 1]}` : how[0] || '';
       return (
         <View style={styles.center}>
-          <Confetti active={active} count={18} />
-          <Rise active={active}><Kicker>{tr('TU AÑO EN MISIONES')}</Kicker></Rise>
-          <Pop active={active} delay={250} style={styles.levelCircle}>
+          <Confetti active={active} count={22} />
+          <Rise active={active}><Kicker>{tr('NOVEDAD: NIVELES')}</Kicker></Rise>
+          <Rise active={active} delay={150}><Text style={styles.lead}>{tr('Ahora en Trackly subes de nivel {0} y cumpliendo misiones.', [howText])}</Text></Rise>
+          <Pop active={active} delay={600} style={styles.levelCircle}>
             <Text style={styles.levelSmall}>{tr('NIVEL')}</Text>
             <Text style={styles.levelNum}>{r.level}</Text>
           </Pop>
-          <View style={styles.statRow}>
-            {[[r.points, tr('puntos')], [r.missionsDone, tr('misiones')], [r.badges, tr('insignias')]].map(([n, l], i) => (
-              <Rise key={l} active={active} delay={700 + i * 200} style={styles.statBox}>
-                <CountUp active={active} to={n} delay={700 + i * 200} style={styles.statNum} />
-                <Text style={styles.statLabel}>{l}</Text>
-              </Rise>
-            ))}
-          </View>
+          <Rise active={active} delay={1000}><Text style={styles.lead}>{tr('Con lo que ya llevabas, empiezas en el nivel {0}.', [r.level])}</Text></Rise>
+          <Rise active={active} delay={1400}><Text style={styles.sub}>{tr('Y hemos metido muchas cosas más…')}</Text></Rise>
         </View>
       );
+    }
     case 'news': {
       const feats = [
         ['people', tr('Social de verdad'), tr('Me gusta, comentarios, recomendaciones y el feed de tus amigos.')],
@@ -352,14 +376,17 @@ export default function RewindScreen({ navigation }) {
 
   useEffect(() => {
     (async () => {
-      const [mine, gam, friends] = await Promise.all([
+      const [mine, gam, friends, types] = await Promise.all([
         getMyLocalData().catch(() => ({})),
         getMyGamification().catch(() => null),
         getFriends().catch(() => []),
+        getEnabledTypes().catch(() => null),
       ]);
-      setR(computeRewind(mine, gam, friends));
-      AsyncStorage.setItem(REWIND_SEEN_KEY, '1').catch(() => {});
+      const enabled = Array.isArray(types) && types.length ? types : ['movie', 'tv', 'game', 'book'];
+      setR(computeRewind(mine, gam, friends, undefined, enabled));
     })();
+    // Se da por visto al cerrarlo; hasta entonces no salen avisos de niveles ni misiones
+    return () => { AsyncStorage.setItem(REWIND_SEEN_KEY, '1').then(() => checkProgress(1500)).catch(() => {}); };
   }, []);
 
   const slides = useMemo(() => (r ? buildSlides(r) : []), [r]);

@@ -5,6 +5,9 @@ import { imageOfItem, titleOfItem } from '../config/theme';
 import { tr } from '../i18n/tr';
 
 export const REWIND_YEAR = 2026;
+export const REWIND_SEEN_KEY = `rewind${REWIND_YEAR}.seen`;
+// El Rebobinado se ofrece en diciembre y enero
+export const rewindWindow = (d = new Date()) => d.getMonth() === 11 || d.getMonth() === 0;
 
 // Minutos aproximados cuando el elemento no trae duración
 const DEFAULT_MIN = { movie: 115, tv: 45 };
@@ -37,10 +40,11 @@ const archetype = (byType, avg, total) => {
   return map[top];
 };
 
-export const computeRewind = (mine, gam, friends = [], year = REWIND_YEAR) => {
+export const computeRewind = (mine, gam, friends = [], year = REWIND_YEAR, types = ['movie', 'tv', 'game', 'book']) => {
   const done = [];
   const byType = { movie: 0, tv: 0, game: 0, book: 0 };
   for (const [type, field] of Object.entries(FIELD_BY_TYPE)) {
+    if (!types.includes(type)) continue;
     for (const it of (mine && mine[field]) || []) {
       if (!it || it.status !== DONE_STATUS[type]) continue;
       const t = doneTime(it);
@@ -79,6 +83,14 @@ export const computeRewind = (mine, gam, friends = [], year = REWIND_YEAR) => {
   const top = [...rated].sort((a, b) => Number(b.it.userRating) - Number(a.it.userRating) || b.t - a.t).slice(0, 5)
     .map((d) => ({ type: d.type, id: d.it.id, title: titleOfItem(d.it), image: imageOfItem(d.it, 'w342'), rating: Number(d.it.userRating) }));
 
+  // Lo mejor de cada categoría (cada una tiene su peso)
+  const topByType = {};
+  for (const t of types) {
+    const list = rated.filter((d) => d.type === t).sort((a, b) => Number(b.it.userRating) - Number(a.it.userRating) || b.t - a.t).slice(0, 3)
+      .map((d) => ({ type: d.type, id: d.it.id, title: titleOfItem(d.it), image: imageOfItem(d.it, 'w342'), rating: Number(d.it.userRating) }));
+    if (list.length) topByType[t] = list;
+  }
+
   // Racha de días seguidos terminando algo
   const days = [...new Set(done.map((d) => new Date(d.t).toDateString()))].map((s) => new Date(s).getTime()).sort((a, b) => a - b);
   let streak = days.length ? 1 : 0;
@@ -111,6 +123,8 @@ export const computeRewind = (mine, gam, friends = [], year = REWIND_YEAR) => {
     topMonth: total ? topMonth : -1,
     genres,
     top,
+    topByType,
+    types,
     avg: Math.round(avg * 10) / 10,
     streak,
     soulmate,

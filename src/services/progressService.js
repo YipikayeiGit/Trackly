@@ -3,6 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth } from '../config/firebase';
 import { getMyGamification } from './discoverService';
 
+import { REWIND_SEEN_KEY, rewindWindow } from './rewindService';
+
 const KEY = 'missionProgress.v2';
 const listeners = new Set();
 let timer = null;
@@ -21,6 +23,9 @@ const run = async () => {
   if (!g) return;
   const key = `${KEY}:${uid}`;
   const prevRaw = await AsyncStorage.getItem(key);
+  // Mientras no se haya visto el Rebobinado (lo primero al estrenar la app nueva), sin avisos:
+  // solo se guarda la foto para no mezclar niveles y misiones con la presentación
+  const rewindPending = rewindWindow() && !(await AsyncStorage.getItem(REWIND_SEEN_KEY));
   const snap = {
     level: g.level,
     points: g.points,
@@ -29,7 +34,7 @@ const run = async () => {
     seasons: Object.fromEntries(g.seasons.map((s) => [s.id, s.done])),
   };
   await AsyncStorage.setItem(key, JSON.stringify(snap));
-  if (!prevRaw) return; // primera vez: solo se guarda la foto, sin avisos
+  if (!prevRaw || rewindPending) return; // primera vez o Rebobinado pendiente: solo se guarda la foto
   const prev = JSON.parse(prevRaw);
   // Solo hay avisos si has terminado algo nuevo. Si cambia el contenido (lista o misión nueva,
   // lista ampliada) y ya tenías vistos sus títulos, se actualiza la foto en silencio.

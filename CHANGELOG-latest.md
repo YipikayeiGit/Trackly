@@ -1,3 +1,3 @@
-Trackly 2.0
+Trackly 2.0.1
 
-Llega tu Rebobinado 2026. Listas y misiones en inglés, noticias en inglés y búsqueda de autores.
+Rebobinado mejorado: lo mejor de cada categoría, presentación de los niveles y nuevo confeti.

@@ -18,7 +18,7 @@ import { getMyGamification, getHomeConfig, getFollowing } from '../../services/d
 import { flyToLibrary } from '../../services/flyToLibrary';
 import WhatToWatch from '../../components/nuevo/WhatToWatch';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { REWIND_SEEN_KEY } from './RewindScreen';
+import { REWIND_SEEN_KEY } from '../../services/rewindService';
 import { ProgressBar } from './MissionsScreen';
 import { saveItem, invalidateLocalListCache } from '../../services/storageService';
 import { checkForNewVersion } from '../../services/versionService';
@@ -68,7 +68,7 @@ export default function InicioScreen({ navigation }) {
   const rewindOn = (() => { const d = new Date(); return d.getMonth() === 11 || d.getMonth() === 0; })();
   useEffect(() => {
     if (!rewindOn || isGuest) return;
-    AsyncStorage.getItem(REWIND_SEEN_KEY).then((v) => { if (!v) setTimeout(() => navigation.navigate('Rewind'), 1200); }).catch(() => {});
+    AsyncStorage.getItem(REWIND_SEEN_KEY).then((v) => { if (!v) setTimeout(() => navigation.navigate('Rewind'), 250); }).catch(() => {});
   }, []);
   const [because, setBecause] = useState({ source: null, items: [] });
   const [news, setNews] = useState([]);
@@ -277,17 +277,6 @@ export default function InicioScreen({ navigation }) {
       >
         <Chips items={chips} value={cat} onChange={(v) => { setCat(v); heroRef.current?.scrollToOffset?.({ offset: 0, animated: false }); }} style={{ marginTop: 4 }} />
 
-        {rewindOn && !isGuest ? (
-          <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate('Rewind')} style={styles.rewind}>
-            <LinearGradient colors={['#E5533D', '#7A1E4D', '#1A0B2E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-            <MaterialIcons name="replay" size={30} color="#fff" />
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={styles.rewindTitle}>{tr('Tu Rebobinado {0} ya está aquí', [2026])}</Text>
-              <Text style={styles.rewindSub}>{tr('Tu año en Trackly y todas las novedades de la app')}</Text>
-            </View>
-            <MaterialIcons name="chevron-right" size={26} color="#fff" />
-          </TouchableOpacity>
-        ) : null}
 
         {/* Tendencias: scroll horizontal de tarjetas grandes que avanza sola hasta que lo tocas */}
         <SectionHeader title={tr("Tendencia esta semana")} />
