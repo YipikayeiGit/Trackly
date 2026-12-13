@@ -11,11 +11,12 @@ import { C, TYPE_META, relativeTime, openItem, normalizeItem, imageUrl } from '.
 import { getEnabledTypes, getFriends, buildActivity } from '../../services/socialService';
 import { getNewsFor, getMyLocalData, getPublicLists, getFollowedLists, setFollowList } from '../../services/discoverService';
 import {
-  getTrending, getBecauseYouWatched, getByProviderMixed, STREAMING, getDigitalReleases, seasonalTheme, getSeasonal, activeHomeSections, getHomeSection,
+  getTrending, getBecauseYouWatched, getByProviderMixed, STREAMING, getDigitalReleases, seasonalTheme, getSeasonal, activeHomeSections, getHomeSection, getReleaseAlerts,
   pickGenreRows, getGenreRow, GAME_ROWS, BOOK_ROWS, getGameRow, getBookRow, pickRows,
 } from '../../services/catalogService';
 import { getMyGamification, getHomeConfig } from '../../services/discoverService';
 import { flyToLibrary } from '../../services/flyToLibrary';
+import WhatToWatch from '../../components/nuevo/WhatToWatch';
 import { ProgressBar } from './MissionsScreen';
 import { saveItem, invalidateLocalListCache } from '../../services/storageService';
 import { checkForNewVersion } from '../../services/versionService';
@@ -58,6 +59,8 @@ export default function InicioScreen({ navigation }) {
   const [cat, setCat] = useState('all');
   const [trending, setTrending] = useState({});
   const [mine, setMine] = useState({});
+  const [releases, setReleases] = useState([]);
+  const [wtwOpen, setWtwOpen] = useState(false);
   const [because, setBecause] = useState({ source: null, items: [] });
   const [news, setNews] = useState([]);
   const [friendsAct, setFriendsAct] = useState([]);
@@ -100,6 +103,7 @@ export default function InicioScreen({ navigation }) {
     ]);
     setMine(m);
     setNews(n);
+    getReleaseAlerts(m, auth.currentUser?.uid).then(setReleases).catch(() => {});
     setFriendsAct(buildActivity(friends, t, 30));
     setFollowed(f);
     // Dos listas sugeridas al azar (primero las que no sigues)
@@ -238,18 +242,27 @@ export default function InicioScreen({ navigation }) {
   const chips = [{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))];
   const heroW = Math.round(width * 0.8);
   const providerKey = `${provider}-${cat}`;
+  const releasesShown = releases.filter((x) => cat === 'all' || x.type === cat);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.topBar}>
         <View style={styles.logoRow}>
-          <View style={styles.logo}><Text style={styles.logoT}>T</Text></View>
+          <Image source={require('../../../assets/logo-small.png')} style={styles.logo} />
           <Text style={styles.logoText}>Trackly</Text>
         </View>
-        <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Search')} hitSlop={6}>
-          <MaterialIcons name="search" size={24} color={C.text} />
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row' }}>
+          {!types.length || types.includes('movie') || types.includes('tv') ? (
+            <TouchableOpacity style={[styles.iconBtn, { marginRight: 10 }]} onPress={() => setWtwOpen(true)} hitSlop={6}>
+              <MaterialIcons name="casino" size={22} color={C.text} />
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Search')} hitSlop={6}>
+            <MaterialIcons name="search" size={24} color={C.text} />
+          </TouchableOpacity>
+        </View>
       </View>
+      <WhatToWatch visible={wtwOpen} onClose={() => setWtwOpen(false)} navigation={navigation} userData={mine} types={types} />
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: 30 }}
@@ -293,6 +306,33 @@ export default function InicioScreen({ navigation }) {
         ) : (
           <View style={[styles.hero, styles.heroEmpty, { marginHorizontal: 16, width: heroW }]}><Text style={styles.muted}>Cargando tendencias…</Text></View>
         )}
+
+        {/* Estrenos de lo tuyo: temporadas nuevas de tus series y pendientes que llegan a plataformas */}
+        {releasesShown.length ? (
+          <>
+            <SectionHeader title="Estrenos de lo tuyo" />
+            <FlatList
+              horizontal
+              data={releasesShown}
+              keyExtractor={(x) => `${x.type}-${x.id}`}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: 16 }}
+              renderItem={({ item: x }) => (
+                <TouchableOpacity style={styles.relCard} activeOpacity={0.85} onPress={() => openItem(navigation, x.type, x.raw)}>
+                  <View>
+                    {x.poster ? <Image source={{ uri: x.poster }} style={styles.relPoster} /> : <View style={[styles.relPoster, { backgroundColor: C.surface2 }]} />}
+                    <View style={[styles.relTag, { backgroundColor: x.upcoming ? C.surface : C.accent }]}>
+                      <Text style={styles.relTagText} numberOfLines={1}>{x.upcoming ? 'PRÓXIMAMENTE' : 'NUEVO'}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.relTitle} numberOfLines={1}>{x.title}</Text>
+                  <Text style={styles.relLabel} numberOfLines={1}>{x.label}</Text>
+                  <Text style={styles.relWhen} numberOfLines={1}>{x.upcoming ? new Date(x.when).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : 'Ya disponible'}</Text>
+                </TouchableOpacity>
+              )}
+            />
+          </>
+        ) : null}
 
         {!isGuest ? <RecommendationsStrip navigation={navigation} /> : null}
 
@@ -462,9 +502,15 @@ export default function InicioScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 },
+  relCard: { width: 120, marginRight: 12 },
+  relPoster: { width: 120, height: 180, borderRadius: 12 },
+  relTag: { position: 'absolute', left: 6, top: 6, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  relTagText: { color: '#fff', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
+  relTitle: { color: C.text, fontWeight: '700', marginTop: 6 },
+  relLabel: { color: C.gold, fontSize: 12, fontWeight: '700', marginTop: 1 },
+  relWhen: { color: C.muted, fontSize: 12 },
   logoRow: { flexDirection: 'row', alignItems: 'center' },
-  logo: { width: 32, height: 32, borderRadius: 9, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  logoT: { color: C.bg, fontWeight: '900', fontSize: 18 },
+  logo: { width: 34, height: 34, borderRadius: 9 },
   logoText: { color: C.text, fontSize: 24, fontWeight: '800', marginLeft: 10, letterSpacing: -0.5 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   hero: { height: 260, borderRadius: 18, overflow: 'hidden', backgroundColor: C.surface },

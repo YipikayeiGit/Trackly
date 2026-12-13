@@ -24,12 +24,17 @@ const run = async () => {
   const snap = {
     level: g.level,
     points: g.points,
+    itemPoints: g.itemPoints,
     missions: Object.fromEntries(g.missions.map((m) => [m.id, { p: m.progress, c: m.completed }])),
     seasons: Object.fromEntries(g.seasons.map((s) => [s.id, s.done])),
   };
   await AsyncStorage.setItem(key, JSON.stringify(snap));
   if (!prevRaw) return; // primera vez: solo se guarda la foto, sin avisos
   const prev = JSON.parse(prevRaw);
+  // Solo hay avisos si has terminado algo nuevo. Si cambia el contenido (lista o misión nueva,
+  // lista ampliada) y ya tenías vistos sus títulos, se actualiza la foto en silencio.
+  if (typeof prev.itemPoints === 'number' && typeof g.itemPoints === 'number' && g.itemPoints <= prev.itemPoints) return;
+  if (typeof prev.itemPoints !== 'number') return;
   const events = [];
   for (const m of g.missions) {
     const before = prev.missions?.[m.id];

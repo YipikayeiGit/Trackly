@@ -541,3 +541,162 @@ export const tvProgressFromCount = (shape, count) => {
   const last = shape.seasons[shape.seasons.length - 1];
   return { season: last.n, episode: last.eps, seasons: shape.seasons.length };
 };
+
+// ---------- Estrenos de lo tuyo ----------
+// Series que has visto o estás viendo con temporada nueva (o a punto de salir) y
+// películas de tus pendientes que llegan a plataformas digitales.
+const inBatches = async (arr, n, fn) => {
+  const out = [];
+  for (let i = 0; i < arr.length; i += n) out.push(...(await Promise.all(arr.slice(i, i + n).map((x) => fn(x).catch(() => null)))));
+  return out;
+};
+const dayMs = 864e5;
+const toMs = (v) => {
+  if (!v) return 0;
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string') return Date.parse(v) || 0;
+  if (v.seconds) return v.seconds * 1000;
+  if (v.toMillis) return v.toMillis();
+  return 0;
+};
+export const getReleaseAlerts = async (userData, uid) => {
+  const key = `releaseAlerts.v1:${uid || 'anon'}`;
+  try {
+    const c = JSON.parse((await AsyncStorage.getItem(key)) || 'null');
+    if (c && Date.now() - c.at < 12 * 3600e3) return c.items;
+  } catch (e) { /* nada */ }
+  const now = Date.now();
+  const touched = (it) => Math.max(toMs(it.watchedAt === 'long_ago' ? 0 : it.watchedAt), toMs(it.updatedAt), toMs(it.timestamp));
+  const shows = (userData?.watchedTVShows || [])
+    .filter((it) => it && (it.status === 'Watched' || it.status === 'Watching'))
+    .sort((a, b) => touched(b) - touched(a)).slice(0, 40);
+  const movies = (userData?.watchedMovies || [])
+    .filter((it) => it && it.status === 'Watchlist')
+    .sort((a, b) => touched(b) - touched(a)).slice(0, 40);
+
+  const tv = await inBatches(shows, 8, async (it) => {
+    const d = await fetchFromTMDB(`/tv/${it.id}`, { language: LANG });
+    if (!d) return null;
+    const base = { type: 'tv', id: d.id, title: d.name || it.title || it.name, poster: d.poster_path ? imageUrl(d.poster_path, 'w342') : null, raw: { ...d, media_type: 'tv' } };
+    const since = touched(it) || 0;
+    const next = d.next_episode_to_air;
+    if (next && next.episode_number === 1 && next.air_date) {
+      const t = Date.parse(next.air_date);
+      if (t - now < 60 * dayMs) return { ...base, t, upcoming: true, label: `Temporada ${next.season_number}`, when: t };
+    }
+    const seasons = (d.seasons || []).filter((x) => x.season_number > 0 && x.air_date);
+    const latest = seasons[seasons.length - 1];
+    if (latest) {
+      const t = Date.parse(latest.air_date);
+      // Temporada estrenada en los últimos 90 días y después de la última vez que tocaste la serie
+      if (now - t < 90 * dayMs && t <= now && t > since && latest.season_number > 1) return { ...base, t, upcoming: false, label: `Temporada ${latest.season_number}`, when: t };
+    }
+    return null;
+  });
+
+  const mv = await inBatches(movies, 8, async (it) => {
+    const d = await fetchFromTMDB(`/movie/${it.id}`, { language: LANG, append_to_response: 'release_dates,watch/providers' });
+    if (!d) return null;
+    const rel = (d.release_dates?.results || []);
+    const digital = (cc) => (rel.find((r) => r.iso_3166_1 === cc)?.release_dates || []).filter((x) => x.type === 4).map((x) => Date.parse(x.release_date)).sort()[0];
+    const t = digital('ES') || digital('US');
+    const prov = d['watch/providers']?.results?.ES;
+    const where = (prov?.flatrate || prov?.rent || prov?.buy || [])[0]?.provider_name || null;
+    const base = { type: 'movie', id: d.id, title: d.title || it.title, poster: d.poster_path ? imageUrl(d.poster_path, 'w342') : null, raw: { ...d, media_type: 'movie' } };
+    if (t && t - now < 30 * dayMs && now - t < 60 * dayMs) return { ...base, t, upcoming: t > now, label: where ? `En ${where}` : 'En digital', when: t };
+    return null;
+  });
+
+  // Primero lo que ya está disponible (más reciente primero) y después lo que llega pronto
+  const items = [...tv, ...mv].filter(Boolean).sort((a, b) => (a.upcoming - b.upcoming) || (a.upcoming ? a.t - b.t : b.t - a.t)).slice(0, 15)
+    .map(({ raw, ...x }) => ({ ...x, raw: { id: raw.id, title: raw.title, name: raw.name, poster_path: raw.poster_path, release_date: raw.release_date, first_air_date: raw.first_air_date, vote_average: raw.vote_average, media_type: raw.media_type } }));
+  AsyncStorage.setItem(key, JSON.stringify({ at: Date.now(), items })).catch(() => {});
+  return items;
+};
+
+// ---------- ¿Qué veo hoy? ----------
+// Elige algo al azar según tus filtros, dando más peso a lo que se parece a lo que has puntuado alto.
+const genreIdsOf = (it) => (it?.genres || it?.genre_ids || []).map((g) => (typeof g === 'object' ? g?.id : g)).filter((x) => x !== undefined && x !== null).map(Number);
+const runtimeOf = (d, type) => (type === 'movie' ? Number(d?.runtime) || 0 : Number((d?.episode_run_time || [])[0]) || Number(d?.last_episode_to_air?.runtime) || 0);
+
+export const pickWhatToWatch = async ({ type = 'movie', genre = null, maxRuntime = 0, source = 'any', exclude = [] }, userData) => {
+  const field = type === 'movie' ? 'watchedMovies' : 'watchedTVShows';
+  const mine = Array.isArray(userData?.[field]) ? userData[field] : [];
+  const inLib = new Set(mine.map((x) => String(x?.id)));
+  const skip = new Set(exclude.map(String));
+  // Afinidad por género: suma de (nota - 5,5) de lo que has puntuado
+  const aff = {};
+  mine.forEach((it) => {
+    const r = Number(it?.userRating) || 0;
+    if (!r) return;
+    genreIdsOf(it).forEach((g) => { aff[g] = (aff[g] || 0) + (r - 5.5); });
+  });
+  const affinity = (ids) => ids.reduce((a, g) => a + (aff[g] || 0), 0);
+  const maxAff = Math.max(1, ...Object.values(aff).map((v) => Math.abs(v)));
+  const topGenres = Object.entries(aff).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g]) => Number(g));
+  const genreName = (g) => GENRES.find((x) => x[type] === g)?.name;
+  const okGenre = (ids) => !genre || ids.includes(genre);
+  const cands = [];
+
+  if (source !== 'new') {
+    const pend = shuffle(mine.filter((x) => x && x.status === 'Watchlist' && !skip.has(String(x.id)))).slice(0, 14);
+    const det = await inBatches(pend, 7, (x) => fetchFromTMDB(`/${type}/${x.id}`, { language: LANG }));
+    det.forEach((d) => {
+      if (!d?.id) return;
+      const ids = (d.genres || []).map((g) => g.id);
+      const rt = runtimeOf(d, type);
+      if (!okGenre(ids) || (maxRuntime && rt && rt > maxRuntime)) return;
+      cands.push({ d, rt, score: 2 + affinity(ids) / maxAff * 2 + (d.vote_average || 0) / 4, reason: 'Lo tienes en pendientes' });
+    });
+  }
+
+  if (source !== 'pending') {
+    const rated = mine.filter((x) => Number(x?.userRating) >= 8).sort((a, b) => b.userRating - a.userRating);
+    const pool = rated.length ? rated : mine.filter((x) => Number(x?.userRating) >= 7);
+    const seeds = shuffle(pool.slice(0, 25)).slice(0, 3);
+    const recs = await inBatches(seeds, 3, async (s) => {
+      const d = await fetchFromTMDB(`/${type}/${s.id}/recommendations`, { language: LANG });
+      return (d?.results || []).map((r) => ({ r, seed: s }));
+    });
+    recs.flat().filter(Boolean).forEach(({ r, seed }) => {
+      if (!r?.id || inLib.has(String(r.id)) || skip.has(String(r.id))) return;
+      if ((r.vote_count || 0) < 150 || (r.vote_average || 0) < 6.5 || !r.poster_path || !okGenre(r.genre_ids || [])) return;
+      cands.push({ d: r, score: 3 + affinity(r.genre_ids || []) / maxAff * 2 + (r.vote_average || 0) / 4, reason: `Porque le diste ${seed.userRating} a ${seed.title || seed.name}` });
+    });
+    const g = genre || (topGenres.length ? topGenres[Math.floor(Math.random() * topGenres.length)] : null);
+    const disc = await fetchFromTMDB(`/discover/${type}`, {
+      language: LANG,
+      sort_by: 'vote_average.desc',
+      'vote_count.gte': type === 'movie' ? '1500' : '400',
+      'vote_average.gte': '7',
+      page: String(1 + Math.floor(Math.random() * 5)),
+      ...(g ? { with_genres: String(g) } : {}),
+      ...(type === 'movie' && maxRuntime ? { 'with_runtime.lte': String(maxRuntime) } : {}),
+      ...(type === 'tv' && maxRuntime ? { 'with_runtime.lte': String(maxRuntime) } : {}),
+    }).catch(() => null);
+    (disc?.results || []).forEach((r) => {
+      if (!r?.id || inLib.has(String(r.id)) || skip.has(String(r.id)) || !r.poster_path) return;
+      cands.push({ d: r, score: 1.5 + affinity(r.genre_ids || []) / maxAff * 2 + (r.vote_average || 0) / 4, reason: g && !genre && genreName(g) ? `Te suele gustar: ${genreName(g)}` : 'Muy bien valorada' });
+    });
+  }
+
+  // Sorteo con peso, comprobando la duración de lo que no la traía
+  const seen = new Set();
+  const list = cands.filter((c) => !seen.has(c.d.id) && seen.add(c.d.id));
+  for (let tries = 0; tries < 8 && list.length; tries++) {
+    const total = list.reduce((a, c) => a + Math.max(0.3, c.score), 0);
+    let x = Math.random() * total;
+    let idx = 0;
+    for (; idx < list.length - 1; idx++) { x -= Math.max(0.3, list[idx].score); if (x <= 0) break; }
+    const c = list.splice(idx, 1)[0];
+    let rt = c.rt;
+    let d = c.d;
+    if (!rt) {
+      const full = await fetchFromTMDB(`/${type}/${d.id}`, { language: LANG }).catch(() => null);
+      if (full) { rt = runtimeOf(full, type); d = { ...d, ...full }; }
+    }
+    if (maxRuntime && rt && rt > maxRuntime) continue;
+    return { type, reason: c.reason, runtime: rt, raw: { ...d, media_type: type } };
+  }
+  return null;
+};

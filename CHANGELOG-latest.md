@@ -1,3 +1,3 @@
-Trackly 1.6.4
+Trackly 1.7.0
 
-Barra de progreso en tus listas y animación al añadir a pendientes.
+Nuevo: ¿Qué veo hoy? (botón del dado en Inicio) y Estrenos de lo tuyo. Feed más uniforme y logo nuevo.

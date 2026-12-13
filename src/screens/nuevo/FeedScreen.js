@@ -200,9 +200,9 @@ export default function FeedScreen({ navigation }) {
   ));
 
   const Post = ({ g, children }) => (
-    <View style={[styles.post, g.next && { borderBottomWidth: 0, paddingBottom: 4 }, g.prev && { paddingTop: 6 }]}>
+    <View style={[styles.post, g.next && { borderBottomWidth: 0 }]}>
       {g.prev || g.next ? (
-        <View pointerEvents="none" style={[styles.rail, { top: g.prev ? 0 : 50, bottom: g.next ? 0 : undefined, height: g.next ? undefined : 23 }]} />
+        <View pointerEvents="none" style={[styles.rail, { top: g.prev ? 0 : 50, bottom: g.next ? 0 : undefined, height: g.next ? undefined : 31 }]} />
       ) : null}
       {children}
     </View>
@@ -212,7 +212,8 @@ export default function FeedScreen({ navigation }) {
     const prevA = index > 0 ? visibleData[index - 1] : null;
     const nextA = visibleData[index + 1];
     const g = { prev: !!prevA && prevA.ownerId === a.ownerId, next: !!nextA && nextA.ownerId === a.ownerId };
-    const indent = g.prev || g.next ? { marginLeft: 44 } : null;
+    // Todas las publicaciones con el mismo sangrado; las seguidas solo añaden la línea y el punto
+    const indent = { marginLeft: 44 };
     if (a.kind === 'mission') {
       const color = a.mission.badge?.color || C.gold;
       return (
@@ -423,7 +424,7 @@ const styles = StyleSheet.create({
   storyName: { color: C.text, fontSize: 11, marginTop: 3 },
   post: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-  dotCol: { width: 34, alignItems: 'center' },
+  dotCol: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.accent, borderWidth: 2, borderColor: C.bg },
   rail: { position: 'absolute', left: 32, width: 2, backgroundColor: C.border },
   headText: { color: C.muted, fontSize: 14, flex: 1, marginLeft: 10 },
