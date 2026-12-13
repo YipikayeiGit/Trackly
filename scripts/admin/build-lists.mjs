@@ -132,7 +132,11 @@ const resolvers = {
     const match = (s.match || []).map((x) => x.toLowerCase());
     // Fuera los cruces con otras sagas (Smash Bros., Marvel vs. Capcom…) y lo que se pida excluir
     return out.filter((g) => !exclude.some((x) => g.name.toLowerCase().includes(x)) && (!match.length || match.some((x) => g.name.toLowerCase().includes(x))))
-      .sort((a, b) => a.first_release_date - b.first_release_date).map((g) => ({ ...igdbItem(g), _game: true }));
+      .filter((g) => !/remaster|hd edition|definitive edition|hd collection|collection$/i.test(g.name))
+      .sort((a, b) => a.first_release_date - b.first_release_date)
+      // Mismo nombre en menos de 8 años = relanzamiento: se queda el original
+      .filter((g, i, arr) => !arr.slice(0, i).some((p) => p.name.toLowerCase() === g.name.toLowerCase() && g.first_release_date - p.first_release_date < 8 * 365 * 86400))
+      .map((g) => ({ ...igdbItem(g), _game: true }));
   },
   async igdb_titles(s) {
     const out = [];
