@@ -9,7 +9,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { C, TYPE_META, imageOfItem, titleOfItem, yearOfItem, openItem, imageUrl } from '../../config/theme';
 import { getEnabledTypes } from '../../services/socialService';
 import { getMyLocalData, getFollowedLists, getPublicLists } from '../../services/discoverService';
-import { FIELD_BY_TYPE, DONE_STATUS, doneTime } from '../../shared/missionsEngine';
+import { FIELD_BY_TYPE, DONE_STATUS, doneTime, completedOf, normTitle } from '../../shared/missionsEngine';
 import customListsService from '../../services/customListsService';
 import { Chips, Poster, StarsView } from '../../components/nuevo/UI';
 
@@ -144,6 +144,41 @@ export default function BibliotecaScreen({ navigation }) {
     ...(groups.abandoned.length ? [{ id: 'abandoned', label: 'Abandonados', n: groups.abandoned.length }] : []),
   ];
 
+  // Progreso de cada lista: cuántos de sus títulos has terminado
+  const doneSets = useMemo(() => {
+    const out = {};
+    for (const t of ['movie', 'tv', 'game', 'book']) {
+      const c = completedOf(mine, t);
+      out[t] = { ids: new Set(c.map((x) => x.id)), titles: new Set(c.map((x) => x.n)) };
+    }
+    return out;
+  }, [mine]);
+  const typeOf = (x) => {
+    const v = String(x || '').toLowerCase();
+    if (v.startsWith('movie') || v === 'film') return 'movie';
+    if (v.startsWith('tv') || v.startsWith('serie') || v === 'show') return 'tv';
+    if (v.startsWith('game') || v.startsWith('juego')) return 'game';
+    if (v.startsWith('book') || v.startsWith('libro')) return 'book';
+    return null;
+  };
+  const isDoneIn = (t, it) => {
+    const set = doneSets[t];
+    if (!set || !it) return false;
+    if (t === 'book') return set.titles.has(normTitle(it.title || it.name)) || set.ids.has(String(it.id));
+    return set.ids.has(String(it.id));
+  };
+  const progressOf = (items, fixedType) => {
+    const arr = items || [];
+    const done = arr.filter((it) => isDoneIn(fixedType || typeOf(it.type || it.mediaType), it)).length;
+    return { done, total: arr.length };
+  };
+  const ProgressBar = ({ p }) => (p.total ? (
+    <View style={styles.listBarRow}>
+      <View style={styles.listBar}><View style={{ width: `${(p.done / p.total) * 100}%`, height: 4, borderRadius: 2, backgroundColor: p.done === p.total ? C.green : C.accent }} /></View>
+      <Text style={styles.listBarText}>{p.done}/{p.total}</Text>
+    </View>
+  ) : null);
+
   const tile = (img, k) => (img ? <Image key={k} source={{ uri: img }} style={styles.tile} /> : <View key={k} style={[styles.tile, { backgroundColor: C.surface2 }]} />);
 
   return (
@@ -273,6 +308,7 @@ export default function BibliotecaScreen({ navigation }) {
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.rowTitle} numberOfLines={1}>{l.title}</Text>
               <Text style={styles.rowMeta}>{(l.items || []).length} títulos · lista pública</Text>
+              <ProgressBar p={progressOf(l.items, l.type)} />
             </View>
             <MaterialIcons name="public" size={18} color={C.muted} />
           </TouchableOpacity>
@@ -283,6 +319,7 @@ export default function BibliotecaScreen({ navigation }) {
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.rowTitle} numberOfLines={1}>{l.name}</Text>
               <Text style={styles.rowMeta}>{(l.items || []).length} títulos</Text>
+              <ProgressBar p={progressOf(l.items)} />
             </View>
             <MaterialIcons name="chevron-right" size={22} color={C.faint} />
           </TouchableOpacity>
@@ -319,6 +356,9 @@ const styles = StyleSheet.create({
   yearStat: { flex: 1 },
   yearNum: { color: C.text, fontSize: 26, fontWeight: '800' },
   yearLabel: { color: C.muted, fontSize: 12 },
+  listBarRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+  listBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.surface2, overflow: 'hidden' },
+  listBarText: { color: C.muted, fontSize: 11, fontWeight: '700', marginLeft: 8 },
   tabs: { flexDirection: 'row', marginHorizontal: 16, marginTop: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   tab: { paddingVertical: 10, marginRight: 20, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: C.accent },

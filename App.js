@@ -33,6 +33,8 @@ import FeedScreen from './src/screens/nuevo/FeedScreen';
 import InicioScreen from './src/screens/nuevo/InicioScreen';
 import SearchScreen from './src/screens/nuevo/SearchScreen';
 import BibliotecaScreen from './src/screens/nuevo/BibliotecaScreen';
+import { FlyLayer, LibraryTabIcon } from './src/components/nuevo/FlyLayer';
+import { setTabsVisible } from './src/services/flyToLibrary';
 import SettingsScreen from './src/screens/nuevo/SettingsScreen';
 import FriendsScreen from './src/screens/nuevo/FriendsScreen';
 import NotificationsScreen from './src/screens/nuevo/NotificationsScreen';
@@ -127,7 +129,9 @@ const MainTabs = () => {
         tabBarInactiveTintColor: '#8A8A94',
         tabBarStyle: { backgroundColor: '#0F0F11', borderTopColor: '#2C2C33' },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        tabBarIcon: ({ color, size }) => <MaterialIcons name={TAB_ICONS[route.name]} size={size} color={color} />,
+        tabBarIcon: ({ color, size }) => (route.name === 'Biblioteca'
+          ? <LibraryTabIcon name={TAB_ICONS[route.name]} size={size} color={color} />
+          : <MaterialIcons name={TAB_ICONS[route.name]} size={size} color={color} />),
         sceneStyle: { backgroundColor: '#0F0F11' },
       })}
     >
@@ -150,7 +154,7 @@ const AppNavigator = ({ user }) => {
   const { t } = useTranslation();
   
   return (
-    <NavigationContainer>
+    <NavigationContainer onStateChange={(st) => setTabsVisible(st?.routes?.[st.index]?.name === 'Home')}>
       <Stack.Navigator
         initialRouteName={user ? "Home" : "Login"}
         screenOptions={{
@@ -239,6 +243,7 @@ const AppNavigator = ({ user }) => {
         <Stack.Screen name="CustomListDetails" component={CustomListScreen} options={{ title: '' }} />
       </Stack.Navigator>
       <ProgressOverlay />
+      <FlyLayer />
       <NavBarShield />
     </NavigationContainer>
   );

@@ -15,6 +15,7 @@ import {
   pickGenreRows, getGenreRow, GAME_ROWS, BOOK_ROWS, getGameRow, getBookRow, pickRows,
 } from '../../services/catalogService';
 import { getMyGamification, getHomeConfig } from '../../services/discoverService';
+import { flyToLibrary } from '../../services/flyToLibrary';
 import { ProgressBar } from './MissionsScreen';
 import { saveItem, invalidateLocalListCache } from '../../services/storageService';
 import { checkForNewVersion } from '../../services/versionService';
@@ -281,7 +282,7 @@ export default function InicioScreen({ navigation }) {
                     <Text style={styles.heroTitle} numberOfLines={2}>{c.title}</Text>
                     <Text style={styles.heroMeta}>{[c.year, c.rating ? `★ ${c.rating.toFixed(1).replace('.', ',')}` : null].filter(Boolean).join(' · ')}</Text>
                     {overview ? <Text style={styles.heroOverview} numberOfLines={2}>{overview}</Text> : null}
-                    <TouchableOpacity style={[styles.heroBtn, look && { backgroundColor: look.bg }]} onPress={() => !st && addToList(c)} activeOpacity={0.85}>
+                    <TouchableOpacity style={[styles.heroBtn, look && { backgroundColor: look.bg }]} onPress={(e) => { if (st) return; flyToLibrary(e.nativeEvent.pageX, e.nativeEvent.pageY); addToList(c); }} activeOpacity={0.85}>
                       <Text style={[styles.heroBtnText, look && { color: look.fg || '#fff' }]}>{look ? `✓ ${look.label}` : '+ Mi lista'}</Text>
                     </TouchableOpacity>
                   </View>

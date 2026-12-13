@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { flyToLibrary } from '../../services/flyToLibrary';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { WebView } from 'react-native-webview';
@@ -357,7 +358,7 @@ export default function FichaScreen({ navigation, route, type }) {
           {STATES[type].map(([value, label, icon]) => {
             const on = status === value;
             return (
-              <TouchableOpacity key={value} style={[styles.state, on && styles.stateOn]} onPress={() => onState(value)} disabled={saving} activeOpacity={0.85}>
+              <TouchableOpacity key={value} style={[styles.state, on && styles.stateOn]} onPress={(e) => { if (value === 'Watchlist' && status !== 'Watchlist') flyToLibrary(e.nativeEvent.pageX, e.nativeEvent.pageY); onState(value); }} disabled={saving} activeOpacity={0.85}>
                 <MaterialIcons name={icon} size={20} color={on ? C.bg : '#D8D3C8'} />
                 <Text style={[styles.stateText, on && { color: C.bg }]}>{label}</Text>
               </TouchableOpacity>

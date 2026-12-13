@@ -2,6 +2,7 @@
 import React from 'react';
 import { PanResponder, View, Text, TouchableOpacity, Image, ScrollView, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { flyToLibrary } from '../../services/flyToLibrary';
 import { C, TYPE_META } from '../../config/theme';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { saveItem } from '../../services/storageService';
@@ -71,7 +72,7 @@ export function StatusBadge({ status, size = 24, style, onAdd }) {
   if (!look) {
     if (!onAdd) return null;
     return (
-      <TouchableOpacity style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' }, style]} onPress={onAdd} hitSlop={6}>
+      <TouchableOpacity style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' }, style]} onPress={(e) => { flyToLibrary(e.nativeEvent.pageX, e.nativeEvent.pageY); onAdd(); }} hitSlop={6}>
         <MaterialIcons name="add" size={size * 0.7} color="#fff" />
       </TouchableOpacity>
     );

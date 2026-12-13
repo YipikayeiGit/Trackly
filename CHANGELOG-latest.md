@@ -1,3 +1,3 @@
-Trackly 1.6.3
+Trackly 1.6.4
 
-Estrellas deslizando el dedo, buscador y años en la biblioteca, + en las tarjetas de Social y posts seguidos agrupados.
+Barra de progreso en tus listas y animación al añadir a pendientes.
