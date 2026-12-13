@@ -20,6 +20,11 @@ on:
       - '.github/workflows/imdb.yml'
       - 'content/**'
   workflow_dispatch:
+    inputs:
+      playstore:
+        description: 'Generar también el AAB para Play Store'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -56,6 +61,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+
+      # Guarda dependencias y lo ya compilado entre versiones para no empezar de cero
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
 
       - name: Comprobar secret
         env:
@@ -97,7 +107,8 @@ jobs:
         working-directory: android
         env:
           NODE_ENV: production
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        # Para probar: solo arm64 (casi todos los móviles actuales) y caché de Gradle
+        run: ./gradlew assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=arm64-v8a
 
       - name: Guardar APK
         run: |
@@ -105,23 +116,27 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "out/Trackly-v${{ steps.ver.outputs.version }}.apk"
 
       - name: Generar proyecto Android (canal Play Store)
+        if: ${{ inputs.playstore == true }}
         env:
           EXPO_PUBLIC_TRACKLY_CHANNEL: play
         run: npx expo prebuild --platform android --clean --no-install
 
       - name: Configurar firma (Play Store)
+        if: ${{ inputs.playstore == true }}
         run: python3 scripts/configure-signing.py
 
       - name: Compilar AAB (Play Store, sin actualizador propio)
+        if: ${{ inputs.playstore == true }}
         working-directory: android
         env:
           NODE_ENV: production
           EXPO_PUBLIC_TRACKLY_CHANNEL: play
         run: |
-          ./gradlew bundleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+          ./gradlew bundleRelease --no-daemon --build-cache -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
           cp app/build/outputs/bundle/release/app-release.aab "../out/Trackly-v${{ steps.ver.outputs.version }}-playstore.aab"
 
       - name: Comprobar que el AAB no pide instalar paquetes
+        if: ${{ inputs.playstore == true }}
         run: |
           if grep -q "REQUEST_INSTALL_PACKAGES" android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml 2>/dev/null \
              || grep -rq "REQUEST_INSTALL_PACKAGES" android/app/build/intermediates/merged_manifest/release/ 2>/dev/null; then
@@ -147,6 +162,12 @@ jobs:
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Añadir el AAB a la release que ya existe
+        if: ${{ steps.rel.outputs.exists == 'true' && inputs.playstore == true }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "v${{ steps.ver.outputs.version }}" out/*-playstore.aab --clobber
 
       - name: Publicar release
         if: steps.rel.outputs.exists == 'false'
