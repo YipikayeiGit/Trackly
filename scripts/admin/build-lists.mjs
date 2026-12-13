@@ -129,7 +129,9 @@ const resolvers = {
     if (!ids.length) { console.warn(`  Saga no encontrada: ${s.name}`); return []; }
     const out = await resolvers._gamesByIds(ids, `& first_release_date != null & total_rating_count >= ${s.minVotes || 5}`, 'name,cover.url,first_release_date,total_rating_count');
     const exclude = (s.exclude || []).map((x) => x.toLowerCase());
-    return out.filter((g) => !exclude.some((x) => g.name.toLowerCase().includes(x)))
+    const match = (s.match || []).map((x) => x.toLowerCase());
+    // Fuera los cruces con otras sagas (Smash Bros., Marvel vs. Capcom…) y lo que se pida excluir
+    return out.filter((g) => !exclude.some((x) => g.name.toLowerCase().includes(x)) && (!match.length || match.some((x) => g.name.toLowerCase().includes(x))))
       .sort((a, b) => a.first_release_date - b.first_release_date).map((g) => ({ ...igdbItem(g), _game: true }));
   },
   async igdb_titles(s) {

@@ -1430,7 +1430,20 @@
       "source": {
         "kind": "igdb_saga",
         "name": "Resident Evil",
-        "minVotes": 20
+        "minVotes": 40,
+        "match": [
+          "Resident Evil",
+          "Biohazard"
+        ],
+        "exclude": [
+          "Gaiden",
+          "Survivor",
+          "Umbrella Corps",
+          "Operation Raccoon",
+          "Resistance",
+          "Re:Verse",
+          "Mercenaries"
+        ]
       }
     },
     {
@@ -1444,7 +1457,20 @@
       "source": {
         "kind": "igdb_saga",
         "name": "Super Mario",
-        "minVotes": 40
+        "minVotes": 60,
+        "match": [
+          "Super Mario"
+        ],
+        "exclude": [
+          "Kart",
+          "Party",
+          "Paint",
+          "Tennis",
+          "Golf",
+          "Strikers",
+          "Run",
+          "Bros. (1993)"
+        ]
       }
     },
     {
@@ -1458,7 +1484,17 @@
       "source": {
         "kind": "igdb_saga",
         "name": "The Legend of Zelda",
-        "minVotes": 20
+        "minVotes": 40,
+        "match": [
+          "Zelda"
+        ],
+        "exclude": [
+          "Hyrule Warriors",
+          "Cadence",
+          "Tingle",
+          "Triforce Heroes",
+          "Four Swords Adventures"
+        ]
       }
     },
     {
@@ -1472,7 +1508,24 @@
       "source": {
         "kind": "igdb_saga",
         "name": "Final Fantasy",
-        "minVotes": 40
+        "minVotes": 80,
+        "match": [
+          "Final Fantasy"
+        ],
+        "exclude": [
+          "Record Keeper",
+          "Brave Exvius",
+          "Mobius",
+          "Explorers",
+          "Fables",
+          "Chocobo",
+          "Airborne",
+          "Theatrhythm",
+          "Dimensions",
+          "All the Bravest",
+          "Crystal Chronicles: Ring",
+          "Pixel Remaster"
+        ]
       }
     },
     {
@@ -1486,7 +1539,39 @@
       "source": {
         "kind": "igdb_saga",
         "name": "Pokémon",
-        "minVotes": 40
+        "minVotes": 100,
+        "match": [
+          "Pokémon",
+          "Pokemon"
+        ],
+        "exclude": [
+          "Mystery Dungeon",
+          "Ranger",
+          "Snap",
+          "Pinball",
+          "Puzzle",
+          "Trozei",
+          "Café",
+          "Quest",
+          "Rumble",
+          "Stadium",
+          "Unite",
+          "Dash",
+          "Channel",
+          "Link",
+          "Battle Revolution",
+          "Colosseum",
+          "XD",
+          "Masters",
+          "GO",
+          "Shuffle",
+          "Picross",
+          "Detective",
+          "Pokkén",
+          "Smile",
+          "Sleep",
+          "Trading Card"
+        ]
       }
     },
     {
@@ -1500,7 +1585,15 @@
       "source": {
         "kind": "igdb_saga",
         "name": "Metal Gear",
-        "minVotes": 20
+        "minVotes": 40,
+        "match": [
+          "Metal Gear"
+        ],
+        "exclude": [
+          "Acid",
+          "Survive",
+          "Ghost Babel"
+        ]
       }
     },
     {
@@ -1514,7 +1607,15 @@
       "source": {
         "kind": "igdb_saga",
         "name": "Grand Theft Auto",
-        "minVotes": 20
+        "minVotes": 40,
+        "match": [
+          "Grand Theft Auto"
+        ],
+        "exclude": [
+          "Advance",
+          "Mission Pack",
+          "London 1961"
+        ]
       }
     },
     {
@@ -1528,7 +1629,16 @@
       "source": {
         "kind": "igdb_saga",
         "name": "God of War",
-        "minVotes": 20
+        "minVotes": 40,
+        "match": [
+          "God of War"
+        ],
+        "exclude": [
+          "Betrayal",
+          "Mimir",
+          "Collection",
+          "A Call from the Wilds"
+        ]
       }
     }
   ]
