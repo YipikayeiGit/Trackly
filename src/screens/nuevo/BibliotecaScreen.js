@@ -193,20 +193,7 @@ export default function BibliotecaScreen({ navigation }) {
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.accent} colors={[C.accent]} onRefresh={() => { setRefreshing(true); load(); }} />}
       >
-        {/* Tu año */}
-        <View style={styles.yearCard}>
-          <Text style={styles.yearTitle}>Tu {year} en Trackly</Text>
-          <View style={styles.yearRow}>
-            {yearStats.map((s) => (
-              <View key={s.type} style={styles.yearStat}>
-                <Text style={styles.yearNum}>{s.n}</Text>
-                <Text style={styles.yearLabel}>{TYPE_META[s.type].plural.toLowerCase()}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        <Chips items={[{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))]} value={cat} onChange={(v) => { setCat(v); setShowAll(false); }} style={{ marginTop: 14 }} />
+        <Chips items={[{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))]} value={cat} onChange={(v) => { setCat(v); setShowAll(false); }} style={{ marginTop: 4 }} />
 
         <View style={styles.searchBox}>
           <MaterialIcons name="search" size={20} color={C.faint} />
@@ -225,13 +212,17 @@ export default function BibliotecaScreen({ navigation }) {
 
         {searching ? <Text style={styles.searchCount}>{list.length ? `${list.length} ${list.length === 1 ? 'resultado' : 'resultados'}` : 'No hay nada con ese nombre en tu biblioteca'}</Text> : null}
 
-        {!searching ? <View style={styles.tabs}>
-          {tabs.map((t) => (
-            <TouchableOpacity key={t.id} style={[styles.tab, tab === t.id && styles.tabOn]} onPress={() => { setTab(t.id); setShowAll(false); }}>
-              <Text style={[styles.tabText, tab === t.id && styles.tabTextOn]}>{t.label} <Text style={styles.tabNum}>{t.n}</Text></Text>
-            </TouchableOpacity>
-          ))}
-        </View> : null}
+        {!searching ? (
+          <View style={styles.tabs}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 16 }}>
+              {tabs.map((t) => (
+                <TouchableOpacity key={t.id} style={[styles.tab, tab === t.id && styles.tabOn]} onPress={() => { setTab(t.id); setShowAll(false); }}>
+                  <Text style={[styles.tabText, tab === t.id && styles.tabTextOn]}>{t.label} <Text style={styles.tabNum}>{t.n}</Text></Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
 
         {!searching && tab === 'done' ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.periods}>
@@ -359,7 +350,7 @@ const styles = StyleSheet.create({
   listBarRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
   listBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.surface2, overflow: 'hidden' },
   listBarText: { color: C.muted, fontSize: 11, fontWeight: '700', marginLeft: 8 },
-  tabs: { flexDirection: 'row', marginHorizontal: 16, marginTop: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
+  tabs: { marginLeft: 16, marginTop: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   tab: { paddingVertical: 10, marginRight: 20, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: C.accent },
   tabText: { color: C.faint, fontWeight: '700', fontSize: 15 },

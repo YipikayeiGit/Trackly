@@ -60,7 +60,11 @@ export default function CustomListScreen({ route, navigation }) {
     }
   };
 
-  const share = async () => {
+  const share = () => Alert.alert('¿Compartir en Social?', `Tus amigos verán «${list?.name}» en su feed.`, [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Compartir', onPress: doShare },
+  ]);
+  const doShare = async () => {
     try {
       const its = list.items || [];
       const images = its.slice(0, 3).map((it) => imageOfItem({ ...(it.originalData || {}), ...it, poster_path: it.originalData?.poster_path || (typeof it.image === 'string' && it.image.startsWith('/') ? it.image : undefined) }, 'w185'));

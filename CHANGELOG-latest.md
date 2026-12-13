@@ -1,3 +1,3 @@
-Trackly 1.8.2
+Trackly 1.8.3
 
-Guarda en tus listas las listas que comparten tus amigos.
+Biblioteca más limpia, copias editables de listas públicas y confirmación al compartir.

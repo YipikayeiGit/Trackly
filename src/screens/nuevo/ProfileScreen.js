@@ -11,7 +11,7 @@ import { auth } from '../../config/firebase';
 import { C, imageOfItem, openItem } from '../../config/theme';
 import { getMyGamification, clearDiscoverCache, getMyLocalData, getFollowedLists } from '../../services/discoverService';
 import { getFriends, myDisplayName, invalidateFriends } from '../../services/socialService';
-import { FIELD_BY_TYPE, DONE_STATUS } from '../../shared/missionsEngine';
+import { FIELD_BY_TYPE, DONE_STATUS, doneTime } from '../../shared/missionsEngine';
 import customListsService from '../../services/customListsService';
 import Avatar from '../../components/social/Avatar';
 import RecommendationsStrip from '../../components/social/RecommendationsStrip';
@@ -32,6 +32,7 @@ export default function ProfileScreen({ navigation }) {
   const [photo, setPhoto] = useState(null);
   const [picker, setPicker] = useState(false);
   const [posters, setPosters] = useState([]);
+  const [yearCounts, setYearCounts] = useState(null);
   const { width } = useWindowDimensions();
   const user = auth.currentUser;
   const isGuest = !user || user.isAnonymous;
@@ -63,6 +64,13 @@ export default function ProfileScreen({ navigation }) {
         }
       }
       setStats({ done, doing, rated, lists: followed.length + (Array.isArray(custom) ? custom.length : 0) });
+      // Lo terminado este año, por tipo (antes estaba en Biblioteca)
+      const y = new Date().getFullYear();
+      const yc = {};
+      for (const [type, field] of Object.entries(FIELD_BY_TYPE)) {
+        yc[type] = (mine[field] || []).filter((it) => it && it.status === DONE_STATUS[type] && doneTime(it) && new Date(doneTime(it)).getFullYear() === y).length;
+      }
+      setYearCounts(yc);
       setFavs(ratedItems.sort((a, b) => Number(b.it.userRating) - Number(a.it.userRating)).slice(0, 10));
       if (!isGuest) {
         setName(await myDisplayName());
@@ -123,6 +131,11 @@ export default function ProfileScreen({ navigation }) {
             </View>
           ))}
         </View>
+        {yearCounts ? (
+          <Text style={styles.yearLine}>
+            En {new Date().getFullYear()}: {[['movie', 'películas'], ['tv', 'series'], ['game', 'juegos'], ['book', 'libros']].filter(([t]) => yearCounts[t]).map(([t, l]) => `${yearCounts[t]} ${l}`).join(' · ') || 'aún nada terminado'}
+          </Text>
+        ) : null}
 
         {g ? (
           <TouchableOpacity style={styles.levelCard} activeOpacity={0.85} onPress={() => navigation.navigate('Missions')}>
@@ -271,6 +284,7 @@ const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center' },
   statNum: { color: C.text, fontSize: 20, fontWeight: '800' },
   statLabel: { color: C.muted, fontSize: 12, marginTop: 2 },
+  yearLine: { color: C.muted, fontSize: 13, fontWeight: '600', marginHorizontal: 16, marginTop: 10, textAlign: 'center' },
   levelCard: { backgroundColor: C.surface, borderRadius: 16, marginHorizontal: 16, marginTop: 12, padding: 14 },
   levelTop: { flexDirection: 'row', alignItems: 'center' },
   levelBadge: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' },

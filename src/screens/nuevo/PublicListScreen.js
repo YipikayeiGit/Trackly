@@ -11,6 +11,7 @@ import { ProgressBar, MissionCard } from './MissionsScreen';
 import { StatusBadge } from '../../components/nuevo/UI';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { shareList } from '../../services/socialService';
+import customListsService from '../../services/customListsService';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 const FIELD = { movie: 'watchedMovies', tv: 'watchedTVShows', game: 'playedGames', book: 'readBooks' };
@@ -28,7 +29,11 @@ export default function PublicListScreen({ route, navigation }) {
   const cardW = (width - 16 * 2 - 10 * (cols - 1)) / cols;
   const isGuest = !auth.currentUser || auth.currentUser.isAnonymous;
 
-  const share = async () => {
+  const share = () => Alert.alert('¿Compartir en Social?', `Tus amigos verán «${list?.title}» en su feed.`, [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Compartir', onPress: doShare },
+  ]);
+  const doShare = async () => {
     try {
       const its = list?.items || [];
       await shareList({ listId, source: 'public', title: list.title, count: its.length, images: its.slice(0, 3).map((i) => imageUrl(i.image, 'w185')) });
@@ -89,6 +94,44 @@ export default function PublicListScreen({ route, navigation }) {
     }
   };
 
+  // Copia privada y editable de la lista pública (no se actualiza si cambia la original)
+  const copyAsMine = () => {
+    if (isGuest) { Alert.alert('Necesitas una cuenta', 'Crea una cuenta para crear listas.'); return; }
+    Alert.alert(
+      'Crear una copia tuya',
+      `Se creará «${list.title} (mi copia)» en Mis listas. Es privada y puedes añadir o quitar títulos.\n\nOjo: es independiente de la lista pública, así que no recibirá sus cambios.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Crear copia',
+          onPress: async () => {
+            try {
+              const items = (list.items || []).map((i) => ({
+                id: i.id,
+                type: list.type,
+                title: i.title,
+                image: i.image || null,
+                originalData: Object.fromEntries(Object.entries({
+                  id: i.id, title: i.title, name: i.title,
+                  poster_path: typeof i.image === 'string' && i.image.startsWith('/') ? i.image : undefined,
+                  background_image: typeof i.image === 'string' && i.image.startsWith('http') ? i.image : undefined,
+                  release_date: i.year ? `${i.year}-01-01` : undefined,
+                }).filter(([, v]) => v !== undefined)),
+              }));
+              const l = await customListsService.createListWithItems(`${list.title} (mi copia)`, items);
+              Alert.alert('Copia creada', 'Ya la tienes en Mis listas y puedes editarla.', [
+                { text: 'Vale' },
+                { text: 'Abrirla', onPress: () => navigation.push('CustomList', { listId: l.id }) },
+              ]);
+            } catch (e) {
+              Alert.alert('No se pudo crear la copia');
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const Header = (
     <View style={{ paddingBottom: 10 }}>
       {mission ? <MissionCard m={mission} /> : null}
@@ -101,6 +144,13 @@ export default function PublicListScreen({ route, navigation }) {
         <MaterialIcons name={followed ? 'bookmark' : 'bookmark-add'} size={18} color={followed ? C.accent : '#fff'} />
         <Text style={[styles.followText, followed && { color: C.accent }]}>{followed ? 'En mis listas' : 'Añadir a mis listas'}</Text>
       </TouchableOpacity>
+      {!isGuest && (list.items || []).length ? (
+        <TouchableOpacity style={styles.copyBtn} onPress={copyAsMine}>
+          <MaterialIcons name="content-copy" size={16} color={C.text} />
+          <Text style={styles.copyText}>Hacer una copia editable</Text>
+        </TouchableOpacity>
+      ) : null}
+      {followed ? <Text style={styles.copyHint}>Siguiendo la lista pública: se actualiza sola, pero no se puede editar.</Text> : null}
     </View>
   );
 
@@ -150,6 +200,9 @@ export default function PublicListScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
+  copyBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, borderRadius: 12, paddingVertical: 10, marginTop: 8 },
+  copyText: { color: C.text, fontWeight: '700', marginLeft: 6 },
+  copyHint: { color: C.faint, fontSize: 11, marginTop: 6, textAlign: 'center' },
   container: { flex: 1, backgroundColor: C.bg },
   center: { flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
   desc: { color: C.muted, lineHeight: 20, marginTop: 6 },
