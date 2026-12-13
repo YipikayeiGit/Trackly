@@ -1326,6 +1326,210 @@
           ]
         ]
       }
+    },
+    {
+      "id": "juegos-nintendo",
+      "title": "Lo mejor de Nintendo",
+      "description": "Los juegos más jugados que ha desarrollado o editado Nintendo.",
+      "type": "game",
+      "icon": "sports-esports",
+      "color": "#E5533D",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_company",
+        "name": "Nintendo",
+        "minVotes": 150
+      },
+      "limit": 40
+    },
+    {
+      "id": "juegos-capcom",
+      "title": "Lo mejor de Capcom",
+      "description": "De Resident Evil a Monster Hunter: los grandes de Capcom.",
+      "type": "game",
+      "icon": "sports-esports",
+      "color": "#5B8DEF",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_company",
+        "name": "Capcom",
+        "minVotes": 150
+      },
+      "limit": 40
+    },
+    {
+      "id": "juegos-rockstar",
+      "title": "Rockstar Games",
+      "description": "Todos los juegos de Rockstar, de GTA a Red Dead Redemption.",
+      "type": "game",
+      "icon": "sports-esports",
+      "color": "#F2C14E",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_company",
+        "name": "Rockstar Games",
+        "minVotes": 60
+      },
+      "limit": 30
+    },
+    {
+      "id": "juegos-fromsoftware",
+      "title": "FromSoftware",
+      "description": "Souls, Elden Ring, Sekiro y compañía.",
+      "type": "game",
+      "icon": "sports-esports",
+      "color": "#A3A3AD",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_company",
+        "name": "FromSoftware",
+        "role": "developer",
+        "minVotes": 60
+      },
+      "limit": 25
+    },
+    {
+      "id": "juegos-naughty-dog",
+      "title": "Naughty Dog",
+      "description": "Uncharted, The Last of Us, Crash y Jak.",
+      "type": "game",
+      "icon": "sports-esports",
+      "color": "#9AD1A0",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_company",
+        "name": "Naughty Dog",
+        "role": "developer",
+        "minVotes": 60
+      },
+      "limit": 25
+    },
+    {
+      "id": "juegos-square-enix",
+      "title": "Lo mejor de Square Enix",
+      "description": "Final Fantasy, Dragon Quest, Kingdom Hearts y más.",
+      "type": "game",
+      "icon": "sports-esports",
+      "color": "#7FB8E6",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_company",
+        "name": "Square Enix",
+        "minVotes": 150
+      },
+      "limit": 40
+    },
+    {
+      "id": "saga-resident-evil",
+      "title": "Saga Resident Evil",
+      "description": "Todos los Resident Evil principales y sus remakes, por orden de salida.",
+      "type": "game",
+      "icon": "dark-mode",
+      "color": "#B23A2E",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_saga",
+        "name": "Resident Evil",
+        "minVotes": 20
+      }
+    },
+    {
+      "id": "saga-super-mario",
+      "title": "Saga Super Mario",
+      "description": "Las aventuras principales de Mario, por orden de salida.",
+      "type": "game",
+      "icon": "star",
+      "color": "#E5533D",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_saga",
+        "name": "Super Mario",
+        "minVotes": 40
+      }
+    },
+    {
+      "id": "saga-zelda",
+      "title": "Saga The Legend of Zelda",
+      "description": "Todos los Zelda principales, por orden de salida.",
+      "type": "game",
+      "icon": "explore",
+      "color": "#9AD1A0",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_saga",
+        "name": "The Legend of Zelda",
+        "minVotes": 20
+      }
+    },
+    {
+      "id": "saga-final-fantasy",
+      "title": "Saga Final Fantasy",
+      "description": "Los Final Fantasy principales y sus remakes.",
+      "type": "game",
+      "icon": "auto-awesome",
+      "color": "#7FB8E6",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_saga",
+        "name": "Final Fantasy",
+        "minVotes": 40
+      }
+    },
+    {
+      "id": "saga-pokemon",
+      "title": "Saga Pokémon",
+      "description": "Los juegos principales de Pokémon.",
+      "type": "game",
+      "icon": "catching-pokemon",
+      "color": "#F2C14E",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_saga",
+        "name": "Pokémon",
+        "minVotes": 40
+      }
+    },
+    {
+      "id": "saga-metal-gear",
+      "title": "Saga Metal Gear",
+      "description": "De Metal Gear a Metal Gear Solid V.",
+      "type": "game",
+      "icon": "visibility",
+      "color": "#A3A3AD",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_saga",
+        "name": "Metal Gear",
+        "minVotes": 20
+      }
+    },
+    {
+      "id": "saga-gta",
+      "title": "Saga Grand Theft Auto",
+      "description": "Todos los GTA por orden de salida.",
+      "type": "game",
+      "icon": "directions-car",
+      "color": "#9AD1A0",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_saga",
+        "name": "Grand Theft Auto",
+        "minVotes": 20
+      }
+    },
+    {
+      "id": "saga-god-of-war",
+      "title": "Saga God of War",
+      "description": "Kratos de principio a fin.",
+      "type": "game",
+      "icon": "whatshot",
+      "color": "#B23A2E",
+      "category": "Juegos",
+      "source": {
+        "kind": "igdb_saga",
+        "name": "God of War",
+        "minVotes": 20
+      }
     }
   ]
 }

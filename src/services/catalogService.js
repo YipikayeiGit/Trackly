@@ -294,6 +294,8 @@ export const getDetails = async (type, base) => {
       const wri = people(['Screenplay', 'Writer', 'Story', 'Novel']).slice(0, 3);
       if (dir.length) crewOut.push({ job: 'DIRECCIÓN', people: dir, name: dir.map((x) => x.name).join(', ') });
       if (wri.length) crewOut.push({ job: 'GUION', people: wri, name: wri.map((x) => x.name).join(', ') });
+      const studios = (d?.production_companies || []).slice(0, 2).map((c) => ({ id: c.id, name: c.name, nav: { screen: 'Works', params: { kind: 'studio', id: c.id, name: c.name } } }));
+      if (studios.length) crewOut.push({ job: 'ESTUDIO', people: studios, name: studios.map((x) => x.name).join(', ') });
     } else {
       const created = (d?.created_by || []).slice(0, 3).map((c) => ({ id: c.id, name: c.name, raw: { ...c, profile_path: c.profile_path } }));
       if (created.length) crewOut.push({ job: 'CREACIÓN', people: created, name: created.map((x) => x.name).join(', ') });
@@ -334,8 +336,16 @@ export const getDetails = async (type, base) => {
   }
 
   if (type === 'game') {
-    const d = await getIGDBGameDetails(id).catch(() => null);
+    const [d, comp] = await Promise.all([
+      getIGDBGameDetails(id).catch(() => null),
+      igdbRequest('games', `fields involved_companies.company.name,involved_companies.developer,involved_companies.publisher; where id = ${Number(id)};`).catch(() => null),
+    ]);
     const raw = d ? { ...fallback, ...d, id, name: base?.name || d.name } : fallback;
+    const inv = (Array.isArray(comp) ? comp[0]?.involved_companies : null) || [];
+    const companyPeople = (flag) => inv.filter((x) => x?.[flag] && x.company?.id).slice(0, 3)
+      .map((x) => ({ id: x.company.id, name: x.company.name, nav: { screen: 'Works', params: { kind: 'company', id: x.company.id, name: x.company.name } } }));
+    const developers = companyPeople('developer');
+    const publishers = companyPeople('publisher');
     const devs = (raw.developers || []).filter((x) => x && !/desconocid|no disponible/i.test(x));
     const platforms = (raw.platforms || []).filter((x) => x && !/desconocid/i.test(x));
     return {
@@ -352,7 +362,9 @@ export const getDetails = async (type, base) => {
       overview: [raw.description, raw.description_raw].find((x) => x && !/no hay descripci/i.test(x)) || '',
       cast: [],
       crew: [
-        devs.length ? { job: 'ESTUDIO', name: devs.slice(0, 3).join(', ') } : null,
+        developers.length ? { job: 'DESARROLLO', people: developers, name: developers.map((x) => x.name).join(', ') }
+          : devs.length ? { job: 'DESARROLLO', name: devs.slice(0, 3).join(', ') } : null,
+        publishers.length ? { job: 'EDICIÓN', people: publishers, name: publishers.map((x) => x.name).join(', ') } : null,
         platforms.length ? { job: 'PLATAFORMAS', name: platforms.slice(0, 5).join(', ') } : null,
       ].filter(Boolean),
       providers: [],
@@ -397,7 +409,11 @@ export const getDetails = async (type, base) => {
     overview: [raw.description_raw, raw.description].find((x) => x && !/no hay descripci/i.test(x)) || '',
     cast: [],
     crew: [
-      authors.length ? { job: authors.length > 1 ? 'AUTORES' : 'AUTOR', name: authors.join(', ') } : null,
+      authors.length ? {
+        job: authors.length > 1 ? 'AUTORES' : 'AUTOR',
+        name: authors.join(', '),
+        people: authors.slice(0, 3).map((a) => ({ id: a, name: a, nav: { screen: 'Works', params: { kind: 'author', id: a, name: a } } })),
+      } : null,
       raw.publisher && !/desconocid/i.test(raw.publisher) ? { job: 'EDITORIAL', name: raw.publisher } : null,
     ].filter(Boolean),
     providers: [],
@@ -559,11 +575,11 @@ const toMs = (v) => {
   if (v.toMillis) return v.toMillis();
   return 0;
 };
-export const getReleaseAlerts = async (userData, uid) => {
-  const key = `releaseAlerts.v1:${uid || 'anon'}`;
+export const getReleaseAlerts = async (userData, uid, following = []) => {
+  const key = `releaseAlerts.v2:${uid || 'anon'}`;
   try {
     const c = JSON.parse((await AsyncStorage.getItem(key)) || 'null');
-    if (c && Date.now() - c.at < 12 * 3600e3) return c.items;
+    if (c && Date.now() - c.at < 24 * 3600e3) return c.items;
   } catch (e) { /* nada */ }
   const now = Date.now();
   const touched = (it) => Math.max(toMs(it.watchedAt === 'long_ago' ? 0 : it.watchedAt), toMs(it.updatedAt), toMs(it.timestamp));
@@ -607,9 +623,24 @@ export const getReleaseAlerts = async (userData, uid) => {
     return null;
   });
 
+  // Lo nuevo de la gente y compañías que sigues
+  const inLib = new Set();
+  Object.entries(FIELD_BY_TYPE_LOCAL).forEach(([t, f]) => (userData?.[f] || []).forEach((it) => it && inLib.add(`${t}-${it.id}`)));
+  const fol = await inBatches(following.slice(0, 30), 5, async (f) => {
+    const w = await getWorks(f.kind, f.id, f.name);
+    return (w?.items || []).filter((c) => {
+      const t = Date.parse(c.date || '');
+      return t && now - t < 60 * dayMs && t - now < 120 * dayMs && !inLib.has(`${c.type}-${c.id}`);
+    }).slice(0, 3).map((c) => {
+      const t = Date.parse(c.date);
+      return { type: c.type, id: c.id, title: c.title, poster: c.image, t, upcoming: t > now, label: `De ${f.name}`, when: t, raw: { ...c.raw, media_type: c.type } };
+    });
+  });
+
   // Primero lo que ya está disponible (más reciente primero) y después lo que llega pronto
-  const items = [...tv, ...mv].filter(Boolean).sort((a, b) => (a.upcoming - b.upcoming) || (a.upcoming ? a.t - b.t : b.t - a.t)).slice(0, 15)
-    .map(({ raw, ...x }) => ({ ...x, raw: { id: raw.id, title: raw.title, name: raw.name, poster_path: raw.poster_path, release_date: raw.release_date, first_air_date: raw.first_air_date, vote_average: raw.vote_average, media_type: raw.media_type } }));
+  const dedupe = new Set();
+  const items = [...tv, ...mv, ...fol.flat()].filter((x) => x && !dedupe.has(`${x.type}-${x.id}`) && dedupe.add(`${x.type}-${x.id}`)).filter(Boolean).sort((a, b) => (a.upcoming - b.upcoming) || (a.upcoming ? a.t - b.t : b.t - a.t)).slice(0, 20)
+    .map(({ raw, ...x }) => ({ ...x, raw: Object.fromEntries(Object.entries({ id: raw.id, title: raw.title, name: raw.name, poster_path: raw.poster_path, background_image: raw.background_image, image: raw.image, authors: raw.authors, released: raw.released, publishedDate: raw.publishedDate, release_date: raw.release_date, first_air_date: raw.first_air_date, vote_average: raw.vote_average, media_type: raw.media_type }).filter(([, v]) => v !== undefined && v !== null)) }));
   AsyncStorage.setItem(key, JSON.stringify({ at: Date.now(), items })).catch(() => {});
   return items;
 };
@@ -699,4 +730,160 @@ export const pickWhatToWatch = async ({ type = 'movie', genre = null, maxRuntime
     return { type, reason: c.reason, runtime: rt, raw: { ...d, media_type: type } };
   }
   return null;
+};
+
+const FIELD_BY_TYPE_LOCAL = { movie: 'watchedMovies', tv: 'watchedTVShows', game: 'playedGames', book: 'readBooks' };
+
+// ---------- Obras de una compañía, estudio o autor ----------
+// kind: company (IGDB, juegos), studio (TMDB, películas y series), author (libros)
+const BAD_GAME_CATEGORIES = new Set([1, 2, 3, 5, 6, 7, 12, 13, 14]);
+export const getWorks = async (kind, id, name) => {
+  if (kind === 'company') {
+    const [info, inv] = await Promise.all([
+      igdbRequest('companies', `fields name,description,logo.url,country,start_date; where id = ${Number(id)};`).catch(() => []),
+      igdbRequest('involved_companies', `fields developer,publisher,game.name,game.cover.url,game.first_release_date,game.total_rating,game.total_rating_count,game.version_parent,game.category; where company = ${Number(id)}; limit 500;`).catch(() => []),
+    ]);
+    const map = new Map();
+    (Array.isArray(inv) ? inv : []).forEach((x) => {
+      const g = x.game;
+      if (!g?.id || g.version_parent || !g.cover?.url || BAD_GAME_CATEGORIES.has(g.category)) return;
+      const prev = map.get(g.id) || { dev: false, pub: false, g };
+      prev.dev = prev.dev || !!x.developer;
+      prev.pub = prev.pub || !!x.publisher;
+      map.set(g.id, prev);
+    });
+    const items = [...map.values()].map(({ g, dev, pub }) => {
+      const released = g.first_release_date ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10) : '';
+      const c = toCard('game', { id: g.id, name: g.name, background_image: `https:${g.cover.url.replace('t_thumb', 't_cover_big')}`, released, rating: g.total_rating || null });
+      return { ...c, role: dev && pub ? 'Desarrollo y edición' : dev ? 'Desarrollo' : 'Edición', dev, pub, pop: g.total_rating_count || 0, date: released };
+    });
+    const i = Array.isArray(info) ? info[0] : null;
+    return { title: i?.name || name, image: i?.logo?.url ? `https:${i.logo.url.replace('t_thumb', 't_logo_med')}` : null, description: i?.description || '', items };
+  }
+  if (kind === 'studio') {
+    const pages = await Promise.all([
+      ...[1, 2, 3].map((page) => fetchFromTMDB('/discover/movie', { language: LANG, with_companies: String(id), sort_by: 'popularity.desc', page: String(page) }).catch(() => null)),
+      fetchFromTMDB('/discover/tv', { language: LANG, with_companies: String(id), sort_by: 'popularity.desc' }).catch(() => null),
+      fetchFromTMDB(`/company/${id}`).catch(() => null),
+    ]);
+    const info = pages.pop();
+    const items = [];
+    pages.forEach((p, k) => (p?.results || []).forEach((x) => {
+      const type = k === 3 ? 'tv' : 'movie';
+      const c = toCard(type, x);
+      if (c?.image) items.push({ ...c, role: type === 'tv' ? 'Serie' : null, pop: x.vote_count || 0, date: x.release_date || x.first_air_date || '' });
+    }));
+    return { title: info?.name || name, image: info?.logo_path ? imageUrl(info.logo_path, 'w185') : null, description: info?.description || '', items };
+  }
+  if (kind === 'author') {
+    const res = await searchBooks(`inauthor:"${name}"`).catch(() => []);
+    const want = normTitleLocal(name);
+    const seen = new Set();
+    const items = [];
+    (res || []).forEach((b) => {
+      const authors = (b.authors || []).map(normTitleLocal);
+      if (authors.length && !authors.some((a) => a.includes(want) || want.includes(a))) return;
+      const k = normTitleLocal(b.name || b.title);
+      if (!k || seen.has(k) || /resumen|summary|study guide|analisis de/i.test(b.name || b.title || '')) return;
+      if (!b.background_image || /placeholder/.test(b.background_image)) return;
+      seen.add(k);
+      const c = toCard('book', b);
+      const date = /^\d{4}/.test(String(b.released || '')) ? String(b.released) : '';
+      if (c?.image) items.push({ ...c, pop: Number(b.ratings_count) || 0, date });
+    });
+    return { title: name, image: null, description: '', items };
+  }
+  return null;
+};
+const normTitleLocal = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').trim();
+
+// ---------- ¿Qué juego / qué leo hoy? ----------
+export const GAME_GENRES = [
+  { name: 'Aventura', id: 31 }, { name: 'Rol', id: 12 }, { name: 'Shooter', id: 5 }, { name: 'Plataformas', id: 8 },
+  { name: 'Estrategia', id: 15 }, { name: 'Indie', id: 32 }, { name: 'Puzle', id: 9 }, { name: 'Lucha', id: 4 },
+  { name: 'Carreras', id: 10 }, { name: 'Deportes', id: 14 }, { name: 'Simulación', id: 13 },
+];
+export const BOOK_GENRES = [
+  { name: 'Fantasía', q: 'fantasy' }, { name: 'Ciencia ficción', q: 'science fiction' }, { name: 'Misterio', q: 'mystery' },
+  { name: 'Thriller', q: 'thriller' }, { name: 'Romance', q: 'romance' }, { name: 'Terror', q: 'horror' }, { name: 'Historia', q: 'history' },
+];
+const pickWeighted = (list) => {
+  const total = list.reduce((a, c) => a + Math.max(0.3, c.score), 0);
+  let x = Math.random() * total;
+  for (let i = 0; i < list.length; i++) { x -= Math.max(0.3, list[i].score); if (x <= 0) return i; }
+  return list.length - 1;
+};
+const gameCard = (g) => toCard('game', {
+  id: g.id, name: g.name, background_image: g.cover?.url ? `https:${g.cover.url.replace('t_thumb', 't_cover_big')}` : null,
+  released: g.first_release_date ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10) : '', rating: g.total_rating || null, summary: g.summary,
+});
+
+// Juegos: duración en horas (game_time_to_beats), afinidad por "juegos parecidos" a los que puntuaste alto
+export const pickGame = async ({ genre = null, maxHours = 0, source = 'any', exclude = [] }, userData) => {
+  const mine = Array.isArray(userData?.playedGames) ? userData.playedGames : [];
+  const inLib = new Set(mine.map((x) => String(x?.id)));
+  const skip = new Set(exclude.map(String));
+  const F = 'fields name,cover.url,first_release_date,total_rating,total_rating_count,genres,summary,similar_games;';
+  const cands = [];
+  if (source !== 'new') {
+    const pend = shuffle(mine.filter((x) => x && x.status === 'Watchlist' && !skip.has(String(x.id)))).slice(0, 30);
+    if (pend.length) {
+      const r = await igdbRequest('games', `${F} where id = (${pend.map((x) => Number(x.id)).filter(Boolean).join(',')}); limit 50;`).catch(() => []);
+      (r || []).forEach((g) => { if (!genre || (g.genres || []).includes(genre)) cands.push({ g, score: 3 + (g.total_rating || 60) / 30, reason: 'Lo tienes en pendientes' }); });
+    }
+  }
+  if (source !== 'pending') {
+    const top = shuffle(mine.filter((x) => Number(x?.userRating) >= 8)).slice(0, 3);
+    if (top.length) {
+      const r = await igdbRequest('games', `fields similar_games; where id = (${top.map((x) => Number(x.id)).join(',')});`).catch(() => []);
+      const sim = [...new Set((r || []).flatMap((g) => g.similar_games || []))].filter((id) => !inLib.has(String(id)) && !skip.has(String(id))).slice(0, 40);
+      if (sim.length) {
+        const games = await igdbRequest('games', `${F} where id = (${sim.join(',')}) & cover != null & total_rating_count > 30; limit 50;`).catch(() => []);
+        const seedOf = (g) => top.find((t) => (r.find((x) => String(x.id) === String(t.id))?.similar_games || []).includes(g.id));
+        (games || []).forEach((g) => {
+          if (genre && !(g.genres || []).includes(genre)) return;
+          const s = seedOf(g);
+          cands.push({ g, score: 3 + (g.total_rating || 60) / 30, reason: s ? `Porque le diste ${s.userRating} a ${s.title || s.name}` : 'Parecido a lo que te gusta' });
+        });
+      }
+    }
+    const disc = await igdbRequest('games', `${F} where cover != null & total_rating >= 80 & total_rating_count >= 150${genre ? ` & genres = (${genre})` : ''}; sort total_rating_count desc; limit 50; offset ${Math.floor(Math.random() * 60)};`).catch(() => []);
+    (disc || []).forEach((g) => { if (!inLib.has(String(g.id)) && !skip.has(String(g.id))) cands.push({ g, score: 1.5 + (g.total_rating || 60) / 30, reason: 'Muy bien valorado' }); });
+  }
+  const seen = new Set();
+  const list = cands.filter((c) => !seen.has(c.g.id) && seen.add(c.g.id));
+  for (let tries = 0; tries < 8 && list.length; tries++) {
+    const c = list.splice(pickWeighted(list), 1)[0];
+    let hours = 0;
+    const ttb = await igdbRequest('game_time_to_beats', `fields normally,hastily; where game_id = ${c.g.id};`).catch(() => []);
+    const secs = ttb?.[0]?.normally || ttb?.[0]?.hastily || 0;
+    hours = secs ? Math.round(secs / 3600) : 0;
+    if (maxHours && hours && hours > maxHours) continue;
+    const card = gameCard(c.g);
+    return { type: 'game', reason: c.reason, hours, raw: card.raw, card };
+  }
+  return null;
+};
+
+// Libros: de tus pendientes, por género o de las listas de libros de la app
+export const pickBook = async ({ genre = null, source = 'any', exclude = [], pool = [] }, userData) => {
+  const mine = Array.isArray(userData?.readBooks) ? userData.readBooks : [];
+  const inLib = new Set(mine.map((x) => normTitleLocal(x?.title || x?.name)));
+  const skip = new Set(exclude.map(String));
+  const cands = [];
+  if (source !== 'new' && !genre) {
+    mine.filter((x) => x && x.status === 'Watchlist' && !skip.has(String(x.id))).forEach((b) => cands.push({ raw: b, score: 3, reason: 'Lo tienes en pendientes' }));
+  }
+  if (source !== 'pending') {
+    if (genre) {
+      const r = await searchBooks(`subject:"${genre}"`).catch(() => []);
+      (r || []).filter((b) => b.background_image && !/placeholder/.test(b.background_image) && Number(b.ratings_count) >= 5)
+        .forEach((b) => { if (!inLib.has(normTitleLocal(b.name)) && !skip.has(String(b.id))) cands.push({ raw: b, score: 1 + Math.min(3, Number(b.ratings_count) / 200), reason: 'Bien valorado en su género' }); });
+    } else {
+      pool.forEach((p) => { if (!inLib.has(normTitleLocal(p.item.title)) && !skip.has(String(p.item.id))) cands.push({ raw: { id: p.item.id, name: p.item.title, title: p.item.title, image: p.item.image, released: p.item.year ? String(p.item.year) : '' }, score: 1.5, reason: `De la lista «${p.list}»` }); });
+    }
+  }
+  if (!cands.length) return null;
+  const c = cands[pickWeighted(cands)];
+  return { type: 'book', reason: c.reason, raw: c.raw, card: toCard('book', c.raw) };
 };

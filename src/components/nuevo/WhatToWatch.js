@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Modal, View, Text, TouchableOpacity, ScrollView, Image, StyleSheet, ActivityIndicator } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { C, imageUrl, openItem, normalizeItem } from '../../config/theme';
-import { GENRES, pickWhatToWatch } from '../../services/catalogService';
+import { GENRES, GAME_GENRES, BOOK_GENRES, pickWhatToWatch, pickGame, pickBook } from '../../services/catalogService';
+import { getPublicLists } from '../../services/discoverService';
 import { saveItem } from '../../services/storageService';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { StatusBadge } from './UI';
@@ -10,7 +11,15 @@ import { StatusBadge } from './UI';
 const DURATIONS = {
   movie: [[0, 'Me da igual'], [105, 'Menos de 1 h 45'], [135, 'Menos de 2 h 15']],
   tv: [[0, 'Me da igual'], [35, 'Episodios cortos']],
+  game: [[0, 'Me da igual'], [10, 'Menos de 10 h'], [25, 'Menos de 25 h']],
+  book: null,
 };
+const TYPE_LABEL = { movie: 'Película', tv: 'Serie', game: 'Juego', book: 'Libro' };
+const TITLE = { movie: '¿Qué veo hoy?', tv: '¿Qué veo hoy?', game: '¿A qué juego hoy?', book: '¿Qué leo ahora?' };
+// Géneros de cada tipo como { name, value }
+const genresFor = (t) => (t === 'game' ? GAME_GENRES.map((g) => ({ name: g.name, value: g.id }))
+  : t === 'book' ? BOOK_GENRES.map((g) => ({ name: g.name, value: g.q }))
+    : GENRES.filter((g) => g[t]).map((g) => ({ name: g.name, value: g[t] })));
 const SOURCES = [['any', 'Me da igual'], ['pending', 'De mis pendientes'], ['new', 'Algo nuevo']];
 
 const Pill = ({ on, label, onPress }) => (
@@ -21,7 +30,7 @@ const Pill = ({ on, label, onPress }) => (
 
 // "¿Qué veo hoy?": eliges tipo, género, duración y de dónde, y te da uno al azar a tu gusto
 export default function WhatToWatch({ visible, onClose, navigation, userData, types }) {
-  const avail = ['movie', 'tv'].filter((t) => !types || !types.length || types.includes(t));
+  const avail = ['movie', 'tv', 'game', 'book'].filter((t) => !types || !types.length || types.includes(t));
   const [type, setType] = useState(avail[0] || 'movie');
   const [genre, setGenre] = useState(null);
   const [dur, setDur] = useState(0);
@@ -37,7 +46,16 @@ export default function WhatToWatch({ visible, onClose, navigation, userData, ty
     setEmpty(false);
     const exclude = again ? shown : [];
     try {
-      const r = await pickWhatToWatch({ type, genre, maxRuntime: dur, source, exclude }, userData);
+      let r = null;
+      if (type === 'game') r = await pickGame({ genre, maxHours: dur, source, exclude }, userData);
+      else if (type === 'book') {
+        let pool = [];
+        if (!genre && source !== 'pending') {
+          const lists = await getPublicLists().catch(() => ({}));
+          pool = Object.values(lists || {}).filter((l) => l?.type === 'book').flatMap((l) => (l.items || []).map((item) => ({ item, list: l.title })));
+        }
+        r = await pickBook({ genre, source, exclude, pool }, userData);
+      } else r = await pickWhatToWatch({ type, genre, maxRuntime: dur, source, exclude }, userData);
       if (r) { setResult(r); setShown([...exclude, r.raw.id]); } else { setResult(null); setEmpty(true); }
     } catch (e) {
       setEmpty(true);
@@ -45,10 +63,14 @@ export default function WhatToWatch({ visible, onClose, navigation, userData, ty
     setLoading(false);
   };
   const close = () => { setResult(null); setEmpty(false); setShown([]); onClose(); };
-  const genres = GENRES.filter((g) => g[type]);
+  const genres = genresFor(type);
   const d = result?.raw;
-  const year = (d?.release_date || d?.first_air_date || '').slice(0, 4);
-  const rt = result?.runtime ? (type === 'movie' ? `${Math.floor(result.runtime / 60)} h ${result.runtime % 60} min` : `${result.runtime} min por episodio`) : null;
+  const year = String(d?.release_date || d?.first_air_date || d?.released || '').slice(0, 4);
+  const rt = result?.runtime ? (type === 'movie' ? `${Math.floor(result.runtime / 60)} h ${result.runtime % 60} min` : `${result.runtime} min por episodio`)
+    : result?.hours ? `Unas ${result.hours} h` : null;
+  const poster = result?.card?.image || (d?.poster_path ? imageUrl(d.poster_path, 'w342') : null);
+  const score = d?.vote_average ? `★ ${Number(d.vote_average).toFixed(1).replace('.', ',')} TMDB` : d?.rating && type === 'game' ? `★ ${(Number(d.rating) / 10).toFixed(1).replace('.', ',')} IGDB` : null;
+  const blurb = d?.overview || d?.summary || d?.description || '';
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
@@ -56,7 +78,7 @@ export default function WhatToWatch({ visible, onClose, navigation, userData, ty
       <View style={styles.sheet}>
         <View style={styles.headRow}>
           <MaterialIcons name="casino" size={22} color={C.accent} />
-          <Text style={styles.title}>¿Qué veo hoy?</Text>
+          <Text style={styles.title}>{TITLE[type]}</Text>
           <TouchableOpacity onPress={close} hitSlop={10}><MaterialIcons name="close" size={22} color={C.muted} /></TouchableOpacity>
         </View>
 
@@ -68,15 +90,15 @@ export default function WhatToWatch({ visible, onClose, navigation, userData, ty
               <View>
                 <TouchableOpacity style={styles.result} activeOpacity={0.85} onPress={() => { close(); openItem(navigation, type, d); }}>
                   <View>
-                    <Image source={{ uri: imageUrl(d.poster_path, 'w342') }} style={styles.poster} />
+                    {poster ? <Image source={{ uri: poster }} style={styles.poster} /> : <View style={styles.poster} />}
                     <StatusBadge status={statusOf(type, d.id)} size={28} onAdd={() => saveItem(type, normalizeItem(type, d), 'Watchlist').catch(() => {})} style={{ position: 'absolute', right: 6, bottom: 6 }} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 14 }}>
                     <Text style={styles.rTitle} numberOfLines={3}>{d.title || d.name}</Text>
                     <Text style={styles.rMeta}>{[year, rt].filter(Boolean).join(' · ')}</Text>
-                    {d.vote_average ? <Text style={styles.rMeta}>★ {Number(d.vote_average).toFixed(1).replace('.', ',')} TMDB</Text> : null}
+                    {score ? <Text style={styles.rMeta}>{score}</Text> : null}
                     <View style={styles.reason}><MaterialIcons name="auto-awesome" size={14} color={C.gold} /><Text style={styles.reasonText}>{result.reason}</Text></View>
-                    <Text style={styles.rOverview} numberOfLines={4}>{d.overview}</Text>
+                    {blurb ? <Text style={styles.rOverview} numberOfLines={4}>{blurb}</Text> : null}
                   </View>
                 </TouchableOpacity>
               </View>
@@ -92,33 +114,36 @@ export default function WhatToWatch({ visible, onClose, navigation, userData, ty
             </View>
           </View>
         ) : (
-          <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+          <View>
             {avail.length > 1 ? (
-              <>
-                <Text style={styles.label}>Qué</Text>
-                <View style={styles.wrap}>
-                  {avail.map((t) => <Pill key={t} on={type === t} label={t === 'movie' ? 'Película' : 'Serie'} onPress={() => { setType(t); setGenre(null); setDur(0); }} />)}
-                </View>
-              </>
+              <View style={[styles.wrap, { marginTop: 8 }]}>
+                {avail.map((t) => <Pill key={t} on={type === t} label={TYPE_LABEL[t]} onPress={() => { setType(t); setGenre(null); setDur(0); }} />)}
+              </View>
             ) : null}
+          <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
             <Text style={styles.label}>Género</Text>
             <View style={styles.wrap}>
               <Pill on={!genre} label="A mi gusto" onPress={() => setGenre(null)} />
-              {genres.map((g) => <Pill key={g.name} on={genre === g[type]} label={g.name} onPress={() => setGenre(g[type])} />)}
+              {genres.map((g) => <Pill key={g.name} on={genre === g.value} label={g.name} onPress={() => setGenre(g.value)} />)}
             </View>
-            <Text style={styles.label}>Duración</Text>
-            <View style={styles.wrap}>
-              {DURATIONS[type].map(([v, l]) => <Pill key={v} on={dur === v} label={l} onPress={() => setDur(v)} />)}
-            </View>
+            {DURATIONS[type] ? (
+              <>
+                <Text style={styles.label}>Duración</Text>
+                <View style={styles.wrap}>
+                  {DURATIONS[type].map(([v, l]) => <Pill key={v} on={dur === v} label={l} onPress={() => setDur(v)} />)}
+                </View>
+              </>
+            ) : null}
             <Text style={styles.label}>De dónde</Text>
             <View style={styles.wrap}>
               {SOURCES.map(([v, l]) => <Pill key={v} on={source === v} label={l} onPress={() => setSource(v)} />)}
             </View>
           </ScrollView>
+          </View>
         )}
 
         {!result && !loading && !empty ? (
-          <TouchableOpacity style={[styles.btn, { marginTop: 14 }]} onPress={() => roll(false)}>
+          <TouchableOpacity style={[styles.btn, styles.btnMain]} onPress={() => roll(false)}>
             <MaterialIcons name="casino" size={18} color="#fff" />
             <Text style={styles.btnText}>Sorpréndeme</Text>
           </TouchableOpacity>
@@ -139,6 +164,7 @@ const styles = StyleSheet.create({
   pillOn: { backgroundColor: C.text },
   pillText: { color: C.text, fontWeight: '600', fontSize: 13 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent, borderRadius: 12, paddingVertical: 13, flex: 1 },
+  btnMain: { flex: 0, alignSelf: 'stretch', marginTop: 14, minHeight: 48 },
   btnText: { color: '#fff', fontWeight: '800', marginLeft: 6, fontSize: 15 },
   btnGhost: { backgroundColor: C.surface2, marginRight: 10 },
   btnGhostText: { color: C.text, fontWeight: '700' },

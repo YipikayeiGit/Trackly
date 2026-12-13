@@ -9,6 +9,8 @@ import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import { Chips, TypeTag, StatusBadge } from '../../components/nuevo/UI';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import Avatar from '../../components/social/Avatar';
+import FollowBar from '../../components/nuevo/FollowBar';
+import { toCard } from '../../services/catalogService';
 
 const JOB_GROUP = { Director: 'director', Screenplay: 'writer', Writer: 'writer', Story: 'writer', Novel: 'writer', Creator: 'writer' };
 
@@ -105,6 +107,18 @@ export default function PersonScreen({ navigation, route }) {
           <Text style={styles.seenText}>Has visto {seenCount} de {list.length}</Text>
         </View>
       </View>
+
+      <FollowBar
+        kind="person"
+        id={info.id || person.id}
+        name={info.name}
+        navigation={navigation}
+        listName={`${current === 'actor' ? 'Filmografía de' : current === 'director' ? 'Dirigidas por' : 'Guiones de'} ${info.name}`}
+        items={[...(groups[current] || [])]
+          .filter((c) => c.release_date || c.first_air_date)
+          .sort((a, b) => String(a.release_date || a.first_air_date).localeCompare(String(b.release_date || b.first_air_date)))
+          .map((c) => toCard(c.media_type, c))}
+      />
 
       {info.biography ? (
         <TouchableOpacity activeOpacity={0.8} onPress={() => setShowBio(!showBio)} style={{ marginHorizontal: 16, marginTop: 14 }}>

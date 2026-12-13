@@ -211,6 +211,7 @@ export default function ProfileScreen({ navigation }) {
         <View style={[styles.card, { marginTop: 22, paddingVertical: 0 }]}>
           <MenuRow icon="flag" label="Misiones" onPress={() => navigation.navigate('Missions')} color={C.gold} />
           <MenuRow icon="explore" label="Explorar listas" onPress={() => navigation.navigate('PublicLists')} />
+          {!isGuest ? <MenuRow icon="person-add-alt" label="Siguiendo" onPress={() => navigation.navigate('Following')} /> : null}
           {!isGuest ? <MenuRow icon="people" label="Amigos y solicitudes" onPress={() => navigation.navigate('Social')} /> : null}
           <MenuRow icon="settings" label="Ajustes" onPress={() => navigation.navigate('Settings')} />
         </View>

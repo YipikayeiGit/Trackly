@@ -6,7 +6,7 @@ const ALLOWED = new Set([
   'games', 'covers', 'genres', 'platforms', 'screenshots', 'artworks',
   'involved_companies', 'companies', 'game_modes', 'themes', 'release_dates',
   'search', 'popularity_primitives', 'game_videos', 'websites', 'franchises',
-  'collections', 'age_ratings', 'multiquery',
+  'collections', 'age_ratings', 'multiquery', 'game_time_to_beats',
 ]);
 
 export default async function handler(req, res) {

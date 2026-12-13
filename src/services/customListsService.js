@@ -195,6 +195,21 @@ class CustomListsService {
   }
 
   // Añadir elemento a una lista
+  // Crea una lista ya rellena (por ejemplo, la filmografía de alguien) con una sola escritura
+  async createListWithItems(listName, items) {
+    const list = await this.createList(listName);
+    const now = Date.now();
+    const userId = this.getCurrentUserId();
+    const clean = (items || []).map((it) => ({ ...this.cleanUndefinedValues(it), addedAt: now, userId }));
+    try {
+      await updateDoc(doc(db, this.collectionName, list.id), { items: clean, updatedAt: serverTimestamp() });
+    } catch (e) {
+      console.error('Error rellenando la lista:', e);
+    }
+    await this.updateLocalList(list.id, clean);
+    return { ...list, items: clean };
+  }
+
   async addItemToList(listId, item) {
     try {
       const userId = this.getCurrentUserId();

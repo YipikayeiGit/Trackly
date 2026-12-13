@@ -37,8 +37,8 @@ const pages = async (endpoint, params, n) => {
 };
 
 const IGDB = 'https://track-all-verce.vercel.app/api/igdb';
-const igdb = async (query) => {
-  const r = await fetch(IGDB, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'query', endpoint: 'games', query }) });
+const igdb = async (query, endpoint = 'games') => {
+  const r = await fetch(IGDB, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'query', endpoint, query }) });
   if (!r.ok) throw new Error(`IGDB: HTTP ${r.status}`);
   return r.json();
 };
@@ -91,6 +91,38 @@ const resolvers = {
   // Juegos (IGDB): los ids coinciden con los que guarda la app
   async igdb(s) {
     return (await igdb(`fields name,cover.url,first_release_date; ${s.query}`)).map(igdbItem).map((x) => ({ ...x, _game: true }));
+  },
+  // Juegos de una compañía (por nombre exacto), los más valorados por la gente
+  async igdb_company(s) {
+    const c = (await igdb(`fields id,name; where name = "${s.name.replace(/"/g, '')}";`, 'companies'))[0];
+    if (!c) { console.warn(`  Compañía no encontrada: ${s.name}`); return []; }
+    const role = s.role === 'developer' ? 'developer = true' : s.role === 'publisher' ? 'publisher = true' : '(developer = true | publisher = true)';
+    const inv = await igdb(`fields game; where company = ${c.id} & ${role}; limit 500;`, 'involved_companies');
+    const ids = [...new Set(inv.map((x) => x.game).filter(Boolean))];
+    const out = [];
+    for (let i = 0; i < ids.length; i += 200) {
+      out.push(...await igdb(`fields name,cover.url,first_release_date,total_rating_count; where id = (${ids.slice(i, i + 200).join(',')}) & version_parent = null & cover != null & total_rating_count >= ${s.minVotes || 50} & category = (0,8,9); limit 200;`));
+    }
+    return out.sort((a, b) => (b.total_rating_count || 0) - (a.total_rating_count || 0)).map((g) => ({ ...igdbItem(g), _game: true }));
+  },
+  // Saga: franquicia o serie de IGDB por nombre, en orden de salida (solo juegos principales y remakes)
+  async igdb_saga(s) {
+    const name = s.name.replace(/"/g, '');
+    let ids = [];
+    const fr = (await igdb(`fields id,name,games; where name = "${name}";`, 'franchises'))[0];
+    if (fr?.games?.length) ids = fr.games;
+    else {
+      const col = (await igdb(`fields id,name,games; where name = "${name}";`, 'collections'))[0];
+      ids = col?.games || [];
+    }
+    if (!ids.length) { console.warn(`  Saga no encontrada: ${s.name}`); return []; }
+    const out = [];
+    for (let i = 0; i < ids.length; i += 200) {
+      out.push(...await igdb(`fields name,cover.url,first_release_date,total_rating_count,category; where id = (${ids.slice(i, i + 200).join(',')}) & version_parent = null & cover != null & first_release_date != null & category = (0,8,9) & total_rating_count >= ${s.minVotes || 5}; limit 200;`));
+    }
+    const exclude = (s.exclude || []).map((x) => x.toLowerCase());
+    return out.filter((g) => !exclude.some((x) => g.name.toLowerCase().includes(x)))
+      .sort((a, b) => a.first_release_date - b.first_release_date).map((g) => ({ ...igdbItem(g), _game: true }));
   },
   async igdb_titles(s) {
     const out = [];

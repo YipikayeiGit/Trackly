@@ -14,7 +14,7 @@ import {
   getTrending, getBecauseYouWatched, getByProviderMixed, STREAMING, getDigitalReleases, seasonalTheme, getSeasonal, activeHomeSections, getHomeSection, getReleaseAlerts,
   pickGenreRows, getGenreRow, GAME_ROWS, BOOK_ROWS, getGameRow, getBookRow, pickRows,
 } from '../../services/catalogService';
-import { getMyGamification, getHomeConfig } from '../../services/discoverService';
+import { getMyGamification, getHomeConfig, getFollowing } from '../../services/discoverService';
 import { flyToLibrary } from '../../services/flyToLibrary';
 import WhatToWatch from '../../components/nuevo/WhatToWatch';
 import { ProgressBar } from './MissionsScreen';
@@ -103,7 +103,7 @@ export default function InicioScreen({ navigation }) {
     ]);
     setMine(m);
     setNews(n);
-    getReleaseAlerts(m, auth.currentUser?.uid).then(setReleases).catch(() => {});
+    (isGuest ? Promise.resolve([]) : getFollowing()).then((fol) => getReleaseAlerts(m, auth.currentUser?.uid, fol)).then(setReleases).catch(() => {});
     setFriendsAct(buildActivity(friends, t, 30));
     setFollowed(f);
     // Dos listas sugeridas al azar (primero las que no sigues)
@@ -252,11 +252,9 @@ export default function InicioScreen({ navigation }) {
           <Text style={styles.logoText}>Trackly</Text>
         </View>
         <View style={{ flexDirection: 'row' }}>
-          {!types.length || types.includes('movie') || types.includes('tv') ? (
-            <TouchableOpacity style={[styles.iconBtn, { marginRight: 10 }]} onPress={() => setWtwOpen(true)} hitSlop={6}>
-              <MaterialIcons name="casino" size={22} color={C.text} />
-            </TouchableOpacity>
-          ) : null}
+          <TouchableOpacity style={[styles.iconBtn, { marginRight: 10 }]} onPress={() => setWtwOpen(true)} hitSlop={6}>
+            <MaterialIcons name="casino" size={22} color={C.text} />
+          </TouchableOpacity>
           <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Search')} hitSlop={6}>
             <MaterialIcons name="search" size={24} color={C.text} />
           </TouchableOpacity>

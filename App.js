@@ -33,6 +33,8 @@ import FeedScreen from './src/screens/nuevo/FeedScreen';
 import InicioScreen from './src/screens/nuevo/InicioScreen';
 import SearchScreen from './src/screens/nuevo/SearchScreen';
 import BibliotecaScreen from './src/screens/nuevo/BibliotecaScreen';
+import WorksScreen from './src/screens/nuevo/WorksScreen';
+import FollowingScreen from './src/screens/nuevo/FollowingScreen';
 import { FlyLayer, LibraryTabIcon } from './src/components/nuevo/FlyLayer';
 import { setTabsVisible } from './src/services/flyToLibrary';
 import SettingsScreen from './src/screens/nuevo/SettingsScreen';
@@ -240,6 +242,8 @@ const AppNavigator = ({ user }) => {
           options={{ title: '' }}
         />
         <Stack.Screen name="ActorDetails" component={PersonScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Works" component={WorksScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Following" component={FollowingScreen} options={{ headerShown: false }} />
         <Stack.Screen name="CustomListDetails" component={CustomListScreen} options={{ title: '' }} />
       </Stack.Navigator>
       <ProgressOverlay />

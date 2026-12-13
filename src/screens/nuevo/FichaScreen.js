@@ -518,7 +518,7 @@ export default function FichaScreen({ navigation, route, type }) {
               <View key={c.job} style={[styles.crewCard, { width: d.crew.length > 1 ? (width - 32 - 10) / 2 : width - 32 }]}>
                 <Text style={styles.crewJob}>{c.job}</Text>
                 {c.people?.length ? c.people.map((p) => (
-                  <TouchableOpacity key={p.id} onPress={() => navigation.push('ActorDetails', { actor: { ...p.raw, id: p.id, name: p.name } })} hitSlop={4}>
+                  <TouchableOpacity key={p.id} onPress={() => (p.nav ? navigation.push(p.nav.screen, p.nav.params) : navigation.push('ActorDetails', { actor: { ...p.raw, id: p.id, name: p.name } }))} hitSlop={4}>
                     <Text style={[styles.crewName, styles.crewLink]} numberOfLines={2}>{p.name}</Text>
                   </TouchableOpacity>
                 )) : <Text style={styles.crewName} numberOfLines={3}>{c.name}</Text>}

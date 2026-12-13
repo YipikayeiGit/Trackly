@@ -1,3 +1,3 @@
-Trackly 1.7.0
+Trackly 1.8.0
 
-Nuevo: ¿Qué veo hoy? (botón del dado en Inicio) y Estrenos de lo tuyo. Feed más uniforme y logo nuevo.
+Sigue a actores, directores, estudios, compañías y autores, y crea listas con su obra. Desarrollo y edición en los juegos. El dado ya funciona con juegos y libros.

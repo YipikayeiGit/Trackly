@@ -80,6 +80,38 @@ export const setFollowList = async (listId, follow) => {
   await updateDoc(doc(db, 'users', u.uid), { followedLists: follow ? arrayUnion(listId) : arrayRemove(listId) });
 };
 
+// ---------- Seguir personas, compañías, estudios y autores ----------
+// Se guardan como texto "tipo|id|nombre": person (TMDB), studio (TMDB), company (IGDB), author (libros)
+export const followKey = (kind, id, name) => `${kind}|${id}|${String(name || '').replace(/\|/g, ' ')}`;
+export const parseFollow = (k) => {
+  const [kind, id, ...rest] = String(k).split('|');
+  return { kind, id, name: rest.join('|'), key: k };
+};
+export const getFollowing = async () => {
+  const u = auth.currentUser;
+  if (!u) return [];
+  try {
+    const s = await getDoc(doc(db, 'users', u.uid));
+    return (Array.isArray(s.data()?.following) ? s.data().following : []).map(parseFollow);
+  } catch (e) {
+    return [];
+  }
+};
+export const setFollowing = async (kind, id, name, on) => {
+  const u = auth.currentUser;
+  if (!u) throw new Error('Sin sesión');
+  const ref = doc(db, 'users', u.uid);
+  if (on) {
+    await updateDoc(ref, { following: arrayUnion(followKey(kind, id, name)) });
+  } else {
+    const cur = (await getDoc(ref)).data()?.following || [];
+    const gone = cur.filter((k) => String(k).startsWith(`${kind}|${id}|`));
+    if (gone.length) await updateDoc(ref, { following: arrayRemove(...gone) });
+  }
+  // Que los estrenos se recalculen con lo nuevo
+  AsyncStorage.removeItem(`releaseAlerts.v2:${u.uid}`).catch(() => {});
+};
+
 // ---------- Puntuaciones de la gente ----------
 export const getCommunityRatings = async (type, id) => {
   const d = await publicDoc('ratings', 30 * 60 * 1000);
