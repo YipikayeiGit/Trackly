@@ -105,7 +105,7 @@ export default function FeedScreen({ navigation }) {
   useFocusEffect(useCallback(() => { load(false); }, [load]));
 
   const isMine = (a) => a.ownerId === user?.uid;
-  const myItem = (a) => (a.kind === 'mission' ? null : (mine[FIELD_BY_TYPE[a.type]] || []).find((x) => x && String(x.id) === String(a.item?.id)));
+  const myItem = (a) => (a.kind === 'mission' || a.kind === 'list' ? null : (mine[FIELD_BY_TYPE[a.type]] || []).find((x) => x && String(x.id) === String(a.item?.id)));
   const data = activity.filter((a) => filter === 'all' || a.type === filter);
   const visibleData = isGuest ? [] : data.slice(0, shown);
 
@@ -214,6 +214,36 @@ export default function FeedScreen({ navigation }) {
     const g = { prev: !!prevA && prevA.ownerId === a.ownerId, next: !!nextA && nextA.ownerId === a.ownerId };
     // Todas las publicaciones con el mismo sangrado; las seguidas solo añaden la línea y el punto
     const indent = { marginLeft: 44 };
+    if (a.kind === 'list') {
+      const L = a.list;
+      return (
+        <Post g={g}>
+          <Head a={a} cont={g.prev} verb={isMine(a) ? 'has compartido una lista' : 'ha compartido una lista'} />
+          <View style={indent}>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.listCard}
+              onPress={() => (L.source === 'public'
+                ? navigation.navigate('PublicList', { listId: L.listId })
+                : navigation.navigate('CustomList', { listId: L.listId }))}
+            >
+              <View style={styles.listTiles}>
+                {[0, 1, 2].map((k) => (L.images?.[k]
+                  ? <Image key={k} source={{ uri: L.images[k] }} style={[styles.listTile, { marginLeft: k ? -26 : 0, zIndex: 3 - k }]} />
+                  : <View key={k} style={[styles.listTile, { marginLeft: k ? -26 : 0, zIndex: 3 - k, backgroundColor: C.surface2 }]} />))}
+              </View>
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={styles.missionTitle} numberOfLines={2}>{L.title}</Text>
+                <Text style={styles.missionSub}>{L.count} {L.count === 1 ? 'título' : 'títulos'}</Text>
+                <Text style={styles.missionLink}>Ver la lista ›</Text>
+              </View>
+            </TouchableOpacity>
+            <Actions a={a} />
+            <LastComment a={a} />
+          </View>
+        </Post>
+      );
+    }
     if (a.kind === 'mission') {
       const color = a.mission.badge?.color || C.gold;
       return (
@@ -338,7 +368,7 @@ export default function FeedScreen({ navigation }) {
     </View>
   );
 
-  const menuItem = menuFor && menuFor.kind !== 'mission' ? myItem(menuFor) : null;
+  const menuItem = menuFor && menuFor.kind !== 'mission' && menuFor.kind !== 'list' ? myItem(menuFor) : null;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -373,7 +403,7 @@ export default function FeedScreen({ navigation }) {
         title={menuFor?.title}
         onClose={() => setMenuFor(null)}
         options={menuFor ? [
-          ...(menuFor.kind !== 'mission' ? [
+          ...(menuFor.kind !== 'mission' && menuFor.kind !== 'list' ? [
             { label: 'Ver ficha', icon: 'info-outline', onPress: () => openItem(navigation, menuFor.type, menuFor.item) },
             menuItem
               ? { label: 'Ya la tienes en tu biblioteca', icon: 'check', disabled: true }
@@ -426,6 +456,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   dotCol: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.accent, borderWidth: 2, borderColor: C.bg },
+  listCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 16, padding: 12 },
+  listTiles: { flexDirection: 'row' },
+  listTile: { width: 54, height: 80, borderRadius: 8, borderWidth: 2, borderColor: C.surface },
   rail: { position: 'absolute', left: 32, width: 2, backgroundColor: C.border },
   headText: { color: C.muted, fontSize: 14, flex: 1, marginLeft: 10 },
   bold: { color: C.text, fontWeight: '700' },

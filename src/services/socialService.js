@@ -131,6 +131,13 @@ export const buildActivity = (friends, enabledTypes, max = 80) => {
   for (const f of friends) {
     for (const m of Array.isArray(f.data?.sharedAchievements) ? f.data.sharedAchievements : []) {
       if (!m || !m.id) continue;
+      if (m.kind === 'list') {
+        out.push({
+          kind: 'list', aid: activityId(f.id, 'mission', m.id), ownerId: f.id, ownerName: f.name, ownerPhoto: f.photo,
+          type: 'mission', t: Date.parse(m.at) || 0, list: m, title: m.title,
+        });
+        continue;
+      }
       out.push({
         kind: 'mission',
         aid: activityId(f.id, 'mission', m.id),
@@ -242,6 +249,27 @@ export const shareAchievement = async (m) => {
     badge: m.badge ? { name: m.badge.name, icon: m.badge.icon || 'military-tech', color: m.badge.color || '#F2C14E' } : null,
     kind: m.kind || 'mission',
     listId: m.listId || null,
+    at: new Date().toISOString(),
+  };
+  const mine = await getMyDoc(true);
+  const list = (Array.isArray(mine?.sharedAchievements) ? mine.sharedAchievements : []).filter((x) => x?.id !== entry.id);
+  await updateDoc(doc(db, 'users', u.uid), { sharedAchievements: [entry, ...list].slice(0, 30) });
+};
+
+// Compartir una lista en Social (propia o pública). Se guarda un resumen para pintar la tarjeta;
+// al tocarla se abre la lista de verdad (tus amigos pueden leer tus listas).
+export const shareList = async ({ listId, source, title, count, images }) => {
+  const u = me();
+  if (!u || u.isAnonymous) throw new Error('Sin cuenta');
+  const entry = {
+    id: `list-${source}-${listId}`,
+    kind: 'list',
+    source,
+    listId: String(listId),
+    ownerId: u.uid,
+    title: String(title || 'Lista').slice(0, 120),
+    count: Number(count) || 0,
+    images: (images || []).filter((x) => typeof x === 'string' && /^https?:/.test(x)).slice(0, 3),
     at: new Date().toISOString(),
   };
   const mine = await getMyDoc(true);

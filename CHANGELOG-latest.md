@@ -1,3 +1,3 @@
-Trackly 1.8.0
+Trackly 1.8.1
 
-Sigue a actores, directores, estudios, compañías y autores, y crea listas con su obra. Desarrollo y edición en los juegos. El dado ya funciona con juegos y libros.
+Duración de los juegos, buscar personas, compartir listas en Social y arreglo de los filtros de la búsqueda.

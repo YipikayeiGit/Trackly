@@ -10,7 +10,7 @@ import { normalizeItem } from '../../config/theme';
 
 export function Chips({ items, value, onChange, style }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={style} contentContainerStyle={{ paddingHorizontal: 16 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ flexGrow: 0, flexShrink: 0 }, style]} contentContainerStyle={{ paddingHorizontal: 16, alignItems: 'center' }}>
       {items.map((it) => {
         const on = it.id === value;
         return (

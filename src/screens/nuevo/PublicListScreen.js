@@ -10,6 +10,7 @@ import { listProgress } from './PublicListsScreen';
 import { ProgressBar, MissionCard } from './MissionsScreen';
 import { StatusBadge } from '../../components/nuevo/UI';
 import { useLibraryStatus } from '../../services/libraryStatus';
+import { shareList } from '../../services/socialService';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 const FIELD = { movie: 'watchedMovies', tv: 'watchedTVShows', game: 'playedGames', book: 'readBooks' };
@@ -27,9 +28,25 @@ export default function PublicListScreen({ route, navigation }) {
   const cardW = (width - 16 * 2 - 10 * (cols - 1)) / cols;
   const isGuest = !auth.currentUser || auth.currentUser.isAnonymous;
 
+  const share = async () => {
+    try {
+      const its = list?.items || [];
+      await shareList({ listId, source: 'public', title: list.title, count: its.length, images: its.slice(0, 3).map((i) => imageUrl(i.image, 'w185')) });
+      Alert.alert('Compartida', 'Tus amigos la verán en Social.');
+    } catch (e) {
+      Alert.alert('No se pudo compartir', 'Necesitas una cuenta para compartir listas.');
+    }
+  };
   useLayoutEffect(() => {
-    navigation.setOptions({ title: list?.title || '' });
-  }, [navigation, list?.title]);
+    navigation.setOptions({
+      title: list?.title || '',
+      headerRight: () => (!isGuest && list?.items?.length ? (
+        <TouchableOpacity onPress={share} hitSlop={10}>
+          <MaterialIcons name="share" size={22} color="#fff" />
+        </TouchableOpacity>
+      ) : null),
+    });
+  }, [navigation, list?.title, list?.items?.length]);
 
   const load = useCallback(async () => {
     const [lists, f, m] = await Promise.all([getPublicLists(), getFollowedLists(), getMyLocalData()]);

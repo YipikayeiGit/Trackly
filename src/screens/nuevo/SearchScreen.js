@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, useWindowDimensions, Modal, ScrollView, Switch,
+  View, Text, TextInput, FlatList, Image, TouchableOpacity, StyleSheet, ActivityIndicator, useWindowDimensions, Modal, ScrollView, Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { C, TYPE_META, openItem } from '../../config/theme';
 import { getEnabledTypes } from '../../services/socialService';
-import { searchCatalog, searchAll, getTrending, getByProviderMixed, STREAMING, GENRES, DECADES, discoverFiltered } from '../../services/catalogService';
+import { searchCatalog, searchAll, searchPeople, getTrending, getByProviderMixed, STREAMING, GENRES, DECADES, discoverFiltered } from '../../services/catalogService';
 import { getMyLocalData } from '../../services/discoverService';
 import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import { Chips, PosterCard } from '../../components/nuevo/UI';
@@ -18,6 +18,7 @@ export default function SearchScreen({ navigation, route }) {
   const [cat, setCat] = useState(route.params?.type || 'all');
   const [q, setQ] = useState('');
   const [results, setResults] = useState([]);
+  const [people, setPeople] = useState([]);
   const [loading, setLoading] = useState(false);
   const [provider, setProvider] = useState('all');
   const [filters, setFilters] = useState({ genres: [], sort: 'popular', minRating: 0, decade: null, hideSeen: false });
@@ -49,6 +50,8 @@ export default function SearchScreen({ navigation, route }) {
       const screen = pool.filter((x) => x === 'movie' || x === 'tv');
       const byProvider = provider !== 'all' && screen.length > 0;
       let r;
+      // Personas solo cuando se busca en Todo, Películas o Series
+      const peopleP = text.length >= 2 && screen.length ? searchPeople(text) : Promise.resolve([]);
       if (text.length < 2 && filtersOn && screen.length) r = await discoverFiltered(screen, filters);
       else if (text.length >= 2) r = cat === 'all' ? await searchAll(pool, text) : await searchCatalog(cat, text);
       else if (byProvider) r = await getByProviderMixed(provider, screen);
@@ -57,7 +60,9 @@ export default function SearchScreen({ navigation, route }) {
         r = [];
         for (let i = 0; r.length < 60 && lists.some((l) => l[i]); i++) for (const l of lists) if (l[i]) r.push(l[i]);
       }
+      const ppl = await peopleP;
       if (alive) {
+        setPeople(ppl);
         setResults((r || []).filter(Boolean));
         setLoading(false);
       }
@@ -125,7 +130,23 @@ export default function SearchScreen({ navigation, route }) {
               <PosterCard card={c} width={cardW} style={{ marginRight: 0 }} showType={cat === 'all'} onPress={() => openItem(navigation, c.type, c.raw)} meta={c.year || ' '} />
             </View>
           )}
-          ListEmptyComponent={<Text style={styles.empty}>{q.trim().length >= 2 ? 'No hay resultados.' : ''}</Text>}
+          ListHeaderComponent={q.trim().length >= 2 && people.length ? (
+            <View style={{ marginBottom: 14 }}>
+              <Text style={[styles.label, { paddingHorizontal: 0, marginTop: 0 }]}>Personas</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                {people.map((p) => (
+                  <TouchableOpacity key={p.id} style={styles.person} onPress={() => navigation.navigate('ActorDetails', { actor: p.raw })} activeOpacity={0.8}>
+                    {p.photo ? <Image source={{ uri: p.photo }} style={styles.personPhoto} /> : (
+                      <View style={[styles.personPhoto, { alignItems: 'center', justifyContent: 'center' }]}><MaterialIcons name="person" size={34} color={C.faint} /></View>
+                    )}
+                    <Text style={styles.personName} numberOfLines={2}>{p.name}</Text>
+                    {p.role ? <Text style={styles.personRole} numberOfLines={1}>{p.role}</Text> : null}
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+          ListEmptyComponent={<Text style={styles.empty}>{q.trim().length >= 2 && !people.length ? 'No hay resultados.' : ''}</Text>}
         />
       )}
       <Modal visible={!!draft} transparent animationType="slide" onRequestClose={() => setDraft(null)}>
@@ -192,6 +213,10 @@ export default function SearchScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  person: { width: 84, marginRight: 12, alignItems: 'center' },
+  personPhoto: { width: 76, height: 76, borderRadius: 38, backgroundColor: C.surface2 },
+  personName: { color: C.text, fontSize: 12, fontWeight: '700', textAlign: 'center', marginTop: 6 },
+  personRole: { color: C.muted, fontSize: 11, textAlign: 'center' },
   container: { flex: 1, backgroundColor: C.bg },
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10 },
   inputWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 22, paddingHorizontal: 14, marginLeft: 8, height: 44 },

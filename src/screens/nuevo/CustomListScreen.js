@@ -8,6 +8,8 @@ import { getMyLocalData } from '../../services/discoverService';
 import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import { TypeTag, StatusBadge } from '../../components/nuevo/UI';
 import ActionSheet from '../../components/nuevo/ActionSheet';
+import { auth } from '../../config/firebase';
+import { shareList } from '../../services/socialService';
 
 // Una de mis listas personalizadas, con el aspecto nuevo
 export default function CustomListScreen({ route, navigation }) {
@@ -28,16 +30,29 @@ export default function CustomListScreen({ route, navigation }) {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  // Si la lista es de un amigo (abierta desde Social) se ve en modo lectura
+  const isOwner = !list?.userId || list.userId === auth.currentUser?.uid;
   useLayoutEffect(() => {
     navigation.setOptions({
       title: list?.name || '',
-      headerRight: () => (
+      headerRight: () => (isOwner ? (
         <TouchableOpacity onPress={() => setListMenu(true)} hitSlop={10}>
           <MaterialIcons name="more-vert" size={24} color="#fff" />
         </TouchableOpacity>
-      ),
+      ) : null),
     });
-  }, [navigation, list?.name]);
+  }, [navigation, list?.name, isOwner]);
+
+  const share = async () => {
+    try {
+      const its = list.items || [];
+      const images = its.slice(0, 3).map((it) => imageOfItem({ ...(it.originalData || {}), ...it, poster_path: it.originalData?.poster_path || (typeof it.image === 'string' && it.image.startsWith('/') ? it.image : undefined) }, 'w185'));
+      await shareList({ listId, source: 'custom', title: list.name, count: its.length, images });
+      Alert.alert('Compartida', 'Tus amigos la verán en Social.');
+    } catch (e) {
+      Alert.alert('No se pudo compartir', 'Necesitas una cuenta para compartir listas.');
+    }
+  };
 
   if (!list) return <View style={styles.center}><ActivityIndicator color={C.accent} /></View>;
 
@@ -76,11 +91,23 @@ export default function CustomListScreen({ route, navigation }) {
           <View style={styles.head}>
             <Text style={styles.count}>{items.length} {items.length === 1 ? 'título' : 'títulos'} · has terminado {done}</Text>
             <View style={styles.bar}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: 6, borderRadius: 3, backgroundColor: C.accent }} /></View>
-            <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('Search')}>
-              <MaterialIcons name="add" size={18} color={C.bg} />
-              <Text style={styles.addText}>Añadir títulos</Text>
-            </TouchableOpacity>
-            <Text style={styles.hint}>Desde cualquier ficha, con el botón de lista de arriba.</Text>
+            {isOwner ? (
+              <>
+                <View style={{ flexDirection: 'row' }}>
+                  <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('Search')}>
+                    <MaterialIcons name="add" size={18} color={C.bg} />
+                    <Text style={styles.addText}>Añadir títulos</Text>
+                  </TouchableOpacity>
+                  {items.length ? (
+                    <TouchableOpacity style={[styles.addBtn, { backgroundColor: C.surface2, marginLeft: 8 }]} onPress={share}>
+                      <MaterialIcons name="share" size={16} color={C.text} />
+                      <Text style={[styles.addText, { color: C.text }]}>Compartir en Social</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+                <Text style={styles.hint}>Desde cualquier ficha, con el botón de lista de arriba.</Text>
+              </>
+            ) : null}
           </View>
         )}
         renderItem={({ item: it }) => {
@@ -88,14 +115,16 @@ export default function CustomListScreen({ route, navigation }) {
           const data = { ...(it.originalData || {}), ...it, poster_path: it.originalData?.poster_path || (typeof it.image === 'string' && it.image.startsWith('/') ? it.image : undefined) };
           const img = imageOfItem(data, 'w185');
           return (
-            <TouchableOpacity style={{ width: cardW, marginBottom: 14 }} onPress={() => openItem(navigation, it.type, data)} onLongPress={() => setMenuFor(it)} activeOpacity={0.85}>
+            <TouchableOpacity style={{ width: cardW, marginBottom: 14 }} onPress={() => openItem(navigation, it.type, data)} onLongPress={() => isOwner && setMenuFor(it)} activeOpacity={0.85}>
               <View>
                 {img ? <Image source={{ uri: img }} style={[styles.poster, { height: cardW * 1.5 }]} /> : <View style={[styles.poster, { height: cardW * 1.5 }]} />}
                 <TypeTag type={it.type} style={{ position: 'absolute', top: 5, left: 5 }} />
                 <StatusBadge status={s} size={24} style={{ position: 'absolute', right: 5, bottom: 5 }} />
-                <TouchableOpacity style={styles.more} onPress={() => setMenuFor(it)} hitSlop={6}>
-                  <MaterialIcons name="more-horiz" size={16} color="#fff" />
-                </TouchableOpacity>
+                {isOwner ? (
+                  <TouchableOpacity style={styles.more} onPress={() => setMenuFor(it)} hitSlop={6}>
+                    <MaterialIcons name="more-horiz" size={16} color="#fff" />
+                  </TouchableOpacity>
+                ) : null}
               </View>
               <Text style={styles.title} numberOfLines={2}>{it.title || it.name}</Text>
             </TouchableOpacity>
@@ -116,7 +145,10 @@ export default function CustomListScreen({ route, navigation }) {
         visible={listMenu}
         title={list.name}
         onClose={() => setListMenu(false)}
-        options={[{ label: 'Borrar la lista', icon: 'delete-outline', destructive: true, onPress: deleteList }]}
+        options={[
+          { label: 'Compartir en Social', icon: 'share', onPress: share },
+          { label: 'Borrar la lista', icon: 'delete-outline', destructive: true, onPress: deleteList },
+        ]}
       />
     </View>
   );

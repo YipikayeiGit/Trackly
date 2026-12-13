@@ -234,6 +234,19 @@ export const searchAll = async (types, q) => {
   return out.filter((c) => c && c.title);
 };
 
+// Personas (actores, directores, guionistas…) que coinciden con la búsqueda
+const DEPT = { Acting: 'Interpretación', Directing: 'Dirección', Writing: 'Guion', Production: 'Producción', Sound: 'Música', Camera: 'Fotografía', Editing: 'Montaje' };
+export const searchPeople = async (q) => {
+  try {
+    const d = await fetchFromTMDB('/search/person', { language: LANG, query: q });
+    return (d?.results || []).filter((p) => p.profile_path || (p.popularity || 0) > 2).slice(0, 12).map((p) => ({
+      id: p.id, name: p.name, photo: p.profile_path ? imageUrl(p.profile_path, 'w185') : null, role: DEPT[p.known_for_department] || '', raw: p,
+    }));
+  } catch (e) {
+    return [];
+  }
+};
+
 export const searchCatalog = async (type, q) => {
   try {
     if (type === 'movie') return (await searchMovies(q)).map((x) => toCard('movie', x));
@@ -336,10 +349,15 @@ export const getDetails = async (type, base) => {
   }
 
   if (type === 'game') {
-    const [d, comp] = await Promise.all([
+    const [d, comp, ttb] = await Promise.all([
       getIGDBGameDetails(id).catch(() => null),
       igdbRequest('games', `fields involved_companies.company.name,involved_companies.developer,involved_companies.publisher; where id = ${Number(id)};`).catch(() => null),
+      igdbRequest('game_time_to_beats', `fields hastily,normally,completely; where game_id = ${Number(id)};`).catch(() => null),
     ]);
+    // Cuánto se tarda: historia principal (hastily), con extras (normally) y al 100 % (completely)
+    const hrs = (sec) => (sec ? `${Math.max(1, Math.round(sec / 3600))} h` : null);
+    const tb = Array.isArray(ttb) ? ttb[0] : null;
+    const timeToBeat = tb ? { main: hrs(tb.hastily), extra: hrs(tb.normally), full: hrs(tb.completely) } : null;
     const raw = d ? { ...fallback, ...d, id, name: base?.name || d.name } : fallback;
     const inv = (Array.isArray(comp) ? comp[0]?.involved_companies : null) || [];
     const companyPeople = (flag) => inv.filter((x) => x?.[flag] && x.company?.id).slice(0, 3)
@@ -353,7 +371,7 @@ export const getDetails = async (type, base) => {
       id,
       raw,
       title: raw.name || raw.title || 'Sin título',
-      meta: [year(raw.released), (raw.genres || []).filter((g) => !/desconocid/i.test(g))[0]].filter(Boolean).join(' · '),
+      meta: [year(raw.released), (raw.genres || []).filter((g) => !/desconocid/i.test(g))[0], timeToBeat?.main ? `${timeToBeat.main} de historia` : null].filter(Boolean).join(' · '),
       genres: (raw.genres || []).filter((g) => !/desconocid/i.test(g)),
       rating: raw.rating ? Number(raw.rating) / 10 : null,
       ratingSource: 'IGDB',
@@ -365,6 +383,10 @@ export const getDetails = async (type, base) => {
         developers.length ? { job: 'DESARROLLO', people: developers, name: developers.map((x) => x.name).join(', ') }
           : devs.length ? { job: 'DESARROLLO', name: devs.slice(0, 3).join(', ') } : null,
         publishers.length ? { job: 'EDICIÓN', people: publishers, name: publishers.map((x) => x.name).join(', ') } : null,
+        timeToBeat?.main || timeToBeat?.extra ? {
+          job: 'DURACIÓN',
+          name: [timeToBeat.main ? `Historia: ${timeToBeat.main}` : null, timeToBeat.extra ? `Con extras: ${timeToBeat.extra}` : null, timeToBeat.full ? `Al 100 %: ${timeToBeat.full}` : null].filter(Boolean).join('\n'),
+        } : null,
         platforms.length ? { job: 'PLATAFORMAS', name: platforms.slice(0, 5).join(', ') } : null,
       ].filter(Boolean),
       providers: [],
