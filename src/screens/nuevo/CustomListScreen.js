@@ -43,6 +43,23 @@ export default function CustomListScreen({ route, navigation }) {
     });
   }, [navigation, list?.name, isOwner]);
 
+  // Lista de un amigo: guardar una copia en mis listas
+  const [copied, setCopied] = useState(false);
+  const saveCopy = async () => {
+    if (!auth.currentUser || auth.currentUser.isAnonymous) { Alert.alert('Necesitas una cuenta', 'Crea una cuenta para guardar listas.'); return; }
+    try {
+      const its = (list.items || []).map(({ addedAt, userId, ...it }) => it);
+      const l = await customListsService.createListWithItems(list.name, its);
+      setCopied(true);
+      Alert.alert('Guardada en tus listas', `«${list.name}» ya está en tu Biblioteca, en Mis listas.`, [
+        { text: 'Vale' },
+        { text: 'Verla', onPress: () => navigation.push('CustomList', { listId: l.id }) },
+      ]);
+    } catch (e) {
+      Alert.alert('No se pudo guardar la lista');
+    }
+  };
+
   const share = async () => {
     try {
       const its = list.items || [];
@@ -107,7 +124,12 @@ export default function CustomListScreen({ route, navigation }) {
                 </View>
                 <Text style={styles.hint}>Desde cualquier ficha, con el botón de lista de arriba.</Text>
               </>
-            ) : null}
+            ) : (
+              <TouchableOpacity style={[styles.addBtn, copied && { backgroundColor: C.surface2 }]} onPress={saveCopy} disabled={copied || !items.length}>
+                <MaterialIcons name={copied ? 'check' : 'playlist-add'} size={18} color={copied ? C.text : C.bg} />
+                <Text style={[styles.addText, copied && { color: C.text }]}>{copied ? 'En tus listas' : 'Guardar en mis listas'}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
         renderItem={({ item: it }) => {

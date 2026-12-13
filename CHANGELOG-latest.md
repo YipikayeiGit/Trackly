@@ -1,3 +1,3 @@
-Trackly 1.8.1
+Trackly 1.8.2
 
-Duración de los juegos, buscar personas, compartir listas en Social y arreglo de los filtros de la búsqueda.
+Guarda en tus listas las listas que comparten tus amigos.
