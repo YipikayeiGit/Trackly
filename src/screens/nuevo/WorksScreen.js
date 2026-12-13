@@ -8,6 +8,7 @@ import { Chips, TypeTag, StatusBadge } from '../../components/nuevo/UI';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { saveItem } from '../../services/storageService';
 import FollowBar from '../../components/nuevo/FollowBar';
+import { tr } from '../../i18n/tr';
 
 const KIND_LABEL = { company: 'Compañía de videojuegos', studio: 'Estudio', author: 'Autor' };
 const WORK_WORD = { company: 'juegos', studio: 'títulos', author: 'libros' };
@@ -43,11 +44,11 @@ export default function WorksScreen({ navigation, route }) {
 
   const done = list.filter((c) => ['Watched', 'Played', 'Read'].includes(statusOf(c.type, c.id))).length;
   const roles = kind === 'company' ? [
-    { id: 'all', label: `Todos · ${all.length}` },
-    { id: 'dev', label: `Desarrollados · ${all.filter((c) => c.dev).length}` },
-    { id: 'pub', label: `Editados · ${all.filter((c) => c.pub).length}` },
+    { id: 'all', label: tr("Todos · {0}", [all.length]) },
+    { id: 'dev', label: tr("Desarrollados · {0}", [all.filter((c) => c.dev).length]) },
+    { id: 'pub', label: tr("Editados · {0}", [all.filter((c) => c.pub).length]) },
   ].filter((r) => r.id === 'all' || !r.label.endsWith(' 0')) : null;
-  const listName = kind === 'author' ? `Libros de ${data.title}` : kind === 'company' ? `Juegos de ${data.title}` : `Filmografía de ${data.title}`;
+  const listName = kind === 'author' ? tr("Libros de {0}", [data.title]) : kind === 'company' ? tr("Juegos de {0}", [data.title]) : tr("Filmografía de {0}", [data.title]);
   const chrono = [...list].filter((c) => c.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
   return (
@@ -64,8 +65,8 @@ export default function WorksScreen({ navigation, route }) {
         </View>
         <View style={{ flex: 1, marginLeft: 16 }}>
           <Text style={styles.name}>{data.title}</Text>
-          <Text style={styles.sub}>{KIND_LABEL[kind]}</Text>
-          <Text style={styles.seenText}>Has terminado {done} de {list.length} {WORK_WORD[kind]}</Text>
+          <Text style={styles.sub}>{tr(KIND_LABEL[kind])}</Text>
+          <Text style={styles.seenText}>{tr("Has terminado {0} de {1} {2}", [done, list.length, tr(WORK_WORD[kind])])}</Text>
         </View>
       </View>
 
@@ -74,15 +75,15 @@ export default function WorksScreen({ navigation, route }) {
       {data.description ? (
         <TouchableOpacity activeOpacity={0.8} onPress={() => setShowDesc(!showDesc)} style={{ marginHorizontal: 16, marginTop: 14 }}>
           <Text style={styles.bio} numberOfLines={showDesc ? undefined : 4}>{data.description}</Text>
-          {data.description.length > 200 ? <Text style={styles.link}>{showDesc ? 'Leer menos' : 'Leer más'}</Text> : null}
+          {data.description.length > 200 ? <Text style={styles.link}>{showDesc ? tr("Leer menos") : tr("Leer más")}</Text> : null}
         </TouchableOpacity>
       ) : null}
 
-      <Text style={styles.section}>{kind === 'author' ? 'Libros' : kind === 'company' ? 'Juegos' : 'Películas y series'}</Text>
+      <Text style={styles.section}>{kind === 'author' ? tr("Libros") : kind === 'company' ? tr("Juegos") : tr("Películas y series")}</Text>
       {roles && roles.length > 1 ? <Chips items={roles} value={role} onChange={(v) => { setRole(v); setLimit(30); }} style={{ marginBottom: 10 }} /> : null}
-      <Chips items={[{ id: 'popular', label: 'Más conocidos' }, { id: 'recent', label: 'Más recientes' }]} value={sort} onChange={setSort} style={{ marginBottom: 14 }} />
+      <Chips items={[{ id: 'popular', label: tr("Más conocidos") }, { id: 'recent', label: tr("Más recientes") }]} value={sort} onChange={setSort} style={{ marginBottom: 14 }} />
 
-      {!list.length ? <Text style={[styles.bio, { marginHorizontal: 16, color: C.muted }]}>No he encontrado obras.</Text> : null}
+      {!list.length ? <Text style={[styles.bio, { marginHorizontal: 16, color: C.muted }]}>{tr("No he encontrado obras.")}</Text> : null}
       <View style={styles.grid}>
         {list.slice(0, limit).map((c) => (
           <TouchableOpacity key={`${c.type}-${c.id}`} style={{ width: cardW, marginBottom: 14 }} onPress={() => openItem(navigation, c.type, c.raw)} activeOpacity={0.85}>
@@ -103,7 +104,7 @@ export default function WorksScreen({ navigation, route }) {
       </View>
       {list.length > limit ? (
         <TouchableOpacity style={styles.more} onPress={() => setLimit(limit + 30)}>
-          <Text style={styles.link}>Ver más ({list.length - limit})</Text>
+          <Text style={styles.link}>{tr("Ver más ({0})", [list.length - limit])}</Text>
         </TouchableOpacity>
       ) : null}
     </ScrollView>

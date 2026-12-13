@@ -7,6 +7,7 @@ import { getMyNotifications, markNotificationsSeen } from '../../services/social
 import { getMyLocalData } from '../../services/discoverService';
 import Avatar from '../../components/social/Avatar';
 import CommentsModal from '../../components/social/CommentsModal';
+import { tr } from '../../i18n/tr';
 
 // Me gusta y comentarios que han dejado en lo tuyo
 export default function NotificationsScreen() {
@@ -28,7 +29,7 @@ export default function NotificationsScreen() {
   const likeText = (likers) => {
     if (!likers.length) return '';
     const names = likers.slice(0, 2).map((l) => l.name).join(' y ');
-    return likers.length > 2 ? `${likers[0].name} y ${likers.length - 1} más` : names;
+    return likers.length > 2 ? tr("{0} y {1} más", [likers[0].name, likers.length - 1]) : names;
   };
 
   return (
@@ -41,7 +42,7 @@ export default function NotificationsScreen() {
         ListEmptyComponent={(
           <View style={styles.empty}>
             <MaterialIcons name="notifications-none" size={48} color={C.faint} />
-            <Text style={styles.emptyText}>Cuando tus amigos den «me gusta» o comenten lo que ves, aparecerá aquí.</Text>
+            <Text style={styles.emptyText}>{tr("Cuando tus amigos den «me gusta» o comenten lo que ves, aparecerá aquí.")}</Text>
           </View>
         )}
         renderItem={({ item: n }) => {
@@ -57,11 +58,11 @@ export default function NotificationsScreen() {
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 {n.likers.length ? (
-                  <Text style={styles.text}><Text style={styles.bold}>{likeText(n.likers)}</Text> {n.likers.length === 1 ? 'le ha dado' : 'han dado'} me gusta a <Text style={styles.bold}>{a.title}</Text></Text>
+                  <Text style={styles.text}><Text style={styles.bold}>{likeText(n.likers)}</Text> {n.likers.length === 1 ? tr("le ha dado") : tr("han dado")}{tr(" me gusta a ")}<Text style={styles.bold}>{a.title}</Text></Text>
                 ) : null}
                 {n.commentCount ? (
                   <Text style={styles.text} numberOfLines={2}>
-                    <MaterialIcons name="chat-bubble-outline" size={12} color={C.muted} /> {n.commentCount} {n.commentCount === 1 ? 'comentario' : 'comentarios'}
+                    <MaterialIcons name="chat-bubble-outline" size={12} color={C.muted} /> {n.commentCount} {n.commentCount === 1 ? tr('comentario') : tr('comentarios')}
                     {n.lastComment ? <Text>: <Text style={styles.bold}>{n.lastComment.authorName}</Text> «{n.lastComment.text}»</Text> : null}
                   </Text>
                 ) : null}

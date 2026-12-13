@@ -6,6 +6,7 @@ import { getMyGamification, getMyLocalData } from '../../services/discoverServic
 import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import { PosterCard } from '../../components/nuevo/UI';
 import { MissionCard } from './MissionsScreen';
+import { tr } from '../../i18n/tr';
 
 // Misiones sin lista (p. ej. "Ve 50 películas"): enseña lo que ya cuenta
 export default function MissionItemsScreen({ route, navigation }) {
@@ -23,7 +24,7 @@ export default function MissionItemsScreen({ route, navigation }) {
       const mm = g?.missions?.find((x) => x.id === missionId) || null;
       if (!alive) return;
       setM(mm);
-      navigation.setOptions({ title: mm?.title || 'Misión' });
+      navigation.setOptions({ title: mm?.title || tr("Misión") });
       if (!mm) return;
       const ids = new Set(mm.matchedIds || []);
       const list = (mine[FIELD_BY_TYPE[mm.type]] || []).filter((it) => it && ids.has(String(it.id)));
@@ -47,8 +48,8 @@ export default function MissionItemsScreen({ route, navigation }) {
           <MissionCard m={m} />
           <Text style={styles.hint}>
             {m.kind === 'season'
-              ? `Cuentan ${TYPE_META[m.type].plural.toLowerCase()} que termines durante la temporada. Estas ya cuentan:`
-              : `Cuentan todas ${m.type === 'movie' || m.type === 'tv' ? 'las' : 'los'} ${TYPE_META[m.type].plural.toLowerCase()} que tengas terminadas. Estas ya cuentan:`}
+              ? tr('Cuentan {0} que termines durante la temporada. Estas ya cuentan:', [TYPE_META[m.type].plural.toLowerCase()])
+              : tr(m.type === 'movie' || m.type === 'tv' ? 'Cuentan todas las {0} que tengas terminadas. Estas ya cuentan:' : 'Cuentan todos los {0} que tengas terminados. Estas ya cuentan:', [TYPE_META[m.type].plural.toLowerCase()])}
           </Text>
         </View>
       )}
@@ -59,7 +60,10 @@ export default function MissionItemsScreen({ route, navigation }) {
       )}
       ListEmptyComponent={(
         <TouchableOpacity style={styles.empty} onPress={() => navigation.navigate('Search', { type: m.type })}>
-          <Text style={styles.emptyText}>Todavía no cuenta nada. Toca aquí para buscar {TYPE_META[m.type].plural.toLowerCase()}.</Text>
+          <Text style={styles.emptyText}>{tr(
+              "Todavía no cuenta nada. Toca aquí para buscar {0}.",
+              [TYPE_META[m.type].plural.toLowerCase()]
+            )}</Text>
         </TouchableOpacity>
       )}
     />

@@ -11,6 +11,7 @@ import { getUserPreferences } from './storageService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FIELD_BY_TYPE, doneTime, touchTime } from '../shared/missionsEngine';
 import { imageOfItem, titleOfItem, yearOfItem } from '../config/theme';
+import { tr } from '../i18n/tr';
 
 const ACTIVE_STATUS = {
   movie: ['Watched'],
@@ -435,7 +436,7 @@ export const getMyNotifications = async (myData) => {
   const u = me();
   if (!u || u.isAnonymous) return { items: [], unread: 0 };
   const types = Object.keys(FIELD_BY_TYPE);
-  const mineAsFriend = { id: u.uid, name: 'Tú', photo: null, data: { ...(myData || {}), sharedAchievements: (await getMyDoc().catch(() => null))?.sharedAchievements || [] } };
+  const mineAsFriend = { id: u.uid, name: tr('Tú'), photo: null, data: { ...(myData || {}), sharedAchievements: (await getMyDoc().catch(() => null))?.sharedAchievements || [] } };
   const act = buildActivity([mineAsFriend], types, 80);
   const reactions = await loadReactions(act.map((a) => a.aid));
   const friends = await getFriends().catch(() => []);

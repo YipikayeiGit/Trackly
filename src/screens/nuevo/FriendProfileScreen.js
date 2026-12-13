@@ -13,6 +13,7 @@ import ActivityPosterCard from '../../components/social/ActivityPosterCard';
 import { SectionHeader, Poster, StarsView } from '../../components/nuevo/UI';
 import { ProgressBar } from './MissionsScreen';
 import { levelTitle } from './ProfileScreen';
+import { tr, locale } from '../../i18n/tr';
 
 // Perfil de otra persona: nivel, insignias, misiones, favoritos y lo último que ha visto
 export default function FriendProfileScreen({ navigation, route }) {
@@ -49,7 +50,7 @@ export default function FriendProfileScreen({ navigation, route }) {
 
   if (!data) return <View style={styles.center}><ActivityIndicator color={C.accent} /></View>;
 
-  const name = String(data.displayName || data.username || data.name || 'Usuario').split('@')[0];
+  const name = String(data.displayName || data.username || data.name || tr("Usuario")).split('@')[0];
   const full = !data.isPublicProfile;
   let done = 0; let rated = 0;
   const favs = [];
@@ -71,17 +72,17 @@ export default function FriendProfileScreen({ navigation, route }) {
     setBusy(true);
     try {
       const r = await sendFriendRequest(userId);
-      Alert.alert(r === 'sent' ? 'Solicitud enviada' : r === 'pending' ? 'Ya se la enviaste' : '¡Ya sois amigos!');
+      Alert.alert(r === 'sent' ? tr("Solicitud enviada") : r === 'pending' ? tr("Ya se la enviaste") : tr("¡Ya sois amigos!"));
     } catch (e) {
-      Alert.alert('No se pudo enviar');
+      Alert.alert(tr("No se pudo enviar"));
     }
     setBusy(false);
   };
 
   const confirmRemove = () => {
-    Alert.alert(`¿Quitar a ${name} de tus amigos?`, 'Dejaréis de ver vuestra actividad.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Quitar', style: 'destructive', onPress: async () => { await removeFriend(userId); navigation.goBack(); } },
+    Alert.alert(tr("¿Quitar a {0} de tus amigos?", [name]), tr("Dejaréis de ver vuestra actividad."), [
+      { text: tr("Cancelar"), style: 'cancel' },
+      { text: tr("Quitar"), style: 'destructive', onPress: async () => { await removeFriend(userId); navigation.goBack(); } },
     ]);
   };
 
@@ -101,10 +102,10 @@ export default function FriendProfileScreen({ navigation, route }) {
       <View style={styles.header}>
         <Avatar name={name} photo={data.photoURL} size={84} />
         <Text style={styles.name}>{name}</Text>
-        <Text style={styles.sub}>Nivel {level} · {levelTitle(level)}</Text>
+        <Text style={styles.sub}>{tr("Nivel {0} · {1}", [level, levelTitle(level)])}</Text>
         {!isFriend && !isMe ? (
           <TouchableOpacity style={styles.addBtn} onPress={addFriend} disabled={busy}>
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.addText}>Añadir amigo</Text>}
+            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.addText}>{tr("Añadir amigo")}</Text>}
           </TouchableOpacity>
         ) : null}
       </View>
@@ -112,7 +113,7 @@ export default function FriendProfileScreen({ navigation, route }) {
       <View style={styles.statsRow}>
         {[[done || data.publicStats?.movies || 0, 'terminados'], [rated, 'notas'], [points, 'puntos'], [(gam?.badges || []).length, 'insignias']].map(([n, l]) => (
           <View key={l} style={styles.stat}>
-            <Text style={styles.statNum}>{Number(n).toLocaleString('es-ES')}</Text>
+            <Text style={styles.statNum}>{Number(n).toLocaleString(locale())}</Text>
             <Text style={styles.statLabel}>{l}</Text>
           </View>
         ))}
@@ -122,7 +123,7 @@ export default function FriendProfileScreen({ navigation, route }) {
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={styles.levelBadge}><Text style={styles.levelNum}>{level}</Text></View>
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={styles.cardTitle}>Nivel {level} · {levelTitle(level)}</Text>
+            <Text style={styles.cardTitle}>{tr("Nivel {0} · {1}", [level, levelTitle(level)])}</Text>
             <ProgressBar value={points - levelStart(level)} max={levelStart(level + 1) - levelStart(level)} color={C.gold} height={6} />
           </View>
         </View>
@@ -140,7 +141,7 @@ export default function FriendProfileScreen({ navigation, route }) {
 
       {missions.length ? (
         <>
-          <SectionHeader title="Misiones completadas" />
+          <SectionHeader title={tr("Misiones completadas")} />
           <View style={[styles.card, { marginTop: 0 }]}>
             {missions.map((m) => (
               <View key={m.id} style={styles.missionRow}>
@@ -155,7 +156,7 @@ export default function FriendProfileScreen({ navigation, route }) {
 
       {favs.length ? (
         <>
-          <SectionHeader title="Favoritos" />
+          <SectionHeader title={tr("Favoritos")} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
             {favs.slice(0, 10).map(({ type, it }) => (
               <TouchableOpacity key={`${type}-${it.id}`} style={{ marginRight: 10 }} onPress={() => openItem(navigation, type, it)}>
@@ -169,7 +170,7 @@ export default function FriendProfileScreen({ navigation, route }) {
 
       {activity.length ? (
         <>
-          <SectionHeader title="Lo último" />
+          <SectionHeader title={tr("Lo último")} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
             {activity.map((a) => (
               <View key={a.aid} style={{ marginRight: 12 }}>
@@ -182,7 +183,7 @@ export default function FriendProfileScreen({ navigation, route }) {
 
       {!full && !isMe ? (
         <Text style={styles.note}>
-          {isFriend ? `Cuando ${name} también te agregue, verás sus listas y su actividad.` : `Añade a ${name} para ver sus listas y su actividad.`}
+          {isFriend ? tr("Cuando {0} también te agregue, verás sus listas y su actividad.", [name]) : tr("Añade a {0} para ver sus listas y su actividad.", [name])}
         </Text>
       ) : null}
     </ScrollView>

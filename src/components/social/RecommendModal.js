@@ -6,6 +6,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { C, titleOfItem } from '../../config/theme';
 import { getFriends, sendRecommendation } from '../../services/socialService';
 import Avatar from './Avatar';
+import { tr } from '../../i18n/tr';
 
 // Enviar un elemento a uno o varios amigos, con un mensaje opcional
 export default function RecommendModal({ visible, type, item, onClose }) {
@@ -35,14 +36,17 @@ export default function RecommendModal({ visible, type, item, onClose }) {
       const r = await sendRecommendation(ids, type, item, message);
       onClose?.();
       if (r.failed && !r.sent) {
-        Alert.alert('No se pudo enviar', 'Solo puedes recomendar a amigos que también te tengan agregado.');
+        Alert.alert(tr("No se pudo enviar"), tr("Solo puedes recomendar a amigos que también te tengan agregado."));
       } else if (r.failed) {
-        Alert.alert('Enviada en parte', `Se envió a ${r.sent} y falló con ${r.failed}: puede que no te tengan agregado.`);
+        Alert.alert(tr("Enviada en parte"), tr(
+          "Se envió a {0} y falló con {1}: puede que no te tengan agregado.",
+          [r.sent, r.failed]
+        ));
       } else {
-        Alert.alert('¡Recomendación enviada!', ids.length === 1 ? 'Le aparecerá en Trackly.' : `Les aparecerá a ${ids.length} amigos en Trackly.`);
+        Alert.alert(tr("¡Recomendación enviada!"), ids.length === 1 ? tr("Le aparecerá en Trackly.") : tr("Les aparecerá a {0} amigos en Trackly.", [ids.length]));
       }
     } catch (e) {
-      Alert.alert('No se pudo enviar', 'Comprueba tu conexión e inténtalo de nuevo.');
+      Alert.alert(tr("No se pudo enviar"), tr("Comprueba tu conexión e inténtalo de nuevo."));
     } finally {
       setSending(false);
     }
@@ -54,7 +58,7 @@ export default function RecommendModal({ visible, type, item, onClose }) {
         <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
         <View style={styles.sheet}>
           <View style={styles.header}>
-            <Text style={styles.title} numberOfLines={1}>Recomendar «{titleOfItem(item)}»</Text>
+            <Text style={styles.title} numberOfLines={1}>{tr("Recomendar «{0}»", [titleOfItem(item)])}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={10}>
               <MaterialIcons name="close" size={22} color={C.muted} />
             </TouchableOpacity>
@@ -62,7 +66,7 @@ export default function RecommendModal({ visible, type, item, onClose }) {
           {loading ? (
             <ActivityIndicator color={C.accent} style={{ marginVertical: 30 }} />
           ) : friends.length === 0 ? (
-            <Text style={styles.empty}>Todavía no tienes amigos en Trackly. Añádelos desde Social → Amigos.</Text>
+            <Text style={styles.empty}>{tr("Todavía no tienes amigos en Trackly. Añádelos desde Social → Amigos.")}</Text>
           ) : (
             <FlatList
               data={friends}
@@ -84,13 +88,13 @@ export default function RecommendModal({ visible, type, item, onClose }) {
             style={styles.input}
             value={message}
             onChangeText={(v) => setMessage(v.slice(0, 200))}
-            placeholder="Añade un mensaje (opcional)"
+            placeholder={tr("Añade un mensaje (opcional)")}
             placeholderTextColor={C.faint}
             multiline
           />
           <TouchableOpacity style={[styles.button, !ids.length && { opacity: 0.4 }]} onPress={send} disabled={!ids.length || sending}>
             {sending ? <ActivityIndicator color="#fff" /> : (
-              <Text style={styles.buttonText}>{ids.length ? `Enviar a ${ids.length}` : 'Elige a quién'}</Text>
+              <Text style={styles.buttonText}>{ids.length ? tr("Enviar a {0}", [ids.length]) : tr("Elige a quién")}</Text>
             )}
           </TouchableOpacity>
         </View>

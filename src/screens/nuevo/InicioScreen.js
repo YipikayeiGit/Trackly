@@ -27,6 +27,7 @@ import ActivityPosterCard from '../../components/social/ActivityPosterCard';
 import { Chips, SectionHeader, PosterCard, StatusBadge, statusLook } from '../../components/nuevo/UI';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { openNews } from './NewsScreen';
+import { tr, locale } from '../../i18n/tr';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 const CAT_COLOR = { movie: '#7FB8E6', tv: '#D9A3E6', game: '#9AD1A0', book: '#F2C14E' };
@@ -223,23 +224,23 @@ export default function InicioScreen({ navigation }) {
       await saveItem(card.type, normalizeItem(card.type, card.raw || card), 'Watchlist');
       await refreshMine(card.type);
     } catch (e) {
-      Alert.alert('No se pudo añadir', 'Inténtalo desde su ficha.');
+      Alert.alert(tr("No se pudo añadir"), tr("Inténtalo desde su ficha."));
     }
   };
 
   // "Añadir la lista" la guarda en Mis listas (Biblioteca); no toca tus pendientes
   const addWholeList = async (l) => {
-    if (isGuest) { Alert.alert('Necesitas una cuenta', 'Crea una cuenta para guardar listas.'); return; }
+    if (isGuest) { Alert.alert(tr("Necesitas una cuenta"), tr("Crea una cuenta para guardar listas.")); return; }
     try {
       const on = followed.includes(l.id);
       await setFollowList(l.id, !on);
       setFollowed((f) => (on ? f.filter((x) => x !== l.id) : [...f, l.id]));
     } catch (e) {
-      Alert.alert('No se pudo guardar la lista');
+      Alert.alert(tr("No se pudo guardar la lista"));
     }
   };
 
-  const chips = [{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))];
+  const chips = [{ id: 'all', label: tr("Todo") }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))];
   const heroW = Math.round(width * 0.8);
   const providerKey = `${provider}-${cat}`;
   const releasesShown = releases.filter((x) => cat === 'all' || x.type === cat);
@@ -269,7 +270,7 @@ export default function InicioScreen({ navigation }) {
         <Chips items={chips} value={cat} onChange={(v) => { setCat(v); heroRef.current?.scrollToOffset?.({ offset: 0, animated: false }); }} style={{ marginTop: 4 }} />
 
         {/* Tendencias: scroll horizontal de tarjetas grandes que avanza sola hasta que lo tocas */}
-        <SectionHeader title="Tendencia esta semana" />
+        <SectionHeader title={tr("Tendencia esta semana")} />
         {hero.length ? (
           <FlatList
             ref={heroRef}
@@ -294,7 +295,7 @@ export default function InicioScreen({ navigation }) {
                     <Text style={styles.heroMeta}>{[c.year, c.rating ? `★ ${c.rating.toFixed(1).replace('.', ',')}` : null].filter(Boolean).join(' · ')}</Text>
                     {overview ? <Text style={styles.heroOverview} numberOfLines={2}>{overview}</Text> : null}
                     <TouchableOpacity style={[styles.heroBtn, look && { backgroundColor: look.bg }]} onPress={(e) => { if (st) return; flyToLibrary(e.nativeEvent.pageX, e.nativeEvent.pageY); addToList(c); }} activeOpacity={0.85}>
-                      <Text style={[styles.heroBtnText, look && { color: look.fg || '#fff' }]}>{look ? `✓ ${look.label}` : '+ Mi lista'}</Text>
+                      <Text style={[styles.heroBtnText, look && { color: look.fg || '#fff' }]}>{look ? `✓ ${look.label}` : tr("+ Mi lista")}</Text>
                     </TouchableOpacity>
                   </View>
                 </TouchableOpacity>
@@ -302,13 +303,13 @@ export default function InicioScreen({ navigation }) {
             }}
           />
         ) : (
-          <View style={[styles.hero, styles.heroEmpty, { marginHorizontal: 16, width: heroW }]}><Text style={styles.muted}>Cargando tendencias…</Text></View>
+          <View style={[styles.hero, styles.heroEmpty, { marginHorizontal: 16, width: heroW }]}><Text style={styles.muted}>{tr("Cargando tendencias…")}</Text></View>
         )}
 
         {/* Estrenos de lo tuyo: temporadas nuevas de tus series y pendientes que llegan a plataformas */}
         {releasesShown.length ? (
           <>
-            <SectionHeader title="Estrenos de lo tuyo" />
+            <SectionHeader title={tr("Estrenos de lo tuyo")} />
             <FlatList
               horizontal
               data={releasesShown}
@@ -320,12 +321,12 @@ export default function InicioScreen({ navigation }) {
                   <View>
                     {x.poster ? <Image source={{ uri: x.poster }} style={styles.relPoster} /> : <View style={[styles.relPoster, { backgroundColor: C.surface2 }]} />}
                     <View style={[styles.relTag, { backgroundColor: x.upcoming ? C.surface : C.accent }]}>
-                      <Text style={styles.relTagText} numberOfLines={1}>{x.upcoming ? 'PRÓXIMAMENTE' : 'NUEVO'}</Text>
+                      <Text style={styles.relTagText} numberOfLines={1}>{x.upcoming ? tr("PRÓXIMAMENTE") : tr("NUEVO")}</Text>
                     </View>
                   </View>
                   <Text style={styles.relTitle} numberOfLines={1}>{x.title}</Text>
                   <Text style={styles.relLabel} numberOfLines={1}>{x.label}</Text>
-                  <Text style={styles.relWhen} numberOfLines={1}>{x.upcoming ? new Date(x.when).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : 'Ya disponible'}</Text>
+                  <Text style={styles.relWhen} numberOfLines={1}>{x.upcoming ? new Date(x.when).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : tr("Ya disponible")}</Text>
                 </TouchableOpacity>
               )}
             />
@@ -337,7 +338,7 @@ export default function InicioScreen({ navigation }) {
         {/* Amigos, en carteles */}
         {friendsShown.length ? (
           <>
-            <SectionHeader title="Tus amigos" action="Ver todo" onAction={() => navigation.navigate('SocialTab')} />
+            <SectionHeader title={tr("Tus amigos")} action={tr("Ver todo")} onAction={() => navigation.navigate('SocialTab')} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
               {friendsShown.map((a) => (
                 <View key={a.aid} style={{ marginRight: 12 }}>
@@ -359,7 +360,7 @@ export default function InicioScreen({ navigation }) {
         {/* Plataformas */}
         {showScreenRows ? (
           <>
-            <SectionHeader title="Lo más visto en" />
+            <SectionHeader title={tr("Lo más visto en")} />
             <Chips items={STREAMING.filter((p) => !deadProviders.includes(p.id))} value={provider} onChange={setProvider} style={{ marginBottom: 12 }} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
               {(providerItems[providerKey] || []).map((c) => <PosterCard key={`${c.type}-${c.id}`} card={c} onPress={() => openItem(navigation, c.type, c.raw)} />)}
@@ -368,7 +369,7 @@ export default function InicioScreen({ navigation }) {
         ) : null}
 
         {(cat === 'all' || cat === 'movie') && screenTypes.includes('movie') ? (
-          <Row title="Estrenos en plataformas digitales" items={digital} navigation={navigation} />
+          <Row title={tr("Estrenos en plataformas digitales")} items={digital} navigation={navigation} />
         ) : null}
 
         {/* Misión de temporada con su lista */}
@@ -377,7 +378,10 @@ export default function InicioScreen({ navigation }) {
           return (
             <View style={[styles.listCard, { borderWidth: 1, borderColor: mm.badge?.color || C.gold }]}>
               <TouchableOpacity onPress={() => navigation.navigate('PublicList', { listId: l.id, missionId: mm.id })} activeOpacity={0.85}>
-                <Text style={[styles.listKicker, { color: C.gold }]}>{mm.kind === 'season' ? 'MISIÓN DE TEMPORADA' : 'MISIÓN'} · +{mm.points} PUNTOS</Text>
+                <Text style={[styles.listKicker, { color: C.gold }]}>{tr(
+                    "{0} · +{1} PUNTOS",
+                    [mm.kind === 'season' ? tr("MISIÓN DE TEMPORADA") : tr("MISIÓN"), mm.points]
+                  )}</Text>
                 <Text style={styles.listTitle}>{mm.title}</Text>
                 <Text style={styles.muted}>{mm.description}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
@@ -399,9 +403,9 @@ export default function InicioScreen({ navigation }) {
                 })}
               </ScrollView>
               <View style={styles.listFoot}>
-                <Text style={[styles.muted, { flex: 1, marginRight: 8 }]}>{mm.kind === 'season' ? 'Cuenta lo que termines durante la temporada' : `Llevas ${mm.progress} de ${mm.target}`}</Text>
+                <Text style={[styles.muted, { flex: 1, marginRight: 8 }]}>{mm.kind === 'season' ? tr("Cuenta lo que termines durante la temporada") : tr("Llevas {0} de {1}", [mm.progress, mm.target])}</Text>
                 <TouchableOpacity style={[styles.listBtn, followed.includes(l.id) && styles.listBtnOn]} onPress={() => addWholeList(l)}>
-                  <Text style={[styles.listBtnText, followed.includes(l.id) && { color: C.green }]}>{followed.includes(l.id) ? '✓ En mis listas' : 'Añadir a mis listas'}</Text>
+                  <Text style={[styles.listBtnText, followed.includes(l.id) && { color: C.green }]}>{followed.includes(l.id) ? tr("✓ En mis listas") : tr("Añadir a mis listas")}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -414,7 +418,7 @@ export default function InicioScreen({ navigation }) {
           return (
             <View key={l.id} style={styles.listCard}>
               <TouchableOpacity onPress={() => navigation.navigate('PublicList', { listId: l.id })} activeOpacity={0.85}>
-                <Text style={styles.listKicker}>LISTA SUGERIDA{l.category ? ` · ${l.category.toUpperCase()}` : ''}</Text>
+                <Text style={styles.listKicker}>{tr("LISTA SUGERIDA{0}", [l.category ? ` · ${l.category.toUpperCase()}` : ''])}</Text>
                 <Text style={styles.listTitle}>{l.title}</Text>
                 <Text style={styles.muted}>{l.description}</Text>
               </TouchableOpacity>
@@ -431,9 +435,9 @@ export default function InicioScreen({ navigation }) {
                 })}
               </ScrollView>
               <View style={styles.listFoot}>
-                <Text style={styles.muted}>Tienes {seen} de {(l.items || []).length}</Text>
+                <Text style={styles.muted}>{tr("Tienes {0} de {1}", [seen, (l.items || []).length])}</Text>
                 <TouchableOpacity style={[styles.listBtn, followed.includes(l.id) && styles.listBtnOn]} onPress={() => addWholeList(l)}>
-                  <Text style={[styles.listBtnText, followed.includes(l.id) && { color: C.green }]}>{followed.includes(l.id) ? '✓ En mis listas' : 'Añadir a mis listas'}</Text>
+                  <Text style={[styles.listBtnText, followed.includes(l.id) && { color: C.green }]}>{followed.includes(l.id) ? tr("✓ En mis listas") : tr("Añadir a mis listas")}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -456,13 +460,13 @@ export default function InicioScreen({ navigation }) {
         {/* Noticias para ti */}
         {newsShown.length ? (
           <>
-            <SectionHeader title="Noticias para ti" action="Ver todas" onAction={() => navigation.navigate('Noticias')} />
+            <SectionHeader title={tr("Noticias para ti")} action={tr("Ver todas")} onAction={() => navigation.navigate('Noticias')} />
             {newsShown.map((n) => (
               <TouchableOpacity key={n.link} style={styles.newsRow} onPress={() => openNews(n, navigation)} activeOpacity={0.85}>
                 {n.image ? <Image source={{ uri: n.image }} style={styles.newsThumb} /> : <View style={styles.newsThumb} />}
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={[styles.newsWhy, { color: n.matched ? C.accent : CAT_COLOR[n.category] }]} numberOfLines={1}>
-                    {n.matched ? `PORQUE SIGUES ${String(n.matched).toUpperCase()}` : CAT_LABEL[n.category]}
+                    {n.matched ? tr("PORQUE SIGUES {0}", [String(n.matched).toUpperCase()]) : CAT_LABEL[n.category]}
                   </Text>
                   <Text style={styles.newsTitle} numberOfLines={2}>{n.title}</Text>
                   <Text style={styles.newsSrc}>{n.source} · {relativeTime(n.date)}</Text>
@@ -475,7 +479,7 @@ export default function InicioScreen({ navigation }) {
         {/* Porque te gustó… (al final) */}
         {because.source && because.items.length ? (
           <>
-            <SectionHeader title="Porque te gustó ">
+            <SectionHeader title={tr("Porque te gustó ")}>
               <Text style={{ color: C.accent }}>{because.source.title}</Text>
             </SectionHeader>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
@@ -486,8 +490,8 @@ export default function InicioScreen({ navigation }) {
 
         {isGuest ? (
           <TouchableOpacity style={styles.guest} onPress={() => navigation.navigate('Register', { isLinkingAnonymous: true })}>
-            <Text style={styles.guestTitle}>Estás como invitado</Text>
-            <Text style={styles.muted}>Crea una cuenta para no perder tus listas y usar la parte social.</Text>
+            <Text style={styles.guestTitle}>{tr("Estás como invitado")}</Text>
+            <Text style={styles.muted}>{tr("Crea una cuenta para no perder tus listas y usar la parte social.")}</Text>
           </TouchableOpacity>
         ) : null}
       </ScrollView>

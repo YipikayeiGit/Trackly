@@ -11,6 +11,7 @@ import { initializeSyncProcess, handleLogin } from './src/services/storageServic
 import { syncMyPublicProfile } from './src/services/userDirectory';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { initI18n } from './src/i18n/i18n';
+import { tr, appLang } from './src/i18n/tr';
 import { useTranslation } from './src/i18n/useTranslation';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -137,16 +138,16 @@ const MainTabs = () => {
         sceneStyle: { backgroundColor: '#0F0F11' },
       })}
     >
-      <Tab.Screen name="Inicio" component={InicioScreen} />
+      <Tab.Screen name="Inicio" component={InicioScreen} options={{ title: tr('Inicio') }} />
       <Tab.Screen
         name="SocialTab"
         component={FeedScreen}
-        options={{ title: 'Social', tabBarBadge: newRecs > 0 ? newRecs : undefined }}
+        options={{ title: tr('Social'), tabBarBadge: newRecs > 0 ? newRecs : undefined }}
         listeners={{ focus: () => setNewRecs(0) }}
       />
-      <Tab.Screen name="Noticias" component={NewsScreen} />
-      <Tab.Screen name="Biblioteca" component={BibliotecaScreen} />
-      <Tab.Screen name="Perfil" component={ProfileScreen} />
+      <Tab.Screen name="Noticias" component={NewsScreen} options={{ title: tr('Noticias') }} />
+      <Tab.Screen name="Biblioteca" component={BibliotecaScreen} options={{ title: tr('Biblioteca') }} />
+      <Tab.Screen name="Perfil" component={ProfileScreen} options={{ title: tr('Perfil') }} />
     </Tab.Navigator>
   );
 };
@@ -157,7 +158,9 @@ const AppNavigator = ({ user }) => {
   
   return (
     <NavigationContainer onStateChange={(st) => setTabsVisible(st?.routes?.[st.index]?.name === 'Home')}>
+      {/* Al cambiar de idioma se vuelve a montar todo para que los textos cambien */}
       <Stack.Navigator
+        key={appLang()}
         initialRouteName={user ? "Home" : "Login"}
         screenOptions={{
           headerStyle: {
@@ -219,17 +222,17 @@ const AppNavigator = ({ user }) => {
           component={MyListsScreen}
           options={{ title: t('tabs.myLists') }}
         />
-        <Stack.Screen name="Social" component={FriendsScreen} options={{ title: 'Amigos' }} />
+        <Stack.Screen name="Social" component={FriendsScreen} options={{ title: tr('Amigos') }} />
         <Stack.Screen name="UserProfile" component={FriendProfileScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Search" component={SearchScreen} options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="MissionItems" component={MissionItemsScreen} options={{ title: '' }} />
-        <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Avisos' }} />
+        <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: tr('Avisos') }} />
         <Stack.Screen name="NewsReader" component={NewsReaderScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: 'Amigos' }} />
+        <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: tr('Amigos') }} />
         <Stack.Screen name="CustomList" component={CustomListScreen} options={{ title: '' }} />
-        <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Ajustes' }} />
-        <Stack.Screen name="Missions" component={MissionsScreen} options={{ title: 'Misiones' }} />
-        <Stack.Screen name="PublicLists" component={PublicListsScreen} options={{ title: 'Explorar listas' }} />
+        <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: tr('Ajustes') }} />
+        <Stack.Screen name="Missions" component={MissionsScreen} options={{ title: tr('Misiones') }} />
+        <Stack.Screen name="PublicLists" component={PublicListsScreen} options={{ title: tr('Explorar listas') }} />
         <Stack.Screen name="PublicList" component={PublicListScreen} options={{ title: '' }} />
         <Stack.Screen
           name="Lists"

@@ -5,6 +5,7 @@ import { C } from '../../config/theme';
 import { getFollowing, setFollowing } from '../../services/discoverService';
 import customListsService from '../../services/customListsService';
 import { auth } from '../../config/firebase';
+import { tr } from '../../i18n/tr';
 
 // Elemento de una lista propia a partir de una tarjeta (película, serie, juego o libro)
 export const listItemFromCard = (c) => {
@@ -34,30 +35,33 @@ export default function FollowBar({ kind, id, name, items, listName, navigation 
   }, [kind, id]);
 
   const toggle = async () => {
-    if (guest) { Alert.alert('Necesitas una cuenta', 'Crea una cuenta para seguir a gente y compañías.'); return; }
+    if (guest) { Alert.alert(tr("Necesitas una cuenta"), tr("Crea una cuenta para seguir a gente y compañías.")); return; }
     setBusy(true);
     try {
       await setFollowing(kind, id, name, !on);
       setOn(!on);
     } catch (e) {
-      Alert.alert('No se pudo guardar');
+      Alert.alert(tr("No se pudo guardar"));
     }
     setBusy(false);
   };
 
   const create = async () => {
-    if (guest) { Alert.alert('Necesitas una cuenta', 'Crea una cuenta para crear listas.'); return; }
+    if (guest) { Alert.alert(tr("Necesitas una cuenta"), tr("Crea una cuenta para crear listas.")); return; }
     const list = (items || []).filter((c) => c && c.id);
     if (!list.length) return;
     setCreating(true);
     try {
       const l = await customListsService.createListWithItems(listName, list.map(listItemFromCard));
-      Alert.alert('Lista creada', `«${listName}» con ${list.length} títulos está en tu Biblioteca, en Mis listas.`, [
-        { text: 'Vale' },
-        { text: 'Verla', onPress: () => navigation?.navigate('CustomList', { listId: l.id }) },
+      Alert.alert(tr("Lista creada"), tr(
+        "«{0}» con {1} títulos está en tu Biblioteca, en Mis listas.",
+        [listName, list.length]
+      ), [
+        { text: tr("Vale") },
+        { text: tr("Verla"), onPress: () => navigation?.navigate('CustomList', { listId: l.id }) },
       ]);
     } catch (e) {
-      Alert.alert('No se pudo crear la lista');
+      Alert.alert(tr("No se pudo crear la lista"));
     }
     setCreating(false);
   };
@@ -66,11 +70,11 @@ export default function FollowBar({ kind, id, name, items, listName, navigation 
     <View style={styles.row}>
       <TouchableOpacity style={[styles.btn, on ? styles.btnOn : styles.btnMain]} onPress={toggle} disabled={busy} activeOpacity={0.85}>
         <MaterialIcons name={on ? 'check' : 'person-add-alt'} size={18} color={on ? C.text : '#fff'} />
-        <Text style={[styles.text, on && { color: C.text }]}>{on ? 'Siguiendo' : 'Seguir'}</Text>
+        <Text style={[styles.text, on && { color: C.text }]}>{on ? tr("Siguiendo") : tr("Seguir")}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={[styles.btn, styles.btnOn, { marginLeft: 10 }]} onPress={create} disabled={creating || !items?.length} activeOpacity={0.85}>
         {creating ? <ActivityIndicator size="small" color={C.text} /> : <MaterialIcons name="playlist-add" size={20} color={C.text} />}
-        <Text style={[styles.text, { color: C.text }]}>Crear lista</Text>
+        <Text style={[styles.text, { color: C.text }]}>{tr("Crear lista")}</Text>
       </TouchableOpacity>
     </View>
   );

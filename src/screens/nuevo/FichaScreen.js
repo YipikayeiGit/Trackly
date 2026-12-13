@@ -21,6 +21,7 @@ import RecommendModal from '../../components/social/RecommendModal';
 import AddToCustomListsModal from '../../components/AddToCustomListsModal';
 import Avatar from '../../components/social/Avatar';
 import { Stars, StarsView, SectionHeader, PosterCard, Poster } from '../../components/nuevo/UI';
+import { tr, locale } from '../../i18n/tr';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 
@@ -61,9 +62,9 @@ function Trailer({ video }) {
         )}
       </View>
       <View style={styles.trailerFoot}>
-        <Text style={styles.trailerName} numberOfLines={1}>{video.name || 'Tráiler'} · en la app</Text>
+        <Text style={styles.trailerName} numberOfLines={1}>{tr("{0} · en la app", [video.name || tr("Tráiler")])}</Text>
         <TouchableOpacity onPress={() => Linking.openURL(`https://www.youtube.com/watch?v=${video.key}`).catch(() => {})}>
-          <Text style={styles.link}>Abrir en YouTube</Text>
+          <Text style={styles.link}>{tr("Abrir en YouTube")}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -83,8 +84,8 @@ function Episodes({ seasons, watched, onToggle, onToggleSeason }) {
           <View key={s.id || s.season_number} style={styles.season}>
             <TouchableOpacity style={styles.seasonHead} onPress={() => setOpen(isOpen ? null : s.season_number)} activeOpacity={0.8}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.seasonTitle}>{s.name || `Temporada ${s.season_number}`}</Text>
-                <Text style={styles.seasonMeta}>{seen}/{ids.length} episodios</Text>
+                <Text style={styles.seasonTitle}>{s.name || tr("Temporada {0}", [s.season_number])}</Text>
+                <Text style={styles.seasonMeta}>{tr("{0}/{1} episodios", [seen, ids.length])}</Text>
               </View>
               <TouchableOpacity onPress={() => onToggleSeason(ids, seen < ids.length)} hitSlop={8} style={{ marginRight: 10 }}>
                 <MaterialIcons name={seen === ids.length && ids.length ? 'check-circle' : 'radio-button-unchecked'} size={24} color={seen === ids.length && ids.length ? C.green : C.faint} />
@@ -180,7 +181,7 @@ export default function FichaScreen({ navigation, route, type }) {
       invalidateLocalListCache(LOCAL_KEYS[type]);
       checkProgress();
     } catch (e) {
-      Alert.alert('No se pudo guardar', 'Comprueba tu conexión e inténtalo de nuevo.');
+      Alert.alert(tr("No se pudo guardar"), tr("Comprueba tu conexión e inténtalo de nuevo."));
     } finally {
       setSaving(false);
     }
@@ -251,9 +252,9 @@ export default function FichaScreen({ navigation, route, type }) {
 
   const fmtDate = (v) => {
     if (!v) return '';
-    if (v === 'long_ago') return 'hace tiempo';
+    if (v === 'long_ago') return tr("hace tiempo");
     const d = new Date(v);
-    return isNaN(d) ? '' : `el ${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    return isNaN(d) ? '' : tr('el {0}', [d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })]);
   };
 
   const onRate = async (r) => {
@@ -289,7 +290,7 @@ export default function FichaScreen({ navigation, route, type }) {
   const heroH = 300;
   const rated = friends.filter((f) => f.status && f.status !== 'Watchlist');
   const steamUrl = type === 'game' && d ? (steamUrlFor(d) || `https://store.steampowered.com/search/?term=${encodeURIComponent(d.title || '')}`) : null;
-  const doneVerb = type === 'game' ? 'Terminado' : type === 'book' ? 'Leído' : 'Vista';
+  const doneVerb = type === 'game' ? tr("Terminado") : type === 'book' ? tr("Leído") : tr("Vista");
 
   return (
     <View style={styles.container}>
@@ -360,7 +361,7 @@ export default function FichaScreen({ navigation, route, type }) {
             return (
               <TouchableOpacity key={value} style={[styles.state, on && styles.stateOn]} onPress={(e) => { if (value === 'Watchlist' && status !== 'Watchlist') flyToLibrary(e.nativeEvent.pageX, e.nativeEvent.pageY); onState(value); }} disabled={saving} activeOpacity={0.85}>
                 <MaterialIcons name={icon} size={20} color={on ? C.bg : '#D8D3C8'} />
-                <Text style={[styles.stateText, on && { color: C.bg }]}>{label}</Text>
+                <Text style={[styles.stateText, on && { color: C.bg }]}>{tr(label)}</Text>
               </TouchableOpacity>
             );
           })}
@@ -371,25 +372,25 @@ export default function FichaScreen({ navigation, route, type }) {
           {status === DONE[type] ? (
             <TouchableOpacity onPress={() => setDateOpen(true)} style={styles.subBtn}>
               <MaterialIcons name="event" size={15} color={C.muted} />
-              <Text style={styles.subText}>{doneVerb} {fmtDate(watchedAt) || 'sin fecha'} · <Text style={styles.subLink}>Cambiar</Text></Text>
+              <Text style={styles.subText}>{doneVerb} {fmtDate(watchedAt) || tr("sin fecha")} · <Text style={styles.subLink}>{tr("Cambiar")}</Text></Text>
             </TouchableOpacity>
           ) : status === 'Abandoned' ? (
-            <View style={styles.abandonPill}><Text style={styles.abandonText}>Abandonado</Text></View>
+            <View style={styles.abandonPill}><Text style={styles.abandonText}>{tr("Abandonado")}</Text></View>
           ) : <View />}
           {status !== DONE[type] ? (
             <TouchableOpacity onPress={toggleAbandoned} hitSlop={8}>
-              <Text style={styles.subLinkMuted}>{status === 'Abandoned' ? 'Deshacer' : 'Lo he dejado'}</Text>
+              <Text style={styles.subLinkMuted}>{status === 'Abandoned' ? tr("Deshacer") : tr("Lo he dejado")}</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity onPress={() => changeDate('long_ago')} hitSlop={8}>
-              <Text style={styles.subLinkMuted}>{watchedAt === 'long_ago' ? '' : `${type === 'movie' || type === 'tv' ? 'La vi' : type === 'book' ? 'Lo leí' : 'Lo jugué'} hace tiempo`}</Text>
+              <Text style={styles.subLinkMuted}>{watchedAt === 'long_ago' ? '' : (type === 'movie' || type === 'tv' ? tr('La vi hace tiempo') : type === 'book' ? tr('Lo leí hace tiempo') : tr('Lo jugué hace tiempo'))}</Text>
             </TouchableOpacity>
           )}
         </View>
 
         {/* Tu nota y tu comentario corto */}
         <View style={styles.rateRow}>
-          <Text style={styles.rateLabel}>Tu nota</Text>
+          <Text style={styles.rateLabel}>{tr("Tu nota")}</Text>
           <Stars value={rating} onChange={onRate} onPreview={setRatePreview} size={36} />
           <Text style={styles.rateNum}>{(ratePreview ?? rating) ? `${ratePreview ?? rating}/10` : ''}</Text>
         </View>
@@ -400,22 +401,22 @@ export default function FichaScreen({ navigation, route, type }) {
                 style={styles.commentInput}
                 value={commentDraft}
                 onChangeText={(v) => setCommentDraft(v.slice(0, 140))}
-                placeholder="Una frase para tus amigos (opcional)"
+                placeholder={tr("Una frase para tus amigos (opcional)")}
                 placeholderTextColor={C.faint}
                 autoFocus
                 multiline
               />
               <View style={styles.commentActions}>
                 <Text style={styles.commentCount}>{commentDraft.length}/140</Text>
-                <TouchableOpacity onPress={() => setEditingComment(false)} style={{ padding: 6 }}><Text style={styles.subLinkMuted}>Cancelar</Text></TouchableOpacity>
-                <TouchableOpacity onPress={saveComment} style={{ padding: 6, marginLeft: 8 }}><Text style={styles.subLink}>Guardar</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => setEditingComment(false)} style={{ padding: 6 }}><Text style={styles.subLinkMuted}>{tr("Cancelar")}</Text></TouchableOpacity>
+                <TouchableOpacity onPress={saveComment} style={{ padding: 6, marginLeft: 8 }}><Text style={styles.subLink}>{tr("Guardar")}</Text></TouchableOpacity>
               </View>
             </View>
           ) : (
             <TouchableOpacity style={styles.myComment} onPress={() => { setCommentDraft(comment); setEditingComment(true); }} activeOpacity={0.85}>
               <MaterialIcons name="chat-bubble-outline" size={16} color={comment ? C.text : C.muted} />
               <Text style={[styles.myCommentText, !comment && { color: C.muted }]} numberOfLines={3}>
-                {comment ? `«${comment}»` : 'Añade un comentario corto para tus amigos'}
+                {comment ? `«${comment}»` : tr("Añade un comentario corto para tus amigos")}
               </Text>
             </TouchableOpacity>
           )
@@ -424,7 +425,7 @@ export default function FichaScreen({ navigation, route, type }) {
         {/* Lo que opinan tus amigos */}
         {rated.length ? (
           <>
-            <SectionHeader title="Tus amigos" />
+            <SectionHeader title={tr("Tus amigos")} />
             <View style={{ marginHorizontal: 16 }}>
               {rated.map((f) => (
                 <View key={f.id} style={styles.friendRow}>
@@ -433,7 +434,7 @@ export default function FichaScreen({ navigation, route, type }) {
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                       <Text style={styles.friendName}>{f.name}</Text>
                       {f.rating ? <StarsView value={f.rating} size={15} style={{ marginLeft: 8 }} /> : null}
-                      <Text style={styles.friendStatus}>{f.status === 'Abandoned' ? 'lo dejó' : f.status === DONE[type] ? (type === 'game' ? 'lo terminó' : type === 'book' ? 'lo leyó' : 'la vio') : 'en curso'}</Text>
+                      <Text style={styles.friendStatus}>{f.status === 'Abandoned' ? tr("lo dejó") : f.status === DONE[type] ? (type === 'game' ? tr("lo terminó") : type === 'book' ? tr("lo leyó") : tr("la vio")) : tr("en curso")}</Text>
                     </View>
                     {f.comment ? (
                       <View style={styles.bubble}>
@@ -451,7 +452,7 @@ export default function FichaScreen({ navigation, route, type }) {
         {/* Episodios */}
         {type === 'tv' && seasons.length ? (
           <>
-            <SectionHeader title="Episodios" action={`${watched.length}/${allEpisodeIds().length}`} />
+            <SectionHeader title={tr("Episodios")} action={`${watched.length}/${allEpisodeIds().length}`} />
             <Episodes seasons={seasons} watched={watched} onToggle={(eid) => toggleEpisodes([eid], !watched.includes(eid))} onToggleSeason={toggleEpisodes} />
           </>
         ) : null}
@@ -459,7 +460,7 @@ export default function FichaScreen({ navigation, route, type }) {
         {/* Dónde verla / Steam */}
         {d && (d.providers?.length || steamUrl) ? (
           <>
-            <SectionHeader title={type === 'game' ? 'Dónde conseguirlo' : 'Dónde verla'} />
+            <SectionHeader title={type === 'game' ? tr("Dónde conseguirlo") : tr("Dónde verla")} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
               {(d.providers || []).map((p) => (
                 <TouchableOpacity key={p.id} style={styles.provider} onPress={() => p.url && Linking.openURL(p.url).catch(() => {})}>
@@ -470,25 +471,25 @@ export default function FichaScreen({ navigation, route, type }) {
               {steamUrl ? (
                 <TouchableOpacity style={styles.provider} onPress={() => Linking.openURL(steamUrl).catch(() => {})}>
                   <MaterialIcons name="favorite-border" size={20} color="#66C0F4" />
-                  <Text style={styles.providerText}>{steamUrlFor(d) ? 'Añadir a deseados en Steam' : 'Buscar en Steam'}</Text>
+                  <Text style={styles.providerText}>{steamUrlFor(d) ? tr("Añadir a deseados en Steam") : tr("Buscar en Steam")}</Text>
                 </TouchableOpacity>
               ) : null}
             </ScrollView>
           </>
         ) : d && (type === 'movie' || type === 'tv') ? (
           <>
-            <SectionHeader title="Dónde verla" />
-            <Text style={[styles.subText, { marginHorizontal: 16 }]}>Ahora mismo no está en ninguna plataforma de suscripción en España.</Text>
+            <SectionHeader title={tr("Dónde verla")} />
+            <Text style={[styles.subText, { marginHorizontal: 16 }]}>{tr("Ahora mismo no está en ninguna plataforma de suscripción en España.")}</Text>
           </>
         ) : null}
 
         {/* Sinopsis */}
         {d?.overview ? (
           <>
-            <SectionHeader title="Sinopsis" />
+            <SectionHeader title={tr("Sinopsis")} />
             <TouchableOpacity activeOpacity={0.8} onPress={() => setShowFull(!showFull)} style={{ marginHorizontal: 16 }}>
               <Text style={styles.overview} numberOfLines={showFull ? undefined : 4}>{d.overview}</Text>
-              {d.overview.length > 220 ? <Text style={styles.link}>{showFull ? 'Leer menos' : 'Leer más'}</Text> : null}
+              {d.overview.length > 220 ? <Text style={styles.link}>{showFull ? tr("Leer menos") : tr("Leer más")}</Text> : null}
             </TouchableOpacity>
           </>
         ) : null}
@@ -496,7 +497,7 @@ export default function FichaScreen({ navigation, route, type }) {
         {/* Reparto */}
         {d?.cast?.length ? (
           <>
-            <SectionHeader title="Reparto" />
+            <SectionHeader title={tr("Reparto")} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
               {d.cast.map((c) => (
                 <TouchableOpacity key={`${c.id}-${c.role}`} style={styles.castItem} onPress={() => navigation.push('ActorDetails', { actor: c.raw })} activeOpacity={0.85}>
@@ -530,7 +531,7 @@ export default function FichaScreen({ navigation, route, type }) {
         {/* Capturas (juegos) */}
         {d?.screenshots?.length ? (
           <>
-            <SectionHeader title="Capturas" />
+            <SectionHeader title={tr("Capturas")} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
               {d.screenshots.slice(0, 8).map((u) => <Image key={u} source={{ uri: u }} style={styles.shot} />)}
             </ScrollView>
@@ -540,7 +541,7 @@ export default function FichaScreen({ navigation, route, type }) {
         {/* Tráiler */}
         {d?.videos?.length ? (
           <>
-            <SectionHeader title="Tráiler" />
+            <SectionHeader title={tr("Tráiler")} />
             <View style={{ marginHorizontal: 16 }}><Trailer video={d.videos[0]} /></View>
           </>
         ) : null}
@@ -548,7 +549,7 @@ export default function FichaScreen({ navigation, route, type }) {
         {/* Similares */}
         {d?.similar?.length ? (
           <>
-            <SectionHeader title={d.similarTitle || 'Si te gusta, prueba'} />
+            <SectionHeader title={d.similarTitle || tr("Si te gusta, prueba")} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
               {d.similar.map((c) => <PosterCard key={`${c.type}-${c.id}`} card={c} width={100} meta={c.year} onPress={() => openItem({ navigate: (r, p) => navigation.push(r, p) }, c.type, c.raw)} />)}
             </ScrollView>
@@ -560,11 +561,11 @@ export default function FichaScreen({ navigation, route, type }) {
       <Modal visible={dateOpen} transparent animationType="fade" onRequestClose={() => setDateOpen(false)}>
         <TouchableOpacity style={styles.modalBg} activeOpacity={1} onPress={() => setDateOpen(false)}>
           <View style={styles.modal}>
-            <Text style={styles.modalTitle}>¿Cuándo {type === 'movie' || type === 'tv' ? 'la viste' : type === 'book' ? 'lo leíste' : 'lo terminaste'}?</Text>
-            <TouchableOpacity style={styles.modalOpt} onPress={() => changeDate(new Date().toISOString())}><Text style={styles.modalOptText}>Hoy</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.modalOpt} onPress={() => changeDate(new Date(Date.now() - 86400000).toISOString())}><Text style={styles.modalOptText}>Ayer</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.modalOpt} onPress={() => setPickerOpen(true)}><Text style={styles.modalOptText}>Elegir fecha…</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.modalOpt} onPress={() => changeDate('long_ago')}><Text style={styles.modalOptText}>Hace tiempo (sin fecha)</Text></TouchableOpacity>
+            <Text style={styles.modalTitle}>{(type === 'movie' || type === 'tv' ? tr('¿Cuándo la viste?') : type === 'book' ? tr('¿Cuándo lo leíste?') : tr('¿Cuándo lo terminaste?'))}</Text>
+            <TouchableOpacity style={styles.modalOpt} onPress={() => changeDate(new Date().toISOString())}><Text style={styles.modalOptText}>{tr("Hoy")}</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.modalOpt} onPress={() => changeDate(new Date(Date.now() - 86400000).toISOString())}><Text style={styles.modalOptText}>{tr("Ayer")}</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.modalOpt} onPress={() => setPickerOpen(true)}><Text style={styles.modalOptText}>{tr("Elegir fecha…")}</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.modalOpt} onPress={() => changeDate('long_ago')}><Text style={styles.modalOptText}>{tr("Hace tiempo (sin fecha)")}</Text></TouchableOpacity>
           </View>
         </TouchableOpacity>
       </Modal>

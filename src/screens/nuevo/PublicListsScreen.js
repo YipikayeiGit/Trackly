@@ -7,6 +7,7 @@ import { getPublicLists, getFollowedLists, getMyLocalData, getCommunity } from '
 import { Chips } from '../../components/nuevo/UI';
 import { completedOf, normTitle } from '../../shared/missionsEngine';
 import { ProgressBar } from './MissionsScreen';
+import { tr } from '../../i18n/tr';
 
 // Cuántos elementos de cada lista he terminado ya
 export const listProgress = (list, mine) => {
@@ -41,7 +42,7 @@ export default function PublicListsScreen({ navigation }) {
     return (
       <View style={styles.center}>
         <MaterialIcons name="playlist-play" size={44} color={C.faint} />
-        <Text style={styles.empty}>Las listas públicas se están preparando. Vuelve en un rato.</Text>
+        <Text style={styles.empty}>{tr("Las listas públicas se están preparando. Vuelve en un rato.")}</Text>
       </View>
     );
   }
@@ -56,7 +57,7 @@ export default function PublicListsScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 90 }}>
-      <Chips items={[{ id: 'all', label: 'Destacadas' }, ...cats.map((c) => ({ id: c, label: c }))]} value={cat} onChange={setCat} style={{ marginHorizontal: -16, marginBottom: 14 }} />
+      <Chips items={[{ id: 'all', label: tr("Destacadas") }, ...cats.map((c) => ({ id: c, label: c }))]} value={cat} onChange={setCat} style={{ marginHorizontal: -16, marginBottom: 14 }} />
       {cat === 'all' ? (
       <TouchableOpacity style={[styles.featured, { borderColor: featured.color || C.accent }]} activeOpacity={0.85} onPress={() => open(featured)}>
         <View style={styles.featuredCovers}>
@@ -64,22 +65,25 @@ export default function PublicListsScreen({ navigation }) {
             <Image key={i} source={{ uri: u }} style={[styles.featuredCover, { marginLeft: i ? -26 : 0, zIndex: 10 - i }]} />
           ))}
         </View>
-        <Text style={styles.featuredLabel}>DESTACADA{featured.category ? ` · ${featured.category.toUpperCase()}` : ''}</Text>
+        <Text style={styles.featuredLabel}>{tr(
+            "DESTACADA{0}",
+            [featured.category ? ` · ${featured.category.toUpperCase()}` : '']
+          )}</Text>
         <Text style={styles.featuredTitle}>{featured.title}</Text>
-        <Text style={styles.desc}>{(featured.items || []).length} {featured.type === 'tv' ? 'series' : 'películas'}{people(featured)}</Text>
+        <Text style={styles.desc}>{(featured.items || []).length} {featured.type === 'tv' ? 'series' : tr("películas")}{people(featured)}</Text>
         {(() => {
           const p = listProgress(featured, mine);
           return (
             <View style={styles.progressRow}>
               <View style={{ flex: 1 }}><ProgressBar value={p.seen} max={p.total} color={featured.color || C.accent} /></View>
-              <Text style={styles.count}>Has visto {p.seen} de {p.total}</Text>
+              <Text style={styles.count}>{tr("Has visto {0} de {1}", [p.seen, p.total])}</Text>
             </View>
           );
         })()}
       </TouchableOpacity>
       ) : null}
 
-      <Text style={styles.section}>{cat === 'all' ? 'Todas las listas' : cat}</Text>
+      <Text style={styles.section}>{cat === 'all' ? tr("Todas las listas") : cat}</Text>
       {mineFirst.map((l) => {
         const p = listProgress(l, mine);
         const isFollowed = followed.includes(l.id);
@@ -95,14 +99,14 @@ export default function PublicListsScreen({ navigation }) {
                 <Text style={styles.rowTitle} numberOfLines={1}>{l.title}</Text>
                 {isFollowed ? <MaterialIcons name="bookmark" size={16} color={C.accent} style={{ marginLeft: 4 }} /> : null}
               </View>
-              <Text style={styles.rowMeta}>{l.category ? `${l.category} · ` : ''}{p.total} {l.type === 'tv' ? 'series' : 'películas'}{people(l)}</Text>
-              <Text style={styles.rowSeen}>Has visto {p.seen}/{p.total}</Text>
+              <Text style={styles.rowMeta}>{l.category ? `${l.category} · ` : ''}{p.total} {l.type === 'tv' ? 'series' : tr("películas")}{people(l)}</Text>
+              <Text style={styles.rowSeen}>{tr("Has visto {0}/{1}", [p.seen, p.total])}</Text>
               <View style={{ marginTop: 6 }}><ProgressBar value={p.seen} max={p.total} color={l.color || C.accent} height={4} /></View>
             </View>
           </TouchableOpacity>
         );
       })}
-      <Text style={styles.foot}>Datos y carteles de TMDB.</Text>
+      <Text style={styles.foot}>{tr("Datos y carteles de TMDB.")}</Text>
     </ScrollView>
   );
 }

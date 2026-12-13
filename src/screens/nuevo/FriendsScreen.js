@@ -11,6 +11,7 @@ import {
   cancelFriendRequest, syncAcceptedRequests, invalidateFriends,
 } from '../../services/socialService';
 import Avatar from '../../components/social/Avatar';
+import { tr } from '../../i18n/tr';
 
 // Añadir amigos, solicitudes y lista de amigos (sustituye a la pantalla antigua)
 export default function FriendsScreen({ navigation }) {
@@ -51,7 +52,7 @@ export default function FriendsScreen({ navigation }) {
 
   const run = async (key, fn) => {
     setBusy((b) => ({ ...b, [key]: true }));
-    try { await fn(); } catch (e) { Alert.alert('No se pudo completar', 'Comprueba tu conexión e inténtalo de nuevo.'); }
+    try { await fn(); } catch (e) { Alert.alert(tr("No se pudo completar"), tr("Comprueba tu conexión e inténtalo de nuevo.")); }
     setBusy((b) => ({ ...b, [key]: false }));
     invalidateFriends();
     load();
@@ -59,7 +60,7 @@ export default function FriendsScreen({ navigation }) {
 
   const add = (u) => run(u.id, async () => {
     const r = await sendFriendRequest(u.id);
-    if (r === 'accepted' || r === 'friends') Alert.alert('¡Ya sois amigos!', `${u.displayName} y tú ya sois amigos en Trackly.`);
+    if (r === 'accepted' || r === 'friends') Alert.alert(tr("¡Ya sois amigos!"), tr("{0} y tú ya sois amigos en Trackly.", [u.displayName]));
   });
 
   const Person = ({ id, name, photo, right, sub }) => (
@@ -87,7 +88,7 @@ export default function FriendsScreen({ navigation }) {
           style={styles.input}
           value={q}
           onChangeText={setQ}
-          placeholder="Busca a tus amigos por su nombre"
+          placeholder={tr("Busca a tus amigos por su nombre")}
           placeholderTextColor={C.faint}
           autoFocus
         />
@@ -96,25 +97,25 @@ export default function FriendsScreen({ navigation }) {
 
       {q.trim().length >= 2 ? (
         <>
-          <Text style={styles.section}>RESULTADOS</Text>
+          <Text style={styles.section}>{tr("RESULTADOS")}</Text>
           {searching ? <ActivityIndicator color={C.accent} style={{ marginVertical: 16 }} /> : results.length ? results.map((u) => (
             <Person
               key={u.id}
               id={u.id}
               name={u.displayName}
               photo={u.photoURL}
-              right={friendIds.has(u.id) ? <Text style={styles.tag}>Amigos</Text>
-                : sentIds.has(u.id) ? <Text style={styles.tag}>Enviada</Text>
-                : receivedBy[u.id] ? <Btn label="Aceptar" primary loading={busy[u.id]} onPress={() => run(u.id, () => acceptFriendRequest(receivedBy[u.id].id, u.id))} />
-                : <Btn label="Añadir" primary loading={busy[u.id]} onPress={() => add(u)} />}
+              right={friendIds.has(u.id) ? <Text style={styles.tag}>{tr("Amigos")}</Text>
+                : sentIds.has(u.id) ? <Text style={styles.tag}>{tr("Enviada")}</Text>
+                : receivedBy[u.id] ? <Btn label={tr("Aceptar")} primary loading={busy[u.id]} onPress={() => run(u.id, () => acceptFriendRequest(receivedBy[u.id].id, u.id))} />
+                : <Btn label={tr("Añadir")} primary loading={busy[u.id]} onPress={() => add(u)} />}
             />
-          )) : <Text style={styles.empty}>No hay nadie con ese nombre.</Text>}
+          )) : <Text style={styles.empty}>{tr("No hay nadie con ese nombre.")}</Text>}
         </>
       ) : null}
 
       {requests.received.length ? (
         <>
-          <Text style={styles.section}>QUIEREN SER TUS AMIGOS</Text>
+          <Text style={styles.section}>{tr("QUIEREN SER TUS AMIGOS")}</Text>
           {requests.received.map((r) => (
             <Person
               key={r.id}
@@ -123,7 +124,7 @@ export default function FriendsScreen({ navigation }) {
               photo={r.photo}
               right={(
                 <View style={{ flexDirection: 'row' }}>
-                  <Btn label="Aceptar" primary loading={busy[r.id]} onPress={() => run(r.id, () => acceptFriendRequest(r.id, r.userId))} />
+                  <Btn label={tr("Aceptar")} primary loading={busy[r.id]} onPress={() => run(r.id, () => acceptFriendRequest(r.id, r.userId))} />
                   <TouchableOpacity style={styles.iconBtn} onPress={() => run(r.id, () => rejectFriendRequest(r.id))}>
                     <MaterialIcons name="close" size={18} color={C.muted} />
                   </TouchableOpacity>
@@ -136,20 +137,20 @@ export default function FriendsScreen({ navigation }) {
 
       {requests.sent.length ? (
         <>
-          <Text style={styles.section}>SOLICITUDES ENVIADAS</Text>
+          <Text style={styles.section}>{tr("SOLICITUDES ENVIADAS")}</Text>
           {requests.sent.map((r) => (
             <Person key={r.id} id={r.userId} name={r.name} photo={r.photo} sub="Esperando respuesta"
-              right={<Btn label="Cancelar" loading={busy[r.id]} onPress={() => run(r.id, () => cancelFriendRequest(r.id))} />} />
+              right={<Btn label={tr("Cancelar")} loading={busy[r.id]} onPress={() => run(r.id, () => cancelFriendRequest(r.id))} />} />
           ))}
         </>
       ) : null}
 
-      <Text style={styles.section}>TUS AMIGOS · {friends.length}</Text>
+      <Text style={styles.section}>{tr("TUS AMIGOS · {0}", [friends.length])}</Text>
       {friends.length ? friends.map((f) => (
         <Person key={f.id} id={f.id} name={f.name} photo={f.photo}
           sub={f.data ? null : 'Aún no te ha agregado'}
           right={<MaterialIcons name="chevron-right" size={22} color={C.faint} />} />
-      )) : <Text style={styles.empty}>Busca arriba a tus amigos por su nombre para añadirlos.</Text>}
+      )) : <Text style={styles.empty}>{tr("Busca arriba a tus amigos por su nombre para añadirlos.")}</Text>}
     </ScrollView>
   );
 }

@@ -7,6 +7,7 @@ import { C, TYPE_META } from '../../config/theme';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { saveItem } from '../../services/storageService';
 import { normalizeItem } from '../../config/theme';
+import { tr } from '../../i18n/tr';
 
 export function Chips({ items, value, onChange, style }) {
   return (
@@ -56,14 +57,71 @@ export function TypeTag({ type, style }) {
 
 // Icono de estado en mi biblioteca: pendiente, en curso, terminado o abandonado
 const STATUS_LOOK = {
-  Watchlist: { icon: 'bookmark', bg: '#F2C14E', fg: '#1A1A1E', label: 'Pendiente' },
-  Watching: { icon: 'play-arrow', bg: '#5B8DEF', label: 'En curso' },
-  Playing: { icon: 'play-arrow', bg: '#5B8DEF', label: 'En curso' },
-  Reading: { icon: 'play-arrow', bg: '#5B8DEF', label: 'En curso' },
-  Watched: { icon: 'check', bg: '#4CAF50', label: 'Visto' },
-  Played: { icon: 'check', bg: '#4CAF50', label: 'Terminado' },
-  Read: { icon: 'check', bg: '#4CAF50', label: 'Leído' },
-  Abandoned: { icon: 'block', bg: '#6E6E78', label: 'Abandonado' },
+  Watchlist: {
+    icon: 'bookmark',
+    bg: '#F2C14E',
+    fg: '#1A1A1E',
+
+    get label() {
+      return tr("Pendiente");
+    }
+  },
+  Watching: {
+    icon: 'play-arrow',
+    bg: '#5B8DEF',
+
+    get label() {
+      return tr("En curso");
+    }
+  },
+  Playing: {
+    icon: 'play-arrow',
+    bg: '#5B8DEF',
+
+    get label() {
+      return tr("En curso");
+    }
+  },
+  Reading: {
+    icon: 'play-arrow',
+    bg: '#5B8DEF',
+
+    get label() {
+      return tr("En curso");
+    }
+  },
+  Watched: {
+    icon: 'check',
+    bg: '#4CAF50',
+
+    get label() {
+      return tr("Visto");
+    }
+  },
+  Played: {
+    icon: 'check',
+    bg: '#4CAF50',
+
+    get label() {
+      return tr("Terminado");
+    }
+  },
+  Read: {
+    icon: 'check',
+    bg: '#4CAF50',
+
+    get label() {
+      return tr("Leído");
+    }
+  },
+  Abandoned: {
+    icon: 'block',
+    bg: '#6E6E78',
+
+    get label() {
+      return tr("Abandonado");
+    }
+  },
 };
 export const statusLook = (status) => STATUS_LOOK[status] || null;
 

@@ -10,6 +10,7 @@ import { TypeTag, StatusBadge } from '../../components/nuevo/UI';
 import ActionSheet from '../../components/nuevo/ActionSheet';
 import { auth } from '../../config/firebase';
 import { shareList } from '../../services/socialService';
+import { tr } from '../../i18n/tr';
 
 // Una de mis listas personalizadas, con el aspecto nuevo
 export default function CustomListScreen({ route, navigation }) {
@@ -24,7 +25,7 @@ export default function CustomListScreen({ route, navigation }) {
 
   const load = useCallback(async () => {
     const [l, m] = await Promise.all([customListsService.getList(listId).catch(() => null), getMyLocalData()]);
-    setList(l || { name: 'Lista', items: [] });
+    setList(l || { name: tr("Lista"), items: [] });
     setMine(m);
   }, [listId]);
 
@@ -46,32 +47,32 @@ export default function CustomListScreen({ route, navigation }) {
   // Lista de un amigo: guardar una copia en mis listas
   const [copied, setCopied] = useState(false);
   const saveCopy = async () => {
-    if (!auth.currentUser || auth.currentUser.isAnonymous) { Alert.alert('Necesitas una cuenta', 'Crea una cuenta para guardar listas.'); return; }
+    if (!auth.currentUser || auth.currentUser.isAnonymous) { Alert.alert(tr("Necesitas una cuenta"), tr("Crea una cuenta para guardar listas.")); return; }
     try {
       const its = (list.items || []).map(({ addedAt, userId, ...it }) => it);
       const l = await customListsService.createListWithItems(list.name, its);
       setCopied(true);
-      Alert.alert('Guardada en tus listas', `«${list.name}» ya está en tu Biblioteca, en Mis listas.`, [
-        { text: 'Vale' },
-        { text: 'Verla', onPress: () => navigation.push('CustomList', { listId: l.id }) },
+      Alert.alert(tr("Guardada en tus listas"), tr("«{0}» ya está en tu Biblioteca, en Mis listas.", [list.name]), [
+        { text: tr("Vale") },
+        { text: tr("Verla"), onPress: () => navigation.push('CustomList', { listId: l.id }) },
       ]);
     } catch (e) {
-      Alert.alert('No se pudo guardar la lista');
+      Alert.alert(tr("No se pudo guardar la lista"));
     }
   };
 
-  const share = () => Alert.alert('¿Compartir en Social?', `Tus amigos verán «${list?.name}» en su feed.`, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Compartir', onPress: doShare },
+  const share = () => Alert.alert(tr("¿Compartir en Social?"), tr("Tus amigos verán «{0}» en su feed.", [list?.name]), [
+    { text: tr("Cancelar"), style: 'cancel' },
+    { text: tr("Compartir"), onPress: doShare },
   ]);
   const doShare = async () => {
     try {
       const its = list.items || [];
       const images = its.slice(0, 3).map((it) => imageOfItem({ ...(it.originalData || {}), ...it, poster_path: it.originalData?.poster_path || (typeof it.image === 'string' && it.image.startsWith('/') ? it.image : undefined) }, 'w185'));
       await shareList({ listId, source: 'custom', title: list.name, count: its.length, images });
-      Alert.alert('Compartida', 'Tus amigos la verán en Social.');
+      Alert.alert(tr("Compartida"), tr("Tus amigos la verán en Social."));
     } catch (e) {
-      Alert.alert('No se pudo compartir', 'Necesitas una cuenta para compartir listas.');
+      Alert.alert(tr("No se pudo compartir"), tr("Necesitas una cuenta para compartir listas."));
     }
   };
 
@@ -89,14 +90,14 @@ export default function CustomListScreen({ route, navigation }) {
       await customListsService.removeItemFromList(listId, it.id, it.type);
       setList((l) => ({ ...l, items: (l.items || []).filter((x) => !(x.id === it.id && x.type === it.type)) }));
     } catch (e) {
-      Alert.alert('No se pudo quitar');
+      Alert.alert(tr("No se pudo quitar"));
     }
   };
 
   const deleteList = () => {
-    Alert.alert(`¿Borrar «${list.name}»?`, 'Los títulos seguirán en tu biblioteca.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Borrar', style: 'destructive', onPress: async () => { await customListsService.deleteList(listId); navigation.goBack(); } },
+    Alert.alert(tr("¿Borrar «{0}»?", [list.name]), tr("Los títulos seguirán en tu biblioteca."), [
+      { text: tr("Cancelar"), style: 'cancel' },
+      { text: tr("Borrar"), style: 'destructive', onPress: async () => { await customListsService.deleteList(listId); navigation.goBack(); } },
     ]);
   };
 
@@ -110,23 +111,26 @@ export default function CustomListScreen({ route, navigation }) {
         contentContainerStyle={{ padding: 16, paddingBottom: 90 }}
         ListHeaderComponent={(
           <View style={styles.head}>
-            <Text style={styles.count}>{items.length} {items.length === 1 ? 'título' : 'títulos'} · has terminado {done}</Text>
+            <Text style={styles.count}>{tr(
+                "{0} {1} · has terminado {2}",
+                [items.length, items.length === 1 ? tr("título") : tr("títulos"), done]
+              )}</Text>
             <View style={styles.bar}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: 6, borderRadius: 3, backgroundColor: C.accent }} /></View>
             {isOwner ? (
               <>
                 <View style={{ flexDirection: 'row' }}>
                   <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('Search')}>
                     <MaterialIcons name="add" size={18} color={C.bg} />
-                    <Text style={styles.addText}>Añadir títulos</Text>
+                    <Text style={styles.addText}>{tr("Añadir títulos")}</Text>
                   </TouchableOpacity>
                   {items.length ? (
                     <TouchableOpacity style={[styles.addBtn, { backgroundColor: C.surface2, marginLeft: 8 }]} onPress={share}>
                       <MaterialIcons name="share" size={16} color={C.text} />
-                      <Text style={[styles.addText, { color: C.text }]}>Compartir en Social</Text>
+                      <Text style={[styles.addText, { color: C.text }]}>{tr("Compartir en Social")}</Text>
                     </TouchableOpacity>
                   ) : null}
                 </View>
-                <Text style={styles.hint}>Desde cualquier ficha, con el botón de lista de arriba.</Text>
+                <Text style={styles.hint}>{tr("Desde cualquier ficha, con el botón de lista de arriba.")}</Text>
               </>
             ) : (
               <TouchableOpacity style={[styles.addBtn, copied && { backgroundColor: C.surface2 }]} onPress={saveCopy} disabled={copied || !items.length}>
@@ -156,15 +160,17 @@ export default function CustomListScreen({ route, navigation }) {
             </TouchableOpacity>
           );
         }}
-        ListEmptyComponent={<Text style={styles.empty}>Esta lista está vacía. Abre cualquier ficha y pulsa el botón de lista para añadir.</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>{tr(
+          "Esta lista está vacía. Abre cualquier ficha y pulsa el botón de lista para añadir."
+        )}</Text>}
       />
       <ActionSheet
         visible={!!menuFor}
         title={menuFor?.title}
         onClose={() => setMenuFor(null)}
         options={menuFor ? [
-          { label: 'Ver ficha', icon: 'info-outline', onPress: () => openItem(navigation, menuFor.type, { ...(menuFor.originalData || {}), ...menuFor }) },
-          { label: 'Quitar de la lista', icon: 'remove-circle-outline', destructive: true, onPress: () => remove(menuFor) },
+          { label: tr("Ver ficha"), icon: 'info-outline', onPress: () => openItem(navigation, menuFor.type, { ...(menuFor.originalData || {}), ...menuFor }) },
+          { label: tr("Quitar de la lista"), icon: 'remove-circle-outline', destructive: true, onPress: () => remove(menuFor) },
         ] : []}
       />
       <ActionSheet
@@ -172,8 +178,8 @@ export default function CustomListScreen({ route, navigation }) {
         title={list.name}
         onClose={() => setListMenu(false)}
         options={[
-          { label: 'Compartir en Social', icon: 'share', onPress: share },
-          { label: 'Borrar la lista', icon: 'delete-outline', destructive: true, onPress: deleteList },
+          { label: tr("Compartir en Social"), icon: 'share', onPress: share },
+          { label: tr("Borrar la lista"), icon: 'delete-outline', destructive: true, onPress: deleteList },
         ]}
       />
     </View>

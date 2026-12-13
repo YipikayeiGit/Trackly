@@ -12,6 +12,7 @@ import { getMyLocalData, getFollowedLists, getPublicLists } from '../../services
 import { FIELD_BY_TYPE, DONE_STATUS, doneTime, completedOf, normTitle } from '../../shared/missionsEngine';
 import customListsService from '../../services/customListsService';
 import { Chips, Poster, StarsView } from '../../components/nuevo/UI';
+import { tr, locale } from '../../i18n/tr';
 
 const DOING = { tv: 'Watching', game: 'Playing', book: 'Reading' };
 const DOING_LABEL = { tv: 'Viendo', game: 'Jugando', book: 'Leyendo' };
@@ -88,18 +89,18 @@ export default function BibliotecaScreen({ navigation }) {
   // Años con algo terminado, para saltar directamente a ellos
   const doneYears = [...new Set(groups.done.filter((x) => x.t).map((x) => new Date(x.t).getFullYear()))].sort((a, b) => b - a);
   const periodChips = [
-    ['month', 'Este mes'],
+    ['month', tr("Este mes")],
     ...doneYears.map((y) => [y === now.getFullYear() ? 'year' : `y${y}`, String(y)]),
-    ...(groups.done.some((x) => !x.t) ? [['old', 'Hace tiempo']] : []),
-    ['all', 'Todo'],
+    ...(groups.done.some((x) => !x.t) ? [['old', tr("Hace tiempo")]] : []),
+    ['all', tr("Todo")],
   ];
   // Terminados: los "vistos hace tiempo" (sin fecha) van al final
   groups.done.sort((a, b) => (b.t || 0) - (a.t || 0));
   const monthLabel = (t) => {
-    if (!t) return 'Hace tiempo (sin fecha)';
+    if (!t) return tr("Hace tiempo (sin fecha)");
     const d = new Date(t);
-    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()) return 'Este mes';
-    const s = d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()) return tr("Este mes");
+    const s = d.toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
     return s.charAt(0).toUpperCase() + s.slice(1);
   };
   const year = new Date().getFullYear();
@@ -112,7 +113,7 @@ export default function BibliotecaScreen({ navigation }) {
   const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const q = norm(query.trim());
   const searching = q.length > 0;
-  const SORTS = { date: 'Fecha', rating: 'Tu nota', title: 'A-Z' };
+  const SORTS = { date: tr("Fecha"), rating: tr("Tu nota"), title: tr("A-Z") };
   const sorted = (arr) => {
     if (sort === 'rating') return [...arr].sort((a, b) => (Number(b.it.userRating) || 0) - (Number(a.it.userRating) || 0));
     if (sort === 'title') return [...arr].sort((a, b) => titleOfItem(a.it).localeCompare(titleOfItem(b.it), 'es'));
@@ -122,7 +123,7 @@ export default function BibliotecaScreen({ navigation }) {
     ? all.filter((x) => norm(titleOfItem(x.it)).includes(q))
     : sorted(tab === 'done' ? groups.done.filter(inPeriod) : groups[tab]);
   const shown = showAll || searching ? list : list.slice(0, 30);
-  const STATUS_TEXT = { Watchlist: 'Pendiente', Watching: 'En curso', Playing: 'En curso', Reading: 'En curso', Abandoned: 'Abandonado', Watched: 'Terminado', Played: 'Terminado', Read: 'Terminado' };
+  const STATUS_TEXT = { Watchlist: tr("Pendiente"), Watching: tr("En curso"), Playing: tr("En curso"), Reading: tr("En curso"), Abandoned: tr("Abandonado"), Watched: tr("Terminado"), Played: tr("Terminado"), Read: tr("Terminado") };
 
   const create = async () => {
     const name = newName.trim();
@@ -133,15 +134,15 @@ export default function BibliotecaScreen({ navigation }) {
       setNewName('');
       load();
     } catch (e) {
-      Alert.alert('No se pudo crear la lista', 'Inténtalo de nuevo.');
+      Alert.alert(tr("No se pudo crear la lista"), tr("Inténtalo de nuevo."));
     }
   };
 
   const tabs = [
-    { id: 'doing', label: 'En curso', n: groups.doing.length },
-    { id: 'pending', label: 'Pendientes', n: groups.pending.length },
-    { id: 'done', label: 'Terminados', n: groups.done.length },
-    ...(groups.abandoned.length ? [{ id: 'abandoned', label: 'Abandonados', n: groups.abandoned.length }] : []),
+    { id: 'doing', label: tr("En curso"), n: groups.doing.length },
+    { id: 'pending', label: tr("Pendientes"), n: groups.pending.length },
+    { id: 'done', label: tr("Terminados"), n: groups.done.length },
+    ...(groups.abandoned.length ? [{ id: 'abandoned', label: tr("Abandonados"), n: groups.abandoned.length }] : []),
   ];
 
   // Progreso de cada lista: cuántos de sus títulos has terminado
@@ -184,7 +185,7 @@ export default function BibliotecaScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.topBar}>
-        <Text style={styles.screenTitle}>Biblioteca</Text>
+        <Text style={styles.screenTitle}>{tr("Biblioteca")}</Text>
         <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Search')}>
           <MaterialIcons name="add" size={24} color={C.text} />
         </TouchableOpacity>
@@ -193,14 +194,14 @@ export default function BibliotecaScreen({ navigation }) {
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.accent} colors={[C.accent]} onRefresh={() => { setRefreshing(true); load(); }} />}
       >
-        <Chips items={[{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))]} value={cat} onChange={(v) => { setCat(v); setShowAll(false); }} style={{ marginTop: 4 }} />
+        <Chips items={[{ id: 'all', label: tr("Todo") }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))]} value={cat} onChange={(v) => { setCat(v); setShowAll(false); }} style={{ marginTop: 4 }} />
 
         <View style={styles.searchBox}>
           <MaterialIcons name="search" size={20} color={C.faint} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Buscar en tu biblioteca"
+            placeholder={tr("Buscar en tu biblioteca")}
             placeholderTextColor={C.faint}
             style={styles.searchInput}
             returnKeyType="search"
@@ -210,7 +211,7 @@ export default function BibliotecaScreen({ navigation }) {
           ) : null}
         </View>
 
-        {searching ? <Text style={styles.searchCount}>{list.length ? `${list.length} ${list.length === 1 ? 'resultado' : 'resultados'}` : 'No hay nada con ese nombre en tu biblioteca'}</Text> : null}
+        {searching ? <Text style={styles.searchCount}>{list.length ? `${list.length} ${list.length === 1 ? 'resultado' : 'resultados'}` : tr("No hay nada con ese nombre en tu biblioteca")}</Text> : null}
 
         {!searching ? (
           <View style={styles.tabs}>
@@ -246,10 +247,10 @@ export default function BibliotecaScreen({ navigation }) {
         {searching && !list.length ? null : shown.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>
-              {tab === 'doing' ? 'No tienes nada en curso.' : tab === 'pending' ? 'No tienes pendientes.' : tab === 'done' && period !== 'all' ? 'Nada terminado en este periodo.' : 'Aún no has terminado nada.'}
+              {tab === 'doing' ? tr("No tienes nada en curso.") : tab === 'pending' ? tr("No tienes pendientes.") : tab === 'done' && period !== 'all' ? tr("Nada terminado en este periodo.") : tr("Aún no has terminado nada.")}
             </Text>
             <TouchableOpacity style={styles.emptyBtn} onPress={() => navigation.navigate('Search')}>
-              <Text style={styles.emptyBtnText}>Buscar algo</Text>
+              <Text style={styles.emptyBtnText}>{tr("Buscar algo")}</Text>
             </TouchableOpacity>
           </View>
         ) : shown.map(({ type, it, t }, idx) => {
@@ -259,10 +260,12 @@ export default function BibliotecaScreen({ navigation }) {
           const total = shape?.total || Number(it.number_of_episodes) || 0;
           const pos = type === 'tv' ? (it.tvProgress?.season ? it.tvProgress : tvProgressFromCount(shape, eps)) : null;
           let sub = [TYPE_META[type].label, yearOfItem(it)].filter(Boolean).join(' · ');
-          if (searching) sub = [TYPE_META[type].label, STATUS_TEXT[it.status], it.status === DONE_STATUS[type] ? (t ? new Date(t).toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }) : 'hace tiempo') : null].filter(Boolean).join(' · ');
-          else if (tab === 'doing' && type === 'tv') sub = [pos ? `T${pos.season} · E${pos.episode}` : 'Serie', total ? `${eps} de ${total} episodios` : `${eps} episodios vistos`].join(' · ');
-          else if (tab === 'doing') sub = `${TYPE_META[type].label} · ${DOING_LABEL[type]}`;
-          else if (tab === 'done') sub = `${TYPE_META[type].label} · ${t ? `terminado el ${new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}` : 'hace tiempo'}`;
+          if (searching) sub = [TYPE_META[type].label, STATUS_TEXT[it.status], it.status === DONE_STATUS[type] ? (t ? new Date(t).toLocaleDateString(locale(), { month: 'short', year: 'numeric' }) : tr("hace tiempo")) : null].filter(Boolean).join(' · ');
+          else if (tab === 'doing' && type === 'tv') sub = [pos ? tr("T{0} · E{1}", [pos.season, pos.episode]) : tr("Serie"), total ? tr("{0} de {1} episodios", [eps, total]) : tr("{0} episodios vistos", [eps])].join(' · ');
+          else if (tab === 'doing') sub = `${TYPE_META[type].label} · ${tr(DOING_LABEL[type])}`;
+          else if (tab === 'done') sub = `${TYPE_META[type].label} · ${t ? tr("terminado el {0}", [
+            new Date(t).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })
+          ]) : tr("hace tiempo")}`;
           return (
             <React.Fragment key={`${type}-${it.id}`}>
             {header ? <Text style={styles.monthHead}>{header}</Text> : null}
@@ -283,22 +286,22 @@ export default function BibliotecaScreen({ navigation }) {
         })}
         {list.length > shown.length ? (
           <TouchableOpacity onPress={() => setShowAll(true)} style={{ alignSelf: 'center', padding: 10 }}>
-            <Text style={styles.link}>Ver los {list.length}</Text>
+            <Text style={styles.link}>{tr("Ver los {0}", [list.length])}</Text>
           </TouchableOpacity>
         ) : null}
 
         {/* Mis listas */}
         <View style={styles.listsHead}>
-          <Text style={styles.secTitle}>Mis listas</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('PublicLists')}><Text style={styles.link}>Explorar listas</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => setNewOpen(true)} style={{ marginLeft: 16 }}><Text style={styles.link}>+ Nueva</Text></TouchableOpacity>
+          <Text style={styles.secTitle}>{tr("Mis listas")}</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('PublicLists')}><Text style={styles.link}>{tr("Explorar listas")}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setNewOpen(true)} style={{ marginLeft: 16 }}><Text style={styles.link}>{tr("+ Nueva")}</Text></TouchableOpacity>
         </View>
         {followed.map((lid) => publicLists[lid]).filter(Boolean).map((l) => (
           <TouchableOpacity key={l.id} style={styles.listRow} onPress={() => navigation.navigate('PublicList', { listId: l.id })} activeOpacity={0.85}>
             <View style={styles.tiles}>{(l.items || []).slice(0, 3).map((i, k) => tile(imageUrl(i.image, 'w154'), k))}</View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.rowTitle} numberOfLines={1}>{l.title}</Text>
-              <Text style={styles.rowMeta}>{(l.items || []).length} títulos · lista pública</Text>
+              <Text style={styles.rowMeta}>{tr("{0} títulos · lista pública", [(l.items || []).length])}</Text>
               <ProgressBar p={progressOf(l.items, l.type)} />
             </View>
             <MaterialIcons name="public" size={18} color={C.muted} />
@@ -309,25 +312,27 @@ export default function BibliotecaScreen({ navigation }) {
             <View style={styles.tiles}>{[0, 1, 2].map((k) => tile(imageOfItem((l.items || [])[k], 'w154'), k))}</View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.rowTitle} numberOfLines={1}>{l.name}</Text>
-              <Text style={styles.rowMeta}>{(l.items || []).length} títulos</Text>
+              <Text style={styles.rowMeta}>{tr("{0} títulos", [(l.items || []).length])}</Text>
               <ProgressBar p={progressOf(l.items)} />
             </View>
             <MaterialIcons name="chevron-right" size={22} color={C.faint} />
           </TouchableOpacity>
         ))}
         {!customLists.length && !followed.length ? (
-          <Text style={[styles.emptyText, { marginHorizontal: 16 }]}>Crea tus propias listas o añade listas públicas como las 100 mejor valoradas.</Text>
+          <Text style={[styles.emptyText, { marginHorizontal: 16 }]}>{tr(
+            "Crea tus propias listas o añade listas públicas como las 100 mejor valoradas."
+          )}</Text>
         ) : null}
       </ScrollView>
 
       <Modal visible={newOpen} transparent animationType="fade" onRequestClose={() => setNewOpen(false)}>
         <View style={styles.modalBg}>
           <View style={styles.modal}>
-            <Text style={styles.modalTitle}>Nueva lista</Text>
-            <TextInput style={styles.input} value={newName} onChangeText={setNewName} placeholder="Por ejemplo: Para ver en Navidad" placeholderTextColor={C.faint} autoFocus maxLength={60} />
+            <Text style={styles.modalTitle}>{tr("Nueva lista")}</Text>
+            <TextInput style={styles.input} value={newName} onChangeText={setNewName} placeholder={tr("Por ejemplo: Para ver en Navidad")} placeholderTextColor={C.faint} autoFocus maxLength={60} />
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 14 }}>
-              <TouchableOpacity onPress={() => setNewOpen(false)} style={{ padding: 10 }}><Text style={{ color: C.muted, fontWeight: '700' }}>Cancelar</Text></TouchableOpacity>
-              <TouchableOpacity onPress={create} style={{ padding: 10, marginLeft: 8 }}><Text style={styles.link}>Crear</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => setNewOpen(false)} style={{ padding: 10 }}><Text style={{ color: C.muted, fontWeight: '700' }}>{tr("Cancelar")}</Text></TouchableOpacity>
+              <TouchableOpacity onPress={create} style={{ padding: 10, marginLeft: 8 }}><Text style={styles.link}>{tr("Crear")}</Text></TouchableOpacity>
             </View>
           </View>
         </View>

@@ -4,6 +4,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { C } from '../../config/theme';
 import { getMyGamification, clearDiscoverCache } from '../../services/discoverService';
+import { tr } from '../../i18n/tr';
 
 export const ProgressBar = ({ value, max, color = C.accent, height = 6 }) => (
   <View style={[styles.barBg, { height, borderRadius: height / 2 }]}>
@@ -27,7 +28,7 @@ export function MissionCard({ m, onPress }) {
         {m.badge ? (
           <View style={styles.badgeHint}>
             <MaterialIcons name="military-tech" size={13} color={m.badge.color || C.gold} />
-            <Text style={[styles.badgeHintText, { color: m.badge.color || C.gold }]}>Insignia: {m.badge.name}</Text>
+            <Text style={[styles.badgeHintText, { color: m.badge.color || C.gold }]}>{tr("Insignia: {0}", [m.badge.name])}</Text>
           </View>
         ) : null}
         <View style={styles.mProgress}>
@@ -42,8 +43,20 @@ export function MissionCard({ m, onPress }) {
 
 // Las de temporada ya salen dentro de su tarjeta
 const TABS = [
-  { id: 'permanent', label: 'Permanentes' },
-  { id: 'done', label: 'Completadas' },
+  {
+    id: 'permanent',
+
+    get label() {
+      return tr("Permanentes");
+    }
+  },
+  {
+    id: 'done',
+
+    get label() {
+      return tr("Completadas");
+    }
+  },
 ];
 
 export default function MissionsScreen({ navigation }) {
@@ -68,7 +81,7 @@ export default function MissionsScreen({ navigation }) {
     return (
       <View style={styles.center}>
         <MaterialIcons name="flag" size={44} color={C.faint} />
-        <Text style={styles.emptyText}>Las misiones se están preparando. Vuelve en un rato.</Text>
+        <Text style={styles.emptyText}>{tr("Las misiones se están preparando. Vuelve en un rato.")}</Text>
       </View>
     );
   }
@@ -89,9 +102,9 @@ export default function MissionsScreen({ navigation }) {
       <View style={styles.levelRow}>
         <View style={styles.levelBadge}><Text style={styles.levelNum}>{g.level}</Text></View>
         <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.levelTitle}>Nivel {g.level} · {g.points} puntos</Text>
+          <Text style={styles.levelTitle}>{tr("Nivel {0} · {1} puntos", [g.level, g.points])}</Text>
           <ProgressBar value={g.points - g.levelStart} max={g.nextLevelAt - g.levelStart} color={C.gold} />
-          <Text style={styles.levelNext}>{g.nextLevelAt - g.points} puntos para el nivel {g.level + 1}</Text>
+          <Text style={styles.levelNext}>{tr("{0} puntos para el nivel {1}", [g.nextLevelAt - g.points, g.level + 1])}</Text>
         </View>
       </View>
 
@@ -101,8 +114,11 @@ export default function MissionsScreen({ navigation }) {
         return (
           <View key={season.id} style={[styles.season, { borderColor: season.color || C.accent }]}>
             <View style={styles.seasonHead}>
-              <Text style={[styles.seasonKicker, { color: season.color || C.accent }]}>TEMPORADA · QUEDAN {season.daysLeft} {season.daysLeft === 1 ? 'DÍA' : 'DÍAS'}</Text>
-              <Text style={styles.seasonPts}>+{pts} pts</Text>
+              <Text style={[styles.seasonKicker, { color: season.color || C.accent }]}>{tr(
+                  "TEMPORADA · QUEDAN {0} {1}",
+                  [season.daysLeft, season.daysLeft === 1 ? tr("DÍA") : tr("DÍAS")]
+                )}</Text>
+              <Text style={styles.seasonPts}>{tr("+{0} pts", [pts])}</Text>
             </View>
             <Text style={styles.seasonTitle}>{season.title}</Text>
             <Text style={styles.seasonDesc}>{season.description}</Text>
@@ -111,7 +127,10 @@ export default function MissionsScreen({ navigation }) {
               <Text style={styles.mCount}>{Math.min(season.completedMissions, season.required)}/{season.required}</Text>
             </View>
             <Text style={styles.dotsText}>
-              {season.done ? '¡Insignia conseguida!' : `Completa ${season.required} de estas ${own.length} misiones para la insignia${season.badge ? ` «${season.badge.name}»` : ''}:`}
+              {season.done ? tr("¡Insignia conseguida!") : tr(
+                "Completa {0} de estas {1} misiones para la insignia{2}:",
+                [season.required, own.length, season.badge ? ` «${season.badge.name}»` : '']
+              )}
             </Text>
             {/* Las misiones que forman la temporada */}
             {own.map((m) => (
@@ -141,7 +160,7 @@ export default function MissionsScreen({ navigation }) {
 
       {missions.length === 0 ? (
         <Text style={styles.emptyText}>
-          {tab === 'done' ? 'Aún no has completado ninguna misión. ¡A por la primera!' : tab === 'season' ? 'No hay ninguna temporada activa ahora mismo.' : '¡Las has completado todas!'}
+          {tab === 'done' ? tr("Aún no has completado ninguna misión. ¡A por la primera!") : tab === 'season' ? tr("No hay ninguna temporada activa ahora mismo.") : tr("¡Las has completado todas!")}
         </Text>
       ) : missions.map((m) => (
         <MissionCard
@@ -150,9 +169,9 @@ export default function MissionsScreen({ navigation }) {
           onPress={() => (m.listId ? navigation.navigate('PublicList', { listId: m.listId, missionId: m.id }) : navigation.navigate('MissionItems', { missionId: m.id }))}
         />
       ))}
-      <Text style={styles.footnote}>
-        Cuenta lo que marcas como visto, terminado o leído. En las misiones de temporada solo cuenta lo que termines durante la temporada.
-      </Text>
+      <Text style={styles.footnote}>{tr(
+        "Cuenta lo que marcas como visto, terminado o leído. En las misiones de temporada solo cuenta lo que termines durante la temporada."
+      )}</Text>
     </ScrollView>
   );
 }

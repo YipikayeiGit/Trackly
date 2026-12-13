@@ -6,9 +6,10 @@ import { C, TYPE_META, imageUrl, openItem, normalizeItem, relativeTime } from '.
 import { getInbox, setRecommendationStatus } from '../../services/socialService';
 import { saveItem } from '../../services/storageService';
 import Avatar from './Avatar';
+import { tr } from '../../i18n/tr';
 
 // Recomendaciones que me han enviado mis amigos
-export default function RecommendationsStrip({ navigation, title = 'Te recomiendan', onCount }) {
+export default function RecommendationsStrip({ navigation, title = tr("Te recomiendan"), onCount }) {
   const [list, setList] = useState([]);
 
   useFocusEffect(useCallback(() => {
@@ -37,7 +38,7 @@ export default function RecommendationsStrip({ navigation, title = 'Te recomiend
       await saveItem(r.item.type, normalizeItem(r.item.type, r.item), 'Watchlist');
       update(r.id, 'added');
     } catch (e) {
-      Alert.alert('No se pudo añadir', 'Ábrelo y añádelo desde su ficha.');
+      Alert.alert(tr("No se pudo añadir"), tr("Ábrelo y añádelo desde su ficha."));
     }
   };
 
@@ -72,11 +73,11 @@ export default function RecommendationsStrip({ navigation, title = 'Te recomiend
                 <Text style={styles.time}>{meta.label} · {relativeTime(r.t)}</Text>
                 <View style={styles.actions}>
                   {r.status === 'added' ? (
-                    <Text style={styles.added}>En pendientes</Text>
+                    <Text style={styles.added}>{tr("En pendientes")}</Text>
                   ) : (
                     <TouchableOpacity style={styles.addBtn} onPress={() => addToWatchlist(r)}>
                       <MaterialIcons name="bookmark-add" size={15} color="#fff" />
-                      <Text style={styles.addText}>Pendiente</Text>
+                      <Text style={styles.addText}>{tr("Pendiente")}</Text>
                     </TouchableOpacity>
                   )}
                   <TouchableOpacity onPress={() => update(r.id, 'dismissed')} hitSlop={8}>

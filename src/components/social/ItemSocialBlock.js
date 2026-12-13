@@ -8,6 +8,7 @@ import { getCommunityRatings } from '../../services/discoverService';
 import { fetchFromTMDB } from '../../config/secureConfig';
 import Avatar from './Avatar';
 import RecommendModal from './RecommendModal';
+import { tr, locale } from '../../i18n/tr';
 
 // ---------- Puntuaciones de la gente (sin medias: cada nota cuenta) ----------
 export function Ratings({ type, id, bare = false }) {
@@ -30,7 +31,7 @@ export function Ratings({ type, id, bare = false }) {
 
   return (
     <View style={bare ? null : styles.card}>
-      {bare ? null : <Text style={styles.cardTitle}>Lo que opina la gente</Text>}
+      {bare ? null : <Text style={styles.cardTitle}>{tr("Lo que opina la gente")}</Text>}
       {(rated.length > 0 || others > 0) && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 6 }}>
           {rated.map((f) => (
@@ -43,7 +44,7 @@ export function Ratings({ type, id, bare = false }) {
           {others > 0 && (
             <View style={styles.friendChip}>
               <MaterialIcons name="group" size={18} color={C.muted} />
-              <Text style={styles.friendName}>{others} sin nota</Text>
+              <Text style={styles.friendName}>{tr("{0} sin nota", [others])}</Text>
             </View>
           )}
         </ScrollView>
@@ -58,7 +59,7 @@ export function Ratings({ type, id, bare = false }) {
               </View>
             ))}
           </View>
-          <Text style={styles.histNote}>{total} {total === 1 ? 'nota' : 'notas'}{'\n'}en Trackly</Text>
+          <Text style={styles.histNote}>{tr("{0} {1} en Trackly", [total, total === 1 ? tr('nota') : tr('notas')])}</Text>
         </View>
       )}
     </View>
@@ -79,7 +80,7 @@ function Trailer({ type, id, videos }) {
   useEffect(() => {
     let alive = true;
     if (initial || !id || (type !== 'movie' && type !== 'tv')) return;
-    fetchFromTMDB(`/${type}/${id}/videos`, { language: 'es-ES', include_video_language: 'es,en,null' })
+    fetchFromTMDB(`/${type}/${id}/videos`, { language: locale(), include_video_language: 'es,en,null' })
       .then((d) => alive && setFetched(pickTrailer(d?.results)))
       .catch(() => {});
     return () => { alive = false; };
@@ -90,7 +91,7 @@ function Trailer({ type, id, videos }) {
   const open = () => Linking.openURL(`https://www.youtube.com/watch?v=${video.key}`).catch(() => {});
   return (
     <View style={styles.card}>
-      <Text style={styles.cardTitle}>Tráiler</Text>
+      <Text style={styles.cardTitle}>{tr("Tráiler")}</Text>
       <TouchableOpacity activeOpacity={0.85} onPress={open} style={styles.trailer}>
         <Image source={{ uri: `https://img.youtube.com/vi/${video.key}/hqdefault.jpg` }} style={styles.trailerImg} />
         <View style={styles.play}><MaterialIcons name="play-arrow" size={40} color="#fff" /></View>
@@ -111,7 +112,7 @@ export default function ItemSocialBlock({ type, item, videos }) {
       {canRecommend && (
         <TouchableOpacity style={styles.recommend} onPress={() => setShowRecommend(true)} activeOpacity={0.85}>
           <MaterialIcons name="send" size={20} color="#fff" />
-          <Text style={styles.recommendText}>Recomendar a un amigo</Text>
+          <Text style={styles.recommendText}>{tr("Recomendar a un amigo")}</Text>
         </TouchableOpacity>
       )}
       <Trailer type={type} id={item.id} videos={videos} />

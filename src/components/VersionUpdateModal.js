@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { downloadAndInstallUpdate } from '../services/versionService';
+import { tr } from '../i18n/tr';
 
 const { width } = Dimensions.get('window');
 
@@ -31,9 +32,11 @@ const VersionUpdateModal = ({
       if (onDownload) onDownload(versionData.downloadUrl);
     } catch (error) {
       Alert.alert(
-        'Error',
-        'No se pudo descargar la actualización. Comprueba tu conexión e inténtalo de nuevo.',
-        [{ text: 'OK' }]
+        tr("Error"),
+        tr(
+          "No se pudo descargar la actualización. Comprueba tu conexión e inténtalo de nuevo."
+        ),
+        [{ text: tr("OK") }]
       );
     } finally {
       setProgress(null);
@@ -67,9 +70,7 @@ const VersionUpdateModal = ({
             {versionData.title}
           </Text>
           
-          <Text style={styles.version}>
-            Versión {versionData.version}
-          </Text>
+          <Text style={styles.version}>{tr("Versión {0}", [versionData.version])}</Text>
           
           {/* Las notas largas se desplazan: el botón de actualizar siempre queda a la vista */}
           <ScrollView style={{ maxHeight: Dimensions.get('window').height * 0.35, alignSelf: 'stretch' }}>
@@ -85,7 +86,7 @@ const VersionUpdateModal = ({
             >
               <MaterialIcons name="download" size={20} color="#fff" />
               <Text style={styles.downloadButtonText}>
-                {progress === null ? 'Actualizar' : `Descargando ${Math.round(progress * 100)}%`}
+                {progress === null ? tr("Actualizar") : tr("Descargando {0}%", [Math.round(progress * 100)])}
               </Text>
             </TouchableOpacity>
             
@@ -94,15 +95,13 @@ const VersionUpdateModal = ({
                 style={styles.dismissButton}
                 onPress={handleDismiss}
               >
-                <Text style={styles.dismissButtonText}>Más tarde</Text>
+                <Text style={styles.dismissButtonText}>{tr("Más tarde")}</Text>
               </TouchableOpacity>
             )}
           </View>
           
           {versionData.isForced && (
-            <Text style={styles.forcedText}>
-              Esta actualización es obligatoria para continuar usando la aplicación
-            </Text>
+            <Text style={styles.forcedText}>{tr("Esta actualización es obligatoria para continuar usando la aplicación")}</Text>
           )}
         </View>
       </View>

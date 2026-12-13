@@ -12,6 +12,7 @@ import { StatusBadge } from '../../components/nuevo/UI';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { shareList } from '../../services/socialService';
 import customListsService from '../../services/customListsService';
+import { tr } from '../../i18n/tr';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 const FIELD = { movie: 'watchedMovies', tv: 'watchedTVShows', game: 'playedGames', book: 'readBooks' };
@@ -29,17 +30,17 @@ export default function PublicListScreen({ route, navigation }) {
   const cardW = (width - 16 * 2 - 10 * (cols - 1)) / cols;
   const isGuest = !auth.currentUser || auth.currentUser.isAnonymous;
 
-  const share = () => Alert.alert('¿Compartir en Social?', `Tus amigos verán «${list?.title}» en su feed.`, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Compartir', onPress: doShare },
+  const share = () => Alert.alert(tr("¿Compartir en Social?"), tr("Tus amigos verán «{0}» en su feed.", [list?.title]), [
+    { text: tr("Cancelar"), style: 'cancel' },
+    { text: tr("Compartir"), onPress: doShare },
   ]);
   const doShare = async () => {
     try {
       const its = list?.items || [];
       await shareList({ listId, source: 'public', title: list.title, count: its.length, images: its.slice(0, 3).map((i) => imageUrl(i.image, 'w185')) });
-      Alert.alert('Compartida', 'Tus amigos la verán en Social.');
+      Alert.alert(tr("Compartida"), tr("Tus amigos la verán en Social."));
     } catch (e) {
-      Alert.alert('No se pudo compartir', 'Necesitas una cuenta para compartir listas.');
+      Alert.alert(tr("No se pudo compartir"), tr("Necesitas una cuenta para compartir listas."));
     }
   };
   useLayoutEffect(() => {
@@ -72,13 +73,13 @@ export default function PublicListScreen({ route, navigation }) {
   const inMyLists = new Set((mine[FIELD[list.type]] || []).map((x) => String(x?.id)));
 
   const toggleFollow = async () => {
-    if (isGuest) { Alert.alert('Necesitas una cuenta', 'Crea una cuenta para guardar listas.'); return; }
+    if (isGuest) { Alert.alert(tr("Necesitas una cuenta"), tr("Crea una cuenta para guardar listas.")); return; }
     setBusy(true);
     try {
       await setFollowList(listId, !followed);
       setFollowed(!followed);
     } catch (e) {
-      Alert.alert('No se pudo guardar', 'Inténtalo de nuevo.');
+      Alert.alert(tr("No se pudo guardar"), tr("Inténtalo de nuevo."));
     } finally {
       setBusy(false);
     }
@@ -90,20 +91,23 @@ export default function PublicListScreen({ route, navigation }) {
       invalidateLocalListCache(LOCAL_KEYS[list.type]);
       setMine(await getMyLocalData());
     } catch (e) {
-      Alert.alert('No se pudo añadir', 'Ábrelo y añádelo desde su ficha.');
+      Alert.alert(tr("No se pudo añadir"), tr("Ábrelo y añádelo desde su ficha."));
     }
   };
 
   // Copia privada y editable de la lista pública (no se actualiza si cambia la original)
   const copyAsMine = () => {
-    if (isGuest) { Alert.alert('Necesitas una cuenta', 'Crea una cuenta para crear listas.'); return; }
+    if (isGuest) { Alert.alert(tr("Necesitas una cuenta"), tr("Crea una cuenta para crear listas.")); return; }
     Alert.alert(
-      'Crear una copia tuya',
-      `Se creará «${list.title} (mi copia)» en Mis listas. Es privada y puedes añadir o quitar títulos.\n\nOjo: es independiente de la lista pública, así que no recibirá sus cambios.`,
+      tr("Crear una copia tuya"),
+      tr(
+        "Se creará «{0} (mi copia)» en Mis listas. Es privada y puedes añadir o quitar títulos.\n\nOjo: es independiente de la lista pública, así que no recibirá sus cambios.",
+        [list.title]
+      ),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: tr("Cancelar"), style: 'cancel' },
         {
-          text: 'Crear copia',
+          text: tr("Crear copia"),
           onPress: async () => {
             try {
               const items = (list.items || []).map((i) => ({
@@ -118,13 +122,13 @@ export default function PublicListScreen({ route, navigation }) {
                   release_date: i.year ? `${i.year}-01-01` : undefined,
                 }).filter(([, v]) => v !== undefined)),
               }));
-              const l = await customListsService.createListWithItems(`${list.title} (mi copia)`, items);
-              Alert.alert('Copia creada', 'Ya la tienes en Mis listas y puedes editarla.', [
-                { text: 'Vale' },
-                { text: 'Abrirla', onPress: () => navigation.push('CustomList', { listId: l.id }) },
+              const l = await customListsService.createListWithItems(tr("{0} (mi copia)", [list.title]), items);
+              Alert.alert(tr("Copia creada"), tr("Ya la tienes en Mis listas y puedes editarla."), [
+                { text: tr("Vale") },
+                { text: tr("Abrirla"), onPress: () => navigation.push('CustomList', { listId: l.id }) },
               ]);
             } catch (e) {
-              Alert.alert('No se pudo crear la copia');
+              Alert.alert(tr("No se pudo crear la copia"));
             }
           },
         },
@@ -138,19 +142,19 @@ export default function PublicListScreen({ route, navigation }) {
       {list.description ? <Text style={styles.desc}>{list.description}</Text> : null}
       <View style={styles.progressRow}>
         <View style={{ flex: 1 }}><ProgressBar value={p.seen} max={p.total} color={list.color || C.accent} height={8} /></View>
-        <Text style={styles.count}>{p.seen}/{p.total} vistas</Text>
+        <Text style={styles.count}>{tr("{0}/{1} vistas", [p.seen, p.total])}</Text>
       </View>
       <TouchableOpacity style={[styles.follow, followed && styles.followOn]} onPress={toggleFollow} disabled={busy}>
         <MaterialIcons name={followed ? 'bookmark' : 'bookmark-add'} size={18} color={followed ? C.accent : '#fff'} />
-        <Text style={[styles.followText, followed && { color: C.accent }]}>{followed ? 'En mis listas' : 'Añadir a mis listas'}</Text>
+        <Text style={[styles.followText, followed && { color: C.accent }]}>{followed ? tr("En mis listas") : tr("Añadir a mis listas")}</Text>
       </TouchableOpacity>
       {!isGuest && (list.items || []).length ? (
         <TouchableOpacity style={styles.copyBtn} onPress={copyAsMine}>
           <MaterialIcons name="content-copy" size={16} color={C.text} />
-          <Text style={styles.copyText}>Hacer una copia editable</Text>
+          <Text style={styles.copyText}>{tr("Hacer una copia editable")}</Text>
         </TouchableOpacity>
       ) : null}
-      {followed ? <Text style={styles.copyHint}>Siguiendo la lista pública: se actualiza sola, pero no se puede editar.</Text> : null}
+      {followed ? <Text style={styles.copyHint}>{tr("Siguiendo la lista pública: se actualiza sola, pero no se puede editar.")}</Text> : null}
     </View>
   );
 
@@ -194,7 +198,7 @@ export default function PublicListScreen({ route, navigation }) {
           </TouchableOpacity>
         );
       }}
-      ListEmptyComponent={<Text style={styles.empty}>Esta lista se está preparando.</Text>}
+      ListEmptyComponent={<Text style={styles.empty}>{tr("Esta lista se está preparando.")}</Text>}
     />
   );
 }

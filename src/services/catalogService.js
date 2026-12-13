@@ -6,9 +6,11 @@ import { getGames as getIGDBGames, searchGames as searchIGDBGames, getGameDetail
 import { getBookDetails, searchBooks, getBooks } from '../api/googleBooksApi';
 import { getBestsellers } from '../api/nytimesApi';
 import { imageUrl } from '../config/theme';
+import { tr, appLang, locale } from '../i18n/tr';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const LANG = 'es-ES';
+// Idioma de TMDB según el de la app
+const langNow = () => locale();
 
 // Los ids de actividades antiguas vienen como fb-game-123 o fb-uid-123
 export const realId = (id) => {
@@ -30,7 +32,7 @@ export const toCard = (type, x) => {
   return {
     type,
     id: x.id,
-    title: String(x.title || x.name || 'Sin título'),
+    title: String(x.title || x.name || tr('Sin título')),
     year: year(x.release_date || x.first_air_date || x.released || x.publishedDate),
     image: imageUrl(x.poster_path, 'w342') || imageUrl(x.background_image) || imageUrl(x.image) || null,
     backdrop: imageUrl(x.backdrop_path, 'w780') || (Array.isArray(x.screenshots) ? x.screenshots[0] : null) || null,
@@ -43,7 +45,7 @@ export const toCard = (type, x) => {
 export const getTrending = async (type) => {
   try {
     if (type === 'movie' || type === 'tv') {
-      const d = await fetchFromTMDB(`/trending/${type}/week`, { language: LANG });
+      const d = await fetchFromTMDB(`/trending/${type}/week`, { language: langNow() });
       return (d?.results || []).map((x) => toCard(type, x)).filter((c) => c && c.image);
     }
     if (type === 'game') {
@@ -79,7 +81,7 @@ export const getTrending = async (type) => {
 export const getBecauseYouWatched = async (type, id) => {
   if (type !== 'movie' && type !== 'tv') return [];
   try {
-    const d = await fetchFromTMDB(`/${type}/${realId(id)}/recommendations`, { language: LANG });
+    const d = await fetchFromTMDB(`/${type}/${realId(id)}/recommendations`, { language: langNow() });
     return (d?.results || []).map((x) => toCard(type, x)).filter((c) => c && c.image);
   } catch (e) {
     return [];
@@ -113,7 +115,7 @@ export const getByProviderMixed = async (providerId, types = ['movie', 'tv']) =>
 
 const discover = async (type, params) => {
   try {
-    const d = await fetchFromTMDB(`/discover/${type}`, { language: LANG, include_adult: 'false', ...params });
+    const d = await fetchFromTMDB(`/discover/${type}`, { language: langNow(), include_adult: 'false', ...params });
     return (d?.results || []).map((x) => toCard(type, x)).filter((c) => c && c.image);
   } catch (e) {
     return [];
@@ -136,11 +138,11 @@ export const getDigitalReleases = () => discover('movie', {
 export const seasonalTheme = (date = new Date()) => {
   const m = date.getMonth() + 1;
   const d = date.getDate();
-  if ((m === 12) || (m === 1 && d <= 6)) return { id: 'xmas', title: 'Especial Navidad', icon: 'ac-unit', keyword: 'christmas' };
-  if ((m === 10 && d >= 1) || (m === 11 && d <= 2)) return { id: 'halloween', title: 'Noche de terror', icon: 'dark-mode', params: { with_genres: '27', 'vote_count.gte': '300' } };
-  if (m === 2 && d <= 15) return { id: 'valentin', title: 'Para San Valentín', icon: 'favorite', params: { with_genres: '10749', 'vote_count.gte': '300' } };
-  if (m === 7 || m === 8) return { id: 'verano', title: 'Cine de verano', icon: 'wb-sunny', params: { with_genres: '12,10751', 'vote_count.gte': '500' } };
-  if (m === 3 && d >= 1 && d <= 20) return { id: 'oscars', title: 'Temporada de premios', icon: 'emoji-events', params: { 'primary_release_date.gte': `${date.getFullYear() - 1}-01-01`, 'vote_count.gte': '500', sort_by: 'vote_average.desc' } };
+  if ((m === 12) || (m === 1 && d <= 6)) return { id: 'xmas', title: tr('Especial Navidad'), icon: 'ac-unit', keyword: 'christmas' };
+  if ((m === 10 && d >= 1) || (m === 11 && d <= 2)) return { id: 'halloween', title: tr('Noche de terror'), icon: 'dark-mode', params: { with_genres: '27', 'vote_count.gte': '300' } };
+  if (m === 2 && d <= 15) return { id: 'valentin', title: tr('Para San Valentín'), icon: 'favorite', params: { with_genres: '10749', 'vote_count.gte': '300' } };
+  if (m === 7 || m === 8) return { id: 'verano', title: tr('Cine de verano'), icon: 'wb-sunny', params: { with_genres: '12,10751', 'vote_count.gte': '500' } };
+  if (m === 3 && d >= 1 && d <= 20) return { id: 'oscars', title: tr('Temporada de premios'), icon: 'emoji-events', params: { 'primary_release_date.gte': `${date.getFullYear() - 1}-01-01`, 'vote_count.gte': '500', sort_by: 'vote_average.desc' } };
   return null;
 };
 
@@ -190,20 +192,20 @@ export const getSeasonal = async (theme) => {
 
 // Filas de géneros al azar (cambian cada vez que abres la app)
 const GENRE_ROWS = [
-  { title: 'Cine clásico', type: 'movie', params: { 'primary_release_date.lte': '1975-12-31', 'vote_count.gte': '800', sort_by: 'vote_average.desc' } },
-  { title: 'Acción', type: 'movie', params: { with_genres: '28', 'vote_count.gte': '1500', sort_by: 'popularity.desc' } },
-  { title: 'Ciencia ficción', type: 'movie', params: { with_genres: '878', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
-  { title: 'Comedias', type: 'movie', params: { with_genres: '35', 'vote_count.gte': '1500', sort_by: 'popularity.desc' } },
-  { title: 'Animación', type: 'movie', params: { with_genres: '16', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
-  { title: 'Thrillers', type: 'movie', params: { with_genres: '53', 'vote_count.gte': '1500', sort_by: 'popularity.desc' } },
-  { title: 'Fantasía', type: 'movie', params: { with_genres: '14', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
-  { title: 'Cine de crímenes', type: 'movie', params: { with_genres: '80', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
-  { title: 'Documentales', type: 'movie', params: { with_genres: '99', 'vote_count.gte': '300', sort_by: 'vote_average.desc' } },
-  { title: 'Cine español', type: 'movie', params: { with_origin_country: 'ES', 'vote_count.gte': '300', sort_by: 'vote_average.desc' } },
-  { title: 'Series de crímenes', type: 'tv', params: { with_genres: '80', 'vote_count.gte': '500', sort_by: 'vote_average.desc' } },
-  { title: 'Series de ciencia ficción y fantasía', type: 'tv', params: { with_genres: '10765', 'vote_count.gte': '500', sort_by: 'vote_average.desc' } },
-  { title: 'Series de comedia', type: 'tv', params: { with_genres: '35', 'vote_count.gte': '500', sort_by: 'vote_average.desc' } },
-  { title: 'Miniseries y dramas', type: 'tv', params: { with_genres: '18', 'vote_count.gte': '800', sort_by: 'vote_average.desc' } },
+  { get title() { return tr('Cine clásico'); }, type: 'movie', params: { 'primary_release_date.lte': '1975-12-31', 'vote_count.gte': '800', sort_by: 'vote_average.desc' } },
+  { get title() { return tr('Acción'); }, type: 'movie', params: { with_genres: '28', 'vote_count.gte': '1500', sort_by: 'popularity.desc' } },
+  { get title() { return tr('Ciencia ficción'); }, type: 'movie', params: { with_genres: '878', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
+  { get title() { return tr('Comedias'); }, type: 'movie', params: { with_genres: '35', 'vote_count.gte': '1500', sort_by: 'popularity.desc' } },
+  { get title() { return tr('Animación'); }, type: 'movie', params: { with_genres: '16', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
+  { get title() { return tr('Thrillers'); }, type: 'movie', params: { with_genres: '53', 'vote_count.gte': '1500', sort_by: 'popularity.desc' } },
+  { get title() { return tr('Fantasía'); }, type: 'movie', params: { with_genres: '14', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
+  { get title() { return tr('Cine de crímenes'); }, type: 'movie', params: { with_genres: '80', 'vote_count.gte': '1500', sort_by: 'vote_average.desc' } },
+  { get title() { return tr('Documentales'); }, type: 'movie', params: { with_genres: '99', 'vote_count.gte': '300', sort_by: 'vote_average.desc' } },
+  { get title() { return tr('Cine español'); }, type: 'movie', params: { with_origin_country: 'ES', 'vote_count.gte': '300', sort_by: 'vote_average.desc' } },
+  { get title() { return tr('Series de crímenes'); }, type: 'tv', params: { with_genres: '80', 'vote_count.gte': '500', sort_by: 'vote_average.desc' } },
+  { get title() { return tr('Series de ciencia ficción y fantasía'); }, type: 'tv', params: { with_genres: '10765', 'vote_count.gte': '500', sort_by: 'vote_average.desc' } },
+  { get title() { return tr('Series de comedia'); }, type: 'tv', params: { with_genres: '35', 'vote_count.gte': '500', sort_by: 'vote_average.desc' } },
+  { get title() { return tr('Miniseries y dramas'); }, type: 'tv', params: { with_genres: '18', 'vote_count.gte': '800', sort_by: 'vote_average.desc' } },
 ];
 const shuffle = (arr) => {
   const a = [...arr];
@@ -238,9 +240,9 @@ export const searchAll = async (types, q) => {
 const DEPT = { Acting: 'Interpretación', Directing: 'Dirección', Writing: 'Guion', Production: 'Producción', Sound: 'Música', Camera: 'Fotografía', Editing: 'Montaje' };
 export const searchPeople = async (q) => {
   try {
-    const d = await fetchFromTMDB('/search/person', { language: LANG, query: q });
+    const d = await fetchFromTMDB('/search/person', { language: langNow(), query: q });
     return (d?.results || []).filter((p) => p.profile_path || (p.popularity || 0) > 2).slice(0, 12).map((p) => ({
-      id: p.id, name: p.name, photo: p.profile_path ? imageUrl(p.profile_path, 'w185') : null, role: DEPT[p.known_for_department] || '', raw: p,
+      id: p.id, name: p.name, photo: p.profile_path ? imageUrl(p.profile_path, 'w185') : null, role: tr(DEPT[p.known_for_department] || ''), raw: p,
     }));
   } catch (e) {
     return [];
@@ -290,7 +292,7 @@ export const getDetails = async (type, base) => {
     let videos = pickVideos(d?.videos?.results);
     if (!videos.length) {
       try {
-        const v = await fetchFromTMDB(`/${type}/${id}/videos`, { language: LANG, include_video_language: 'es,en,null' });
+        const v = await fetchFromTMDB(`/${type}/${id}/videos`, { language: langNow(), include_video_language: 'es,en,null' });
         videos = pickVideos(v?.results);
       } catch (e) { /* sin tráiler */ }
     }
@@ -305,20 +307,20 @@ export const getDetails = async (type, base) => {
     if (isMovie) {
       const dir = people(['Director']).slice(0, 3);
       const wri = people(['Screenplay', 'Writer', 'Story', 'Novel']).slice(0, 3);
-      if (dir.length) crewOut.push({ job: 'DIRECCIÓN', people: dir, name: dir.map((x) => x.name).join(', ') });
-      if (wri.length) crewOut.push({ job: 'GUION', people: wri, name: wri.map((x) => x.name).join(', ') });
+      if (dir.length) crewOut.push({ job: tr('DIRECCIÓN'), people: dir, name: dir.map((x) => x.name).join(', ') });
+      if (wri.length) crewOut.push({ job: tr('GUION'), people: wri, name: wri.map((x) => x.name).join(', ') });
       const studios = (d?.production_companies || []).slice(0, 2).map((c) => ({ id: c.id, name: c.name, nav: { screen: 'Works', params: { kind: 'studio', id: c.id, name: c.name } } }));
-      if (studios.length) crewOut.push({ job: 'ESTUDIO', people: studios, name: studios.map((x) => x.name).join(', ') });
+      if (studios.length) crewOut.push({ job: tr('ESTUDIO'), people: studios, name: studios.map((x) => x.name).join(', ') });
     } else {
       const created = (d?.created_by || []).slice(0, 3).map((c) => ({ id: c.id, name: c.name, raw: { ...c, profile_path: c.profile_path } }));
-      if (created.length) crewOut.push({ job: 'CREACIÓN', people: created, name: created.map((x) => x.name).join(', ') });
+      if (created.length) crewOut.push({ job: tr('CREACIÓN'), people: created, name: created.map((x) => x.name).join(', ') });
       const nets = (d?.networks || []).map((n) => n.name);
-      if (nets.length) crewOut.push({ job: 'CADENA', name: nets.slice(0, 2).join(', ') });
+      if (nets.length) crewOut.push({ job: tr('CADENA'), name: nets.slice(0, 2).join(', ') });
     }
     const genres = (d?.genres || []).map((g) => g.name);
     const meta = isMovie
       ? [year(raw.release_date), fmtRuntime(d?.runtime), genres[0]].filter(Boolean).join(' · ')
-      : [year(raw.first_air_date), d?.number_of_seasons ? `${d.number_of_seasons} ${d.number_of_seasons === 1 ? 'temporada' : 'temporadas'}` : '', genres[0]].filter(Boolean).join(' · ');
+      : [year(raw.first_air_date), d?.number_of_seasons ? (d.number_of_seasons === 1 ? tr('1 temporada') : tr('{0} temporadas', [d.number_of_seasons])) : '', genres[0]].filter(Boolean).join(' · ');
     let imdbId = d?.imdb_id || null;
     if (!imdbId && !isMovie) {
       try { imdbId = (await fetchFromTMDB(`/tv/${id}/external_ids`))?.imdb_id || null; } catch (e) { /* sin IMDb */ }
@@ -328,7 +330,7 @@ export const getDetails = async (type, base) => {
       id,
       raw,
       imdbId,
-      title: raw.title || raw.name || 'Sin título',
+      title: raw.title || raw.name || tr('Sin título'),
       meta,
       genres,
       rating: d?.vote_average ? Number(d.vote_average) : null,
@@ -370,8 +372,8 @@ export const getDetails = async (type, base) => {
       type,
       id,
       raw,
-      title: raw.name || raw.title || 'Sin título',
-      meta: [year(raw.released), (raw.genres || []).filter((g) => !/desconocid/i.test(g))[0], timeToBeat?.main ? `${timeToBeat.main} de historia` : null].filter(Boolean).join(' · '),
+      title: raw.name || raw.title || tr('Sin título'),
+      meta: [year(raw.released), (raw.genres || []).filter((g) => !/desconocid/i.test(g))[0], timeToBeat?.main ? tr('{0} de historia', [timeToBeat.main]) : null].filter(Boolean).join(' · '),
       genres: (raw.genres || []).filter((g) => !/desconocid/i.test(g)),
       rating: raw.rating ? Number(raw.rating) / 10 : null,
       ratingSource: 'IGDB',
@@ -380,17 +382,17 @@ export const getDetails = async (type, base) => {
       overview: [raw.description, raw.description_raw].find((x) => x && !/no hay descripci/i.test(x)) || '',
       cast: [],
       crew: [
-        developers.length ? { job: 'DESARROLLO', people: developers, name: developers.map((x) => x.name).join(', ') }
-          : devs.length ? { job: 'DESARROLLO', name: devs.slice(0, 3).join(', ') } : null,
-        publishers.length ? { job: 'EDICIÓN', people: publishers, name: publishers.map((x) => x.name).join(', ') } : null,
+        developers.length ? { job: tr('DESARROLLO'), people: developers, name: developers.map((x) => x.name).join(', ') }
+          : devs.length ? { job: tr('DESARROLLO'), name: devs.slice(0, 3).join(', ') } : null,
+        publishers.length ? { job: tr('EDICIÓN'), people: publishers, name: publishers.map((x) => x.name).join(', ') } : null,
         timeToBeat?.main || timeToBeat?.extra ? {
-          job: 'DURACIÓN',
-          name: [timeToBeat.main ? `Historia: ${timeToBeat.main}` : null, timeToBeat.extra ? `Con extras: ${timeToBeat.extra}` : null, timeToBeat.full ? `Al 100 %: ${timeToBeat.full}` : null].filter(Boolean).join('\n'),
+          job: tr('DURACIÓN'),
+          name: [timeToBeat.main ? tr('Historia: {0}', [timeToBeat.main]) : null, timeToBeat.extra ? tr('Con extras: {0}', [timeToBeat.extra]) : null, timeToBeat.full ? tr('Al 100 %: {0}', [timeToBeat.full]) : null].filter(Boolean).join('\n'),
         } : null,
-        platforms.length ? { job: 'PLATAFORMAS', name: platforms.slice(0, 5).join(', ') } : null,
+        platforms.length ? { job: tr('PLATAFORMAS'), name: platforms.slice(0, 5).join(', ') } : null,
       ].filter(Boolean),
       providers: [],
-      videos: (raw.videos || []).filter(Boolean).map((key) => ({ key, name: 'Tráiler' })),
+      videos: (raw.videos || []).filter(Boolean).map((key) => ({ key, name: tr('Tráiler') })),
       similar: (raw.similar_games || []).map((x) => toCard('game', x)).filter((c) => c && c.image).slice(0, 15),
       screenshots: raw.screenshots || [],
     };
@@ -421,8 +423,8 @@ export const getDetails = async (type, base) => {
     type,
     id,
     raw,
-    title: raw.name || raw.title || 'Sin título',
-    meta: [year(raw.released || raw.publishedDate), raw.pageCount ? `${raw.pageCount} págs.` : '', (raw.categories || [])[0]].filter(Boolean).join(' · '),
+    title: raw.name || raw.title || tr('Sin título'),
+    meta: [year(raw.released || raw.publishedDate), raw.pageCount ? tr('{0} págs.', [raw.pageCount]) : '', (raw.categories || [])[0]].filter(Boolean).join(' · '),
     genres: raw.categories || [],
     rating: raw.rating ? Number(raw.rating) * 2 : null,
     ratingSource: 'Google Books',
@@ -432,16 +434,16 @@ export const getDetails = async (type, base) => {
     cast: [],
     crew: [
       authors.length ? {
-        job: authors.length > 1 ? 'AUTORES' : 'AUTOR',
+        job: authors.length > 1 ? tr('AUTORES') : tr('AUTOR'),
         name: authors.join(', '),
         people: authors.slice(0, 3).map((a) => ({ id: a, name: a, nav: { screen: 'Works', params: { kind: 'author', id: a, name: a } } })),
       } : null,
-      raw.publisher && !/desconocid/i.test(raw.publisher) ? { job: 'EDITORIAL', name: raw.publisher } : null,
+      raw.publisher && !/desconocid/i.test(raw.publisher) ? { job: tr('EDITORIAL'), name: raw.publisher } : null,
     ].filter(Boolean),
     providers: [],
     videos: [],
     similar,
-    similarTitle: authors[0] ? `Más de ${authors[0]}` : null,
+    similarTitle: authors[0] ? tr('Más de {0}', [authors[0]]) : null,
   };
 };
 
@@ -449,24 +451,24 @@ export const getSeasons = (tvId) => getTVSeasons(realId(tvId)).catch(() => []);
 
 // ---------- Filtros del buscador (lo que tenía el Inicio antiguo) ----------
 export const GENRES = [
-  { name: 'Acción', movie: 28, tv: 10759 },
-  { name: 'Aventura', movie: 12, tv: 10759 },
-  { name: 'Animación', movie: 16, tv: 16 },
-  { name: 'Comedia', movie: 35, tv: 35 },
-  { name: 'Crimen', movie: 80, tv: 80 },
-  { name: 'Documental', movie: 99, tv: 99 },
-  { name: 'Drama', movie: 18, tv: 18 },
-  { name: 'Familia', movie: 10751, tv: 10751 },
-  { name: 'Fantasía', movie: 14, tv: 10765 },
-  { name: 'Ciencia ficción', movie: 878, tv: 10765 },
-  { name: 'Terror', movie: 27 },
-  { name: 'Suspense', movie: 53 },
-  { name: 'Misterio', movie: 9648, tv: 9648 },
-  { name: 'Romance', movie: 10749 },
-  { name: 'Historia', movie: 36 },
-  { name: 'Bélica', movie: 10752, tv: 10768 },
-  { name: 'Western', movie: 37, tv: 37 },
-  { name: 'Música', movie: 10402 },
+  { get name() { return tr('Acción'); }, movie: 28, tv: 10759 },
+  { get name() { return tr('Aventura'); }, movie: 12, tv: 10759 },
+  { get name() { return tr('Animación'); }, movie: 16, tv: 16 },
+  { get name() { return tr('Comedia'); }, movie: 35, tv: 35 },
+  { get name() { return tr('Crimen'); }, movie: 80, tv: 80 },
+  { get name() { return tr('Documental'); }, movie: 99, tv: 99 },
+  { get name() { return tr('Drama'); }, movie: 18, tv: 18 },
+  { get name() { return tr('Familia'); }, movie: 10751, tv: 10751 },
+  { get name() { return tr('Fantasía'); }, movie: 14, tv: 10765 },
+  { get name() { return tr('Ciencia ficción'); }, movie: 878, tv: 10765 },
+  { get name() { return tr('Terror'); }, movie: 27 },
+  { get name() { return tr('Suspense'); }, movie: 53 },
+  { get name() { return tr('Misterio'); }, movie: 9648, tv: 9648 },
+  { get name() { return tr('Romance'); }, movie: 10749 },
+  { get name() { return tr('Historia'); }, movie: 36 },
+  { get name() { return tr('Bélica'); }, movie: 10752, tv: 10768 },
+  { get name() { return tr('Western'); }, movie: 37, tv: 37 },
+  { get name() { return tr('Música'); }, movie: 10402 },
 ];
 export const DECADES = [
   { id: '2020', label: '2020s', from: '2020-01-01', to: '2029-12-31' },
@@ -474,7 +476,7 @@ export const DECADES = [
   { id: '2000', label: '2000s', from: '2000-01-01', to: '2009-12-31' },
   { id: '1990', label: '90s', from: '1990-01-01', to: '1999-12-31' },
   { id: '1980', label: '80s', from: '1980-01-01', to: '1989-12-31' },
-  { id: 'old', label: 'Antes de 1980', from: '1900-01-01', to: '1979-12-31' },
+  { id: 'old', get label() { return tr('Antes de 1980'); }, from: '1900-01-01', to: '1979-12-31' },
 ];
 
 export const discoverFiltered = async (types, f, page = 1) => {
@@ -523,21 +525,21 @@ const yearStartSec = () => Math.floor(new Date(new Date().getFullYear(), 0, 1).g
 const F = 'fields name,cover.url,first_release_date,total_rating;';
 
 export const GAME_ROWS = [
-  { title: 'Los más esperados', q: () => `${F} where first_release_date > ${nowSec()} & cover != null & hypes > 20; sort hypes desc; limit 20;` },
+  { get title() { return tr('Los más esperados'); }, q: () => `${F} where first_release_date > ${nowSec()} & cover != null & hypes > 20; sort hypes desc; limit 20;` },
   // Solo juegos con muchas valoraciones y buena nota, ordenados por cuántos los han valorado
-  { title: `Lo mejor de ${new Date().getFullYear()}`, q: () => `${F} where first_release_date >= ${yearStartSec()} & first_release_date < ${nowSec()} & total_rating_count >= 25 & total_rating >= 75 & cover != null; sort total_rating_count desc; limit 20;` },
-  { title: 'Joyas indie', q: () => `${F} where genres = (32) & total_rating_count > 300 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
-  { title: 'Clásicos del videojuego', q: () => `${F} where first_release_date < 946684800 & total_rating_count > 300 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
-  { title: 'Rol para perderse', q: () => `${F} where genres = (12) & total_rating_count > 500 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
-  { title: 'Para jugar con amigos', q: () => `${F} where game_modes = (3) & total_rating_count > 500 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
+  { get title() { return tr('Lo mejor de {0}', [new Date().getFullYear()]); }, q: () => `${F} where first_release_date >= ${yearStartSec()} & first_release_date < ${nowSec()} & total_rating_count >= 25 & total_rating >= 75 & cover != null; sort total_rating_count desc; limit 20;` },
+  { get title() { return tr('Joyas indie'); }, q: () => `${F} where genres = (32) & total_rating_count > 300 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
+  { get title() { return tr('Clásicos del videojuego'); }, q: () => `${F} where first_release_date < 946684800 & total_rating_count > 300 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
+  { get title() { return tr('Rol para perderse'); }, q: () => `${F} where genres = (12) & total_rating_count > 500 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
+  { get title() { return tr('Para jugar con amigos'); }, q: () => `${F} where game_modes = (3) & total_rating_count > 500 & cover != null; sort total_rating desc; limit 20; offset ${Math.floor(Math.random() * 20)};` },
 ];
 
 export const BOOK_ROWS = [
-  { title: 'Fantasía', q: 'subject:fantasy' },
-  { title: 'Novela negra', q: 'subject:"detective and mystery"' },
-  { title: 'Ciencia ficción', q: 'subject:"science fiction"' },
-  { title: 'Clásicos de la literatura', q: 'subject:classics' },
-  { title: 'Novela histórica', q: 'subject:"historical fiction"' },
+  { get title() { return tr('Fantasía'); }, q: 'subject:fantasy' },
+  { get title() { return tr('Novela negra'); }, q: 'subject:"detective and mystery"' },
+  { get title() { return tr('Ciencia ficción'); }, q: 'subject:"science fiction"' },
+  { get title() { return tr('Clásicos de la literatura'); }, q: 'subject:classics' },
+  { get title() { return tr('Novela histórica'); }, q: 'subject:"historical fiction"' },
 ];
 
 export const getGameRow = (row) => igdbCards(row.q());
@@ -561,7 +563,7 @@ export const getTvShape = async (id) => {
     const c = JSON.parse((await AsyncStorage.getItem(key)) || 'null');
     if (c && Date.now() - c.at < 3 * 864e5) return (tvShapeMemo[id] = c.shape);
   } catch (e) { /* nada */ }
-  const d = await fetchFromTMDB(`/tv/${id}`, { language: 'es-ES' });
+  const d = await fetchFromTMDB(`/tv/${id}`, { language: locale() });
   const seasons = (d?.seasons || []).filter((x) => x.season_number > 0 && x.episode_count > 0).map((x) => ({ n: x.season_number, eps: x.episode_count }));
   const shape = { seasons, total: seasons.reduce((a, x) => a + x.eps, 0) || Number(d?.number_of_episodes) || 0 };
   tvShapeMemo[id] = shape;
@@ -613,27 +615,27 @@ export const getReleaseAlerts = async (userData, uid, following = []) => {
     .sort((a, b) => touched(b) - touched(a)).slice(0, 40);
 
   const tv = await inBatches(shows, 8, async (it) => {
-    const d = await fetchFromTMDB(`/tv/${it.id}`, { language: LANG });
+    const d = await fetchFromTMDB(`/tv/${it.id}`, { language: langNow() });
     if (!d) return null;
     const base = { type: 'tv', id: d.id, title: d.name || it.title || it.name, poster: d.poster_path ? imageUrl(d.poster_path, 'w342') : null, raw: { ...d, media_type: 'tv' } };
     const since = touched(it) || 0;
     const next = d.next_episode_to_air;
     if (next && next.episode_number === 1 && next.air_date) {
       const t = Date.parse(next.air_date);
-      if (t - now < 60 * dayMs) return { ...base, t, upcoming: true, label: `Temporada ${next.season_number}`, when: t };
+      if (t - now < 60 * dayMs) return { ...base, t, upcoming: true, label: tr('Temporada {0}', [next.season_number]), when: t };
     }
     const seasons = (d.seasons || []).filter((x) => x.season_number > 0 && x.air_date);
     const latest = seasons[seasons.length - 1];
     if (latest) {
       const t = Date.parse(latest.air_date);
       // Temporada estrenada en los últimos 90 días y después de la última vez que tocaste la serie
-      if (now - t < 90 * dayMs && t <= now && t > since && latest.season_number > 1) return { ...base, t, upcoming: false, label: `Temporada ${latest.season_number}`, when: t };
+      if (now - t < 90 * dayMs && t <= now && t > since && latest.season_number > 1) return { ...base, t, upcoming: false, label: tr('Temporada {0}', [latest.season_number]), when: t };
     }
     return null;
   });
 
   const mv = await inBatches(movies, 8, async (it) => {
-    const d = await fetchFromTMDB(`/movie/${it.id}`, { language: LANG, append_to_response: 'release_dates,watch/providers' });
+    const d = await fetchFromTMDB(`/movie/${it.id}`, { language: langNow(), append_to_response: 'release_dates,watch/providers' });
     if (!d) return null;
     const rel = (d.release_dates?.results || []);
     const digital = (cc) => (rel.find((r) => r.iso_3166_1 === cc)?.release_dates || []).filter((x) => x.type === 4).map((x) => Date.parse(x.release_date)).sort()[0];
@@ -641,7 +643,7 @@ export const getReleaseAlerts = async (userData, uid, following = []) => {
     const prov = d['watch/providers']?.results?.ES;
     const where = (prov?.flatrate || prov?.rent || prov?.buy || [])[0]?.provider_name || null;
     const base = { type: 'movie', id: d.id, title: d.title || it.title, poster: d.poster_path ? imageUrl(d.poster_path, 'w342') : null, raw: { ...d, media_type: 'movie' } };
-    if (t && t - now < 30 * dayMs && now - t < 60 * dayMs) return { ...base, t, upcoming: t > now, label: where ? `En ${where}` : 'En digital', when: t };
+    if (t && t - now < 30 * dayMs && now - t < 60 * dayMs) return { ...base, t, upcoming: t > now, label: where ? tr('En {0}', [where]) : tr('En digital'), when: t };
     return null;
   });
 
@@ -655,7 +657,7 @@ export const getReleaseAlerts = async (userData, uid, following = []) => {
       return t && now - t < 60 * dayMs && t - now < 120 * dayMs && !inLib.has(`${c.type}-${c.id}`);
     }).slice(0, 3).map((c) => {
       const t = Date.parse(c.date);
-      return { type: c.type, id: c.id, title: c.title, poster: c.image, t, upcoming: t > now, label: `De ${f.name}`, when: t, raw: { ...c.raw, media_type: c.type } };
+      return { type: c.type, id: c.id, title: c.title, poster: c.image, t, upcoming: t > now, label: tr('De {0}', [f.name]), when: t, raw: { ...c.raw, media_type: c.type } };
     });
   });
 
@@ -693,13 +695,13 @@ export const pickWhatToWatch = async ({ type = 'movie', genre = null, maxRuntime
 
   if (source !== 'new') {
     const pend = shuffle(mine.filter((x) => x && x.status === 'Watchlist' && !skip.has(String(x.id)))).slice(0, 14);
-    const det = await inBatches(pend, 7, (x) => fetchFromTMDB(`/${type}/${x.id}`, { language: LANG }));
+    const det = await inBatches(pend, 7, (x) => fetchFromTMDB(`/${type}/${x.id}`, { language: langNow() }));
     det.forEach((d) => {
       if (!d?.id) return;
       const ids = (d.genres || []).map((g) => g.id);
       const rt = runtimeOf(d, type);
       if (!okGenre(ids) || (maxRuntime && rt && rt > maxRuntime)) return;
-      cands.push({ d, rt, score: 2 + affinity(ids) / maxAff * 2 + (d.vote_average || 0) / 4, reason: 'Lo tienes en pendientes' });
+      cands.push({ d, rt, score: 2 + affinity(ids) / maxAff * 2 + (d.vote_average || 0) / 4, reason: tr('Lo tienes en pendientes') });
     });
   }
 
@@ -708,17 +710,17 @@ export const pickWhatToWatch = async ({ type = 'movie', genre = null, maxRuntime
     const pool = rated.length ? rated : mine.filter((x) => Number(x?.userRating) >= 7);
     const seeds = shuffle(pool.slice(0, 25)).slice(0, 3);
     const recs = await inBatches(seeds, 3, async (s) => {
-      const d = await fetchFromTMDB(`/${type}/${s.id}/recommendations`, { language: LANG });
+      const d = await fetchFromTMDB(`/${type}/${s.id}/recommendations`, { language: langNow() });
       return (d?.results || []).map((r) => ({ r, seed: s }));
     });
     recs.flat().filter(Boolean).forEach(({ r, seed }) => {
       if (!r?.id || inLib.has(String(r.id)) || skip.has(String(r.id))) return;
       if ((r.vote_count || 0) < 150 || (r.vote_average || 0) < 6.5 || !r.poster_path || !okGenre(r.genre_ids || [])) return;
-      cands.push({ d: r, score: 3 + affinity(r.genre_ids || []) / maxAff * 2 + (r.vote_average || 0) / 4, reason: `Porque le diste ${seed.userRating} a ${seed.title || seed.name}` });
+      cands.push({ d: r, score: 3 + affinity(r.genre_ids || []) / maxAff * 2 + (r.vote_average || 0) / 4, reason: tr('Porque le diste {0} a {1}', [seed.userRating, seed.title || seed.name]) });
     });
     const g = genre || (topGenres.length ? topGenres[Math.floor(Math.random() * topGenres.length)] : null);
     const disc = await fetchFromTMDB(`/discover/${type}`, {
-      language: LANG,
+      language: langNow(),
       sort_by: 'vote_average.desc',
       'vote_count.gte': type === 'movie' ? '1500' : '400',
       'vote_average.gte': '7',
@@ -729,7 +731,7 @@ export const pickWhatToWatch = async ({ type = 'movie', genre = null, maxRuntime
     }).catch(() => null);
     (disc?.results || []).forEach((r) => {
       if (!r?.id || inLib.has(String(r.id)) || skip.has(String(r.id)) || !r.poster_path) return;
-      cands.push({ d: r, score: 1.5 + affinity(r.genre_ids || []) / maxAff * 2 + (r.vote_average || 0) / 4, reason: g && !genre && genreName(g) ? `Te suele gustar: ${genreName(g)}` : 'Muy bien valorada' });
+      cands.push({ d: r, score: 1.5 + affinity(r.genre_ids || []) / maxAff * 2 + (r.vote_average || 0) / 4, reason: g && !genre && genreName(g) ? tr('Te suele gustar: {0}', [genreName(g)]) : tr('Muy bien valorada') });
     });
   }
 
@@ -745,7 +747,7 @@ export const pickWhatToWatch = async ({ type = 'movie', genre = null, maxRuntime
     let rt = c.rt;
     let d = c.d;
     if (!rt) {
-      const full = await fetchFromTMDB(`/${type}/${d.id}`, { language: LANG }).catch(() => null);
+      const full = await fetchFromTMDB(`/${type}/${d.id}`, { language: langNow() }).catch(() => null);
       if (full) { rt = runtimeOf(full, type); d = { ...d, ...full }; }
     }
     if (maxRuntime && rt && rt > maxRuntime) continue;
@@ -777,15 +779,15 @@ export const getWorks = async (kind, id, name) => {
     const items = [...map.values()].map(({ g, dev, pub }) => {
       const released = g.first_release_date ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10) : '';
       const c = toCard('game', { id: g.id, name: g.name, background_image: `https:${g.cover.url.replace('t_thumb', 't_cover_big')}`, released, rating: g.total_rating || null });
-      return { ...c, role: dev && pub ? 'Desarrollo y edición' : dev ? 'Desarrollo' : 'Edición', dev, pub, pop: g.total_rating_count || 0, date: released };
+      return { ...c, role: dev && pub ? tr('Desarrollo y edición') : dev ? tr('Desarrollo') : tr('Edición'), dev, pub, pop: g.total_rating_count || 0, date: released };
     });
     const i = Array.isArray(info) ? info[0] : null;
     return { title: i?.name || name, image: i?.logo?.url ? `https:${i.logo.url.replace('t_thumb', 't_logo_med')}` : null, description: i?.description || '', items };
   }
   if (kind === 'studio') {
     const pages = await Promise.all([
-      ...[1, 2, 3].map((page) => fetchFromTMDB('/discover/movie', { language: LANG, with_companies: String(id), sort_by: 'popularity.desc', page: String(page) }).catch(() => null)),
-      fetchFromTMDB('/discover/tv', { language: LANG, with_companies: String(id), sort_by: 'popularity.desc' }).catch(() => null),
+      ...[1, 2, 3].map((page) => fetchFromTMDB('/discover/movie', { language: langNow(), with_companies: String(id), sort_by: 'popularity.desc', page: String(page) }).catch(() => null)),
+      fetchFromTMDB('/discover/tv', { language: langNow(), with_companies: String(id), sort_by: 'popularity.desc' }).catch(() => null),
       fetchFromTMDB(`/company/${id}`).catch(() => null),
     ]);
     const info = pages.pop();
@@ -793,7 +795,7 @@ export const getWorks = async (kind, id, name) => {
     pages.forEach((p, k) => (p?.results || []).forEach((x) => {
       const type = k === 3 ? 'tv' : 'movie';
       const c = toCard(type, x);
-      if (c?.image) items.push({ ...c, role: type === 'tv' ? 'Serie' : null, pop: x.vote_count || 0, date: x.release_date || x.first_air_date || '' });
+      if (c?.image) items.push({ ...c, role: type === 'tv' ? tr('Serie') : null, pop: x.vote_count || 0, date: x.release_date || x.first_air_date || '' });
     }));
     return { title: info?.name || name, image: info?.logo_path ? imageUrl(info.logo_path, 'w185') : null, description: info?.description || '', items };
   }
@@ -821,13 +823,13 @@ const normTitleLocal = (x) => String(x || '').toLowerCase().normalize('NFD').rep
 
 // ---------- ¿Qué juego / qué leo hoy? ----------
 export const GAME_GENRES = [
-  { name: 'Aventura', id: 31 }, { name: 'Rol', id: 12 }, { name: 'Shooter', id: 5 }, { name: 'Plataformas', id: 8 },
-  { name: 'Estrategia', id: 15 }, { name: 'Indie', id: 32 }, { name: 'Puzle', id: 9 }, { name: 'Lucha', id: 4 },
-  { name: 'Carreras', id: 10 }, { name: 'Deportes', id: 14 }, { name: 'Simulación', id: 13 },
+  { get name() { return tr('Aventura'); }, id: 31 }, { name: 'Rol', id: 12 }, { name: 'Shooter', id: 5 }, { name: 'Plataformas', id: 8 },
+  { get name() { return tr('Estrategia'); }, id: 15 }, { name: 'Indie', id: 32 }, { name: 'Puzle', id: 9 }, { name: 'Lucha', id: 4 },
+  { get name() { return tr('Carreras'); }, id: 10 }, { name: 'Deportes', id: 14 }, { name: 'Simulación', id: 13 },
 ];
 export const BOOK_GENRES = [
-  { name: 'Fantasía', q: 'fantasy' }, { name: 'Ciencia ficción', q: 'science fiction' }, { name: 'Misterio', q: 'mystery' },
-  { name: 'Thriller', q: 'thriller' }, { name: 'Romance', q: 'romance' }, { name: 'Terror', q: 'horror' }, { name: 'Historia', q: 'history' },
+  { get name() { return tr('Fantasía'); }, q: 'fantasy' }, { name: 'Ciencia ficción', q: 'science fiction' }, { name: 'Misterio', q: 'mystery' },
+  { get name() { return tr('Thriller'); }, q: 'thriller' }, { name: 'Romance', q: 'romance' }, { name: 'Terror', q: 'horror' }, { name: 'Historia', q: 'history' },
 ];
 const pickWeighted = (list) => {
   const total = list.reduce((a, c) => a + Math.max(0.3, c.score), 0);
@@ -851,7 +853,7 @@ export const pickGame = async ({ genre = null, maxHours = 0, source = 'any', exc
     const pend = shuffle(mine.filter((x) => x && x.status === 'Watchlist' && !skip.has(String(x.id)))).slice(0, 30);
     if (pend.length) {
       const r = await igdbRequest('games', `${F} where id = (${pend.map((x) => Number(x.id)).filter(Boolean).join(',')}); limit 50;`).catch(() => []);
-      (r || []).forEach((g) => { if (!genre || (g.genres || []).includes(genre)) cands.push({ g, score: 3 + (g.total_rating || 60) / 30, reason: 'Lo tienes en pendientes' }); });
+      (r || []).forEach((g) => { if (!genre || (g.genres || []).includes(genre)) cands.push({ g, score: 3 + (g.total_rating || 60) / 30, reason: tr('Lo tienes en pendientes') }); });
     }
   }
   if (source !== 'pending') {
@@ -865,12 +867,12 @@ export const pickGame = async ({ genre = null, maxHours = 0, source = 'any', exc
         (games || []).forEach((g) => {
           if (genre && !(g.genres || []).includes(genre)) return;
           const s = seedOf(g);
-          cands.push({ g, score: 3 + (g.total_rating || 60) / 30, reason: s ? `Porque le diste ${s.userRating} a ${s.title || s.name}` : 'Parecido a lo que te gusta' });
+          cands.push({ g, score: 3 + (g.total_rating || 60) / 30, reason: s ? tr('Porque le diste {0} a {1}', [s.userRating, s.title || s.name]) : tr('Parecido a lo que te gusta') });
         });
       }
     }
     const disc = await igdbRequest('games', `${F} where cover != null & total_rating >= 80 & total_rating_count >= 150${genre ? ` & genres = (${genre})` : ''}; sort total_rating_count desc; limit 50; offset ${Math.floor(Math.random() * 60)};`).catch(() => []);
-    (disc || []).forEach((g) => { if (!inLib.has(String(g.id)) && !skip.has(String(g.id))) cands.push({ g, score: 1.5 + (g.total_rating || 60) / 30, reason: 'Muy bien valorado' }); });
+    (disc || []).forEach((g) => { if (!inLib.has(String(g.id)) && !skip.has(String(g.id))) cands.push({ g, score: 1.5 + (g.total_rating || 60) / 30, reason: tr('Muy bien valorado') }); });
   }
   const seen = new Set();
   const list = cands.filter((c) => !seen.has(c.g.id) && seen.add(c.g.id));
@@ -894,15 +896,15 @@ export const pickBook = async ({ genre = null, source = 'any', exclude = [], poo
   const skip = new Set(exclude.map(String));
   const cands = [];
   if (source !== 'new' && !genre) {
-    mine.filter((x) => x && x.status === 'Watchlist' && !skip.has(String(x.id))).forEach((b) => cands.push({ raw: b, score: 3, reason: 'Lo tienes en pendientes' }));
+    mine.filter((x) => x && x.status === 'Watchlist' && !skip.has(String(x.id))).forEach((b) => cands.push({ raw: b, score: 3, reason: tr('Lo tienes en pendientes') }));
   }
   if (source !== 'pending') {
     if (genre) {
       const r = await searchBooks(`subject:"${genre}"`).catch(() => []);
       (r || []).filter((b) => b.background_image && !/placeholder/.test(b.background_image) && Number(b.ratings_count) >= 5)
-        .forEach((b) => { if (!inLib.has(normTitleLocal(b.name)) && !skip.has(String(b.id))) cands.push({ raw: b, score: 1 + Math.min(3, Number(b.ratings_count) / 200), reason: 'Bien valorado en su género' }); });
+        .forEach((b) => { if (!inLib.has(normTitleLocal(b.name)) && !skip.has(String(b.id))) cands.push({ raw: b, score: 1 + Math.min(3, Number(b.ratings_count) / 200), reason: tr('Bien valorado en su género') }); });
     } else {
-      pool.forEach((p) => { if (!inLib.has(normTitleLocal(p.item.title)) && !skip.has(String(p.item.id))) cands.push({ raw: { id: p.item.id, name: p.item.title, title: p.item.title, image: p.item.image, released: p.item.year ? String(p.item.year) : '' }, score: 1.5, reason: `De la lista «${p.list}»` }); });
+      pool.forEach((p) => { if (!inLib.has(normTitleLocal(p.item.title)) && !skip.has(String(p.item.id))) cands.push({ raw: { id: p.item.id, name: p.item.title, title: p.item.title, image: p.item.image, released: p.item.year ? String(p.item.year) : '' }, score: 1.5, reason: tr('De la lista «{0}»', [p.list]) }); });
     }
   }
   if (!cands.length) return null;

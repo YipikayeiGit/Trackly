@@ -11,6 +11,7 @@ import { saveItem } from '../../services/storageService';
 import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import { StarsView } from '../../components/nuevo/UI';
 import Avatar from '../../components/social/Avatar';
+import { tr } from '../../i18n/tr';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim();
 
@@ -82,16 +83,16 @@ export default function NewsReaderScreen({ navigation, route }) {
           <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center' }} onPress={() => openItem(navigation, subject.type, subject.item)} activeOpacity={0.85}>
             {imageOfItem(subject.item, 'w154') ? <Image source={{ uri: imageOfItem(subject.item, 'w154') }} style={styles.poster} /> : null}
             <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={styles.kicker}>{TYPE_META[subject.type].label.toUpperCase()} DE LA NOTICIA</Text>
+              <Text style={styles.kicker}>{tr("{0} DE LA NOTICIA", [TYPE_META[subject.type].label.toUpperCase()])}</Text>
               <Text style={styles.itemTitle} numberOfLines={1}>{titleOfItem(subject.item)}</Text>
               {Number(saved?.userRating) > 0 ? (
-                <View style={styles.line}><Text style={styles.you}>Tu nota</Text><StarsView value={Number(saved.userRating)} size={13} style={{ marginLeft: 6 }} /></View>
-              ) : saved ? <Text style={styles.status}>{saved.status === 'Watchlist' ? 'En tu lista de pendientes' : 'En tu biblioteca'}</Text> : null}
+                <View style={styles.line}><Text style={styles.you}>{tr("Tu nota")}</Text><StarsView value={Number(saved.userRating)} size={13} style={{ marginLeft: 6 }} /></View>
+              ) : saved ? <Text style={styles.status}>{saved.status === 'Watchlist' ? tr("En tu lista de pendientes") : tr("En tu biblioteca")}</Text> : null}
               {friends.length ? (
                 <View style={styles.line}>
                   {friends.slice(0, 3).map((f, i) => <Avatar key={f.id} name={f.name} photo={f.photo} size={18} style={{ marginLeft: i ? -5 : 0 }} />)}
                   <Text style={styles.friends} numberOfLines={1}>
-                    {friends[0].name}{friends.length > 1 ? ` y ${friends.length - 1} más` : ''}{friends[0].rating ? ` · ${friends[0].rating}/10` : ''}
+                    {friends[0].name}{friends.length > 1 ? tr(" y {0} más", [friends.length - 1]) : ''}{friends[0].rating ? ` · ${friends[0].rating}/10` : ''}
                   </Text>
                 </View>
               ) : null}

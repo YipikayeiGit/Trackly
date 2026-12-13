@@ -5,6 +5,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { C } from '../../config/theme';
 import { getFollowing, setFollowing } from '../../services/discoverService';
+import { tr } from '../../i18n/tr';
 
 const KIND = { person: ['person', 'Persona'], studio: ['movie', 'Estudio'], company: ['sports-esports', 'Compañía de juegos'], author: ['menu-book', 'Autor'] };
 
@@ -23,22 +24,24 @@ export default function FollowingScreen({ navigation }) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.top}>
         <TouchableOpacity style={styles.roundBtn} onPress={() => navigation.goBack()}><MaterialIcons name="arrow-back" size={22} color={C.text} /></TouchableOpacity>
-        <Text style={styles.title}>Siguiendo</Text>
+        <Text style={styles.title}>{tr("Siguiendo")}</Text>
       </View>
-      <Text style={styles.help}>Cuando saquen algo nuevo te saldrá en Inicio, en «Estrenos de lo tuyo».</Text>
+      <Text style={styles.help}>{tr("Cuando saquen algo nuevo te saldrá en Inicio, en «Estrenos de lo tuyo».")}</Text>
       <FlatList
         data={list || []}
         keyExtractor={(f) => f.key}
         contentContainerStyle={{ paddingBottom: 90 }}
-        ListEmptyComponent={list ? <Text style={styles.empty}>Aún no sigues a nadie. Entra en un actor, director, estudio, compañía o autor y pulsa «Seguir».</Text> : null}
+        ListEmptyComponent={list ? <Text style={styles.empty}>{tr(
+          "Aún no sigues a nadie. Entra en un actor, director, estudio, compañía o autor y pulsa «Seguir»."
+        )}</Text> : null}
         renderItem={({ item: f }) => (
           <TouchableOpacity style={styles.row} onPress={() => open(f)} activeOpacity={0.8}>
             <View style={styles.icon}><MaterialIcons name={KIND[f.kind]?.[0] || 'star'} size={20} color={C.text} /></View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.name} numberOfLines={1}>{f.name}</Text>
-              <Text style={styles.kind}>{KIND[f.kind]?.[1] || ''}</Text>
+              <Text style={styles.kind}>{tr(KIND[f.kind]?.[1] || '')}</Text>
             </View>
-            <TouchableOpacity onPress={() => unfollow(f)} style={styles.unBtn}><Text style={styles.unText}>Dejar de seguir</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => unfollow(f)} style={styles.unBtn}><Text style={styles.unText}>{tr("Dejar de seguir")}</Text></TouchableOpacity>
           </TouchableOpacity>
         )}
       />

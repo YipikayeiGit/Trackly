@@ -4,6 +4,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, TYPE_META, relativeTime } from '../../config/theme';
 import { StarsView, StatusBadge } from '../nuevo/UI';
+import { tr } from '../../i18n/tr';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { saveItem } from '../../services/storageService';
 import { normalizeItem } from '../../config/theme';
@@ -33,7 +34,7 @@ export default function ActivityPosterCard({ a, width, onPress, onAvatar, footer
           <Text style={styles.whoText} numberOfLines={1}>{a.ownerName}</Text>
         </TouchableOpacity>
         <View style={styles.bottom}>
-          <Text style={styles.verb} numberOfLines={1}>{VERB[a.type][a.done ? 0 : 1]} · {relativeTime(a.t)}</Text>
+          <Text style={styles.verb} numberOfLines={1}>{tr(VERB[a.type][a.done ? 0 : 1])} · {relativeTime(a.t)}</Text>
           {a.rating ? <StarsView value={a.rating} size={14} style={{ marginTop: 2 }} /> : null}
         </View>
         {a.item ? (

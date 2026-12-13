@@ -10,6 +10,7 @@ import { searchCatalog, searchAll, searchPeople, getTrending, getByProviderMixed
 import { getMyLocalData } from '../../services/discoverService';
 import { FIELD_BY_TYPE } from '../../shared/missionsEngine';
 import { Chips, PosterCard } from '../../components/nuevo/UI';
+import { tr } from '../../i18n/tr';
 
 // Buscador de todo el catálogo. Sin texto, enseña lo que está en tendencia.
 export default function SearchScreen({ navigation, route }) {
@@ -70,7 +71,7 @@ export default function SearchScreen({ navigation, route }) {
     return () => { alive = false; clearTimeout(timer.current); };
   }, [q, cat, provider, types.join(','), JSON.stringify(filters)]);
 
-  const chips = [{ id: 'all', label: 'Todo' }, ...(types.length ? types : ['movie', 'tv', 'game', 'book']).map((t) => ({ id: t, label: TYPE_META[t].plural }))];
+  const chips = [{ id: 'all', label: tr("Todo") }, ...(types.length ? types : ['movie', 'tv', 'game', 'book']).map((t) => ({ id: t, label: TYPE_META[t].plural }))];
   const screenCat = cat === 'all' || cat === 'movie' || cat === 'tv';
 
   return (
@@ -86,7 +87,7 @@ export default function SearchScreen({ navigation, route }) {
             value={q}
             onChangeText={setQ}
             autoFocus
-            placeholder={cat === 'all' ? 'Películas, series, juegos, libros…' : `Buscar ${TYPE_META[cat].plural.toLowerCase()}…`}
+            placeholder={cat === 'all' ? tr("Películas, series, juegos, libros…") : tr("Buscar {0}…", [TYPE_META[cat].plural.toLowerCase()])}
             placeholderTextColor={C.faint}
             returnKeyType="search"
           />
@@ -103,17 +104,19 @@ export default function SearchScreen({ navigation, route }) {
       <Chips items={chips} value={cat} onChange={setCat} style={{ flexGrow: 0, marginBottom: 6 }} />
       {screenCat && q.trim().length < 2 && !filtersOn ? (
         <Chips
-          items={[{ id: 'all', label: 'Tendencia' }, ...STREAMING]}
+          items={[{ id: 'all', label: tr("Tendencia") }, ...STREAMING]}
           value={provider}
           onChange={setProvider}
           style={{ flexGrow: 0, marginBottom: 4 }}
         />
       ) : null}
       <Text style={styles.label}>
-        {q.trim().length >= 2 ? 'Resultados'
-          : filtersOn ? `Filtrado: ${[filters.genres.join(', '), DECADES.find((d) => d.id === filters.decade)?.label, filters.minRating ? `nota ${filters.minRating}+` : '', { popular: '', rating: 'mejor valoradas', recent: 'más recientes' }[filters.sort]].filter(Boolean).join(' · ')}`
-          : provider !== 'all' && screenCat ? `Lo más visto en ${STREAMING.find((p) => p.id === provider)?.label}`
-          : cat === 'all' ? 'En tendencia' : `${TYPE_META[cat].plural} en tendencia`}
+        {q.trim().length >= 2 ? tr("Resultados")
+          : filtersOn ? tr("Filtrado: {0}", [
+          [filters.genres.join(', '), DECADES.find((d) => d.id === filters.decade)?.label, filters.minRating ? tr('nota {0}+', [filters.minRating]) : '', { popular: '', rating: tr('mejor valoradas'), recent: tr('más recientes') }[filters.sort]].filter(Boolean).join(' · ')
+        ])
+          : provider !== 'all' && screenCat ? tr("Lo más visto en {0}", [STREAMING.find((p) => p.id === provider)?.label])
+          : cat === 'all' ? tr("En tendencia") : tr("{0} en tendencia", [TYPE_META[cat].plural])}
       </Text>
       {loading && !results.length ? (
         <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />
@@ -132,7 +135,7 @@ export default function SearchScreen({ navigation, route }) {
           )}
           ListHeaderComponent={q.trim().length >= 2 && people.length ? (
             <View style={{ marginBottom: 14 }}>
-              <Text style={[styles.label, { paddingHorizontal: 0, marginTop: 0 }]}>Personas</Text>
+              <Text style={[styles.label, { paddingHorizontal: 0, marginTop: 0 }]}>{tr("Personas")}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                 {people.map((p) => (
                   <TouchableOpacity key={p.id} style={styles.person} onPress={() => navigation.navigate('ActorDetails', { actor: p.raw })} activeOpacity={0.8}>
@@ -155,21 +158,21 @@ export default function SearchScreen({ navigation, route }) {
           {draft ? (
             <View style={styles.sheet}>
               <View style={styles.sheetHead}>
-                <Text style={styles.sheetTitle}>Filtros</Text>
+                <Text style={styles.sheetTitle}>{tr("Filtros")}</Text>
                 <TouchableOpacity onPress={() => setDraft({ genres: [], sort: 'popular', minRating: 0, decade: null, hideSeen: false })}>
-                  <Text style={styles.reset}>Limpiar</Text>
+                  <Text style={styles.reset}>{tr("Limpiar")}</Text>
                 </TouchableOpacity>
               </View>
               <ScrollView style={{ maxHeight: 460 }}>
-                <Text style={styles.fLabel}>ORDENAR POR</Text>
+                <Text style={styles.fLabel}>{tr("ORDENAR POR")}</Text>
                 <View style={styles.wrap}>
-                  {[['popular', 'Más populares'], ['rating', 'Mejor valoradas'], ['recent', 'Más recientes']].map(([id, label]) => (
+                  {[['popular', tr("Más populares")], ['rating', tr("Mejor valoradas")], ['recent', tr("Más recientes")]].map(([id, label]) => (
                     <TouchableOpacity key={id} style={[styles.pill, draft.sort === id && styles.pillOn]} onPress={() => setDraft({ ...draft, sort: id })}>
                       <Text style={[styles.pillText, draft.sort === id && styles.pillTextOn]}>{label}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
-                <Text style={styles.fLabel}>GÉNEROS</Text>
+                <Text style={styles.fLabel}>{tr("GÉNEROS")}</Text>
                 <View style={styles.wrap}>
                   {GENRES.filter((g) => (cat === 'tv' ? g.tv : cat === 'movie' ? g.movie : true)).map((g) => {
                     const on = draft.genres.includes(g.name);
@@ -180,7 +183,7 @@ export default function SearchScreen({ navigation, route }) {
                     );
                   })}
                 </View>
-                <Text style={styles.fLabel}>ÉPOCA</Text>
+                <Text style={styles.fLabel}>{tr("ÉPOCA")}</Text>
                 <View style={styles.wrap}>
                   {DECADES.map((d) => (
                     <TouchableOpacity key={d.id} style={[styles.pill, draft.decade === d.id && styles.pillOn]} onPress={() => setDraft({ ...draft, decade: draft.decade === d.id ? null : d.id })}>
@@ -188,21 +191,21 @@ export default function SearchScreen({ navigation, route }) {
                     </TouchableOpacity>
                   ))}
                 </View>
-                <Text style={styles.fLabel}>NOTA MÍNIMA (TMDB)</Text>
+                <Text style={styles.fLabel}>{tr("NOTA MÍNIMA (TMDB)")}</Text>
                 <View style={styles.wrap}>
                   {[0, 6, 7, 8].map((n) => (
                     <TouchableOpacity key={n} style={[styles.pill, draft.minRating === n && styles.pillOn]} onPress={() => setDraft({ ...draft, minRating: n })}>
-                      <Text style={[styles.pillText, draft.minRating === n && styles.pillTextOn]}>{n ? `${n}+` : 'Cualquiera'}</Text>
+                      <Text style={[styles.pillText, draft.minRating === n && styles.pillTextOn]}>{n ? `${n}+` : tr("Cualquiera")}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
                 <View style={styles.switchRow}>
-                  <Text style={styles.switchText}>Ocultar lo que ya he visto</Text>
+                  <Text style={styles.switchText}>{tr("Ocultar lo que ya he visto")}</Text>
                   <Switch value={draft.hideSeen} onValueChange={(v) => setDraft({ ...draft, hideSeen: v })} trackColor={{ true: C.accent, false: C.surface2 }} thumbColor="#fff" />
                 </View>
               </ScrollView>
               <TouchableOpacity style={styles.apply} onPress={() => { setFilters(draft); setDraft(null); }}>
-                <Text style={styles.applyText}>Ver resultados</Text>
+                <Text style={styles.applyText}>{tr("Ver resultados")}</Text>
               </TouchableOpacity>
             </View>
           ) : null}

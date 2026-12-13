@@ -17,10 +17,11 @@ import Avatar from '../../components/social/Avatar';
 import RecommendationsStrip from '../../components/social/RecommendationsStrip';
 import { SectionHeader, Poster, StarsView } from '../../components/nuevo/UI';
 import { ProgressBar } from './MissionsScreen';
+import { tr, locale } from '../../i18n/tr';
 
 const LEVEL_TITLES = ['Recién llegado', 'Curioso', 'Aficionado', 'Espectador habitual', 'Entusiasta', 'Devorador', 'Cinéfilo', 'Experto', 'Erudito', 'Leyenda'];
-export const levelTitle = (n) => LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, Math.max(0, n - 1))];
-const fmt = (n) => Number(n || 0).toLocaleString('es-ES');
+export const levelTitle = (n) => tr(LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, Math.max(0, n - 1))]);
+const fmt = (n) => Number(n || 0).toLocaleString(locale());
 
 export default function ProfileScreen({ navigation }) {
   const [g, setG] = useState(null);
@@ -93,7 +94,7 @@ export default function ProfileScreen({ navigation }) {
     </TouchableOpacity>
   );
 
-  const displayName = isGuest ? 'Invitado' : name || user?.displayName || 'Usuario';
+  const displayName = isGuest ? tr("Invitado") : name || user?.displayName || tr("Usuario");
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -109,7 +110,7 @@ export default function ProfileScreen({ navigation }) {
           <View style={{ flex: 1, marginLeft: 14 }}>
             <Text style={styles.name} numberOfLines={1}>{displayName}</Text>
             <Text style={styles.sub}>
-              {isGuest ? 'Sin cuenta' : `${friends.length} ${friends.length === 1 ? 'amigo' : 'amigos'}`}{since ? ` · en Trackly desde ${since}` : ''}
+              {isGuest ? tr("Sin cuenta") : `${friends.length} ${friends.length === 1 ? tr('amigo') : tr('amigos')}`}{since ? tr(" · en Trackly desde {0}", [since]) : ''}
             </Text>
           </View>
           <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Settings')}>
@@ -119,12 +120,12 @@ export default function ProfileScreen({ navigation }) {
 
         {isGuest ? (
           <TouchableOpacity style={styles.cta} onPress={() => navigation.navigate('Register', { isLinkingAnonymous: true })}>
-            <Text style={styles.ctaText}>Crear cuenta para no perder tus listas</Text>
+            <Text style={styles.ctaText}>{tr("Crear cuenta para no perder tus listas")}</Text>
           </TouchableOpacity>
         ) : null}
 
         <View style={styles.statsRow}>
-          {[[stats.done, 'terminados'], [stats.doing, 'en curso'], [stats.rated, 'notas'], [stats.lists, 'listas']].map(([n, l]) => (
+          {[[stats.done, 'terminados'], [stats.doing, tr("en curso")], [stats.rated, 'notas'], [stats.lists, 'listas']].map(([n, l]) => (
             <View key={l} style={styles.stat}>
               <Text style={styles.statNum}>{fmt(n)}</Text>
               <Text style={styles.statLabel}>{l}</Text>
@@ -132,9 +133,10 @@ export default function ProfileScreen({ navigation }) {
           ))}
         </View>
         {yearCounts ? (
-          <Text style={styles.yearLine}>
-            En {new Date().getFullYear()}: {[['movie', 'películas'], ['tv', 'series'], ['game', 'juegos'], ['book', 'libros']].filter(([t]) => yearCounts[t]).map(([t, l]) => `${yearCounts[t]} ${l}`).join(' · ') || 'aún nada terminado'}
-          </Text>
+          <Text style={styles.yearLine}>{tr("En {0}: {1}", [
+              new Date().getFullYear(),
+              [['movie', 'películas'], ['tv', 'series'], ['game', 'juegos'], ['book', 'libros']].filter(([t]) => yearCounts[t]).map(([t, l]) => `${yearCounts[t]} ${l}`).join(' · ') || tr("aún nada terminado")
+            ])}</Text>
         ) : null}
 
         {g ? (
@@ -142,8 +144,11 @@ export default function ProfileScreen({ navigation }) {
             <View style={styles.levelTop}>
               <View style={styles.levelBadge}><Text style={styles.levelNum}>{g.level}</Text></View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={styles.levelTitle}>Nivel {g.level} · {levelTitle(g.level)}</Text>
-                <Text style={styles.levelPoints}>{fmt(g.points)} puntos · {fmt(g.nextLevelAt - g.points)} para el nivel {g.level + 1}</Text>
+                <Text style={styles.levelTitle}>{tr("Nivel {0} · {1}", [g.level, levelTitle(g.level)])}</Text>
+                <Text style={styles.levelPoints}>{tr(
+                    "{0} puntos · {1} para el nivel {2}",
+                    [fmt(g.points), fmt(g.nextLevelAt - g.points), g.level + 1]
+                  )}</Text>
               </View>
               <MaterialIcons name="chevron-right" size={24} color={C.faint} />
             </View>
@@ -160,14 +165,14 @@ export default function ProfileScreen({ navigation }) {
                 ))}
               </View>
             ) : (
-              <Text style={styles.noBadges}>Completa misiones para ganar insignias →</Text>
+              <Text style={styles.noBadges}>{tr("Completa misiones para ganar insignias →")}</Text>
             )}
           </TouchableOpacity>
         ) : null}
 
         {favs.length ? (
           <>
-            <SectionHeader title="Favoritos" />
+            <SectionHeader title={tr("Favoritos")} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
               {favs.map(({ type, it }) => (
                 <TouchableOpacity key={`${type}-${it.id}`} style={{ marginRight: 10 }} onPress={() => openItem(navigation, type, it)} activeOpacity={0.85}>
@@ -187,13 +192,17 @@ export default function ProfileScreen({ navigation }) {
             .slice(0, 4);
           return (
             <>
-              <SectionHeader title="Misiones" action="Ver todas" onAction={() => navigation.navigate('Missions')} />
+              <SectionHeader title={tr("Misiones")} action={tr("Ver todas")} onAction={() => navigation.navigate('Missions')} />
               {season ? (
                 <TouchableOpacity style={[styles.seasonCard, { borderColor: season.color || C.accent }]} onPress={() => navigation.navigate('Missions')} activeOpacity={0.85}>
                   <MaterialIcons name={season.badge?.icon || 'celebration'} size={26} color={season.color || C.accent} />
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <Text style={styles.seasonTitle}>{season.title}</Text>
-                    <Text style={styles.seasonSub}>{Math.min(season.completedMissions, season.required)}/{season.required} misiones · quedan {season.daysLeft} días</Text>
+                    <Text style={styles.seasonSub}>{tr("{0}/{1} misiones · quedan {2} días", [
+                        Math.min(season.completedMissions, season.required),
+                        season.required,
+                        season.daysLeft
+                      ])}</Text>
                   </View>
                   {season.done ? <MaterialIcons name="verified" size={24} color={C.green} /> : null}
                 </TouchableOpacity>
@@ -219,23 +228,23 @@ export default function ProfileScreen({ navigation }) {
           );
         })() : null}
 
-        {!isGuest ? <RecommendationsStrip navigation={navigation} title="Recomendaciones recibidas" /> : null}
+        {!isGuest ? <RecommendationsStrip navigation={navigation} title={tr("Recomendaciones recibidas")} /> : null}
 
         <View style={[styles.card, { marginTop: 22, paddingVertical: 0 }]}>
-          <MenuRow icon="flag" label="Misiones" onPress={() => navigation.navigate('Missions')} color={C.gold} />
-          <MenuRow icon="explore" label="Explorar listas" onPress={() => navigation.navigate('PublicLists')} />
-          {!isGuest ? <MenuRow icon="person-add-alt" label="Siguiendo" onPress={() => navigation.navigate('Following')} /> : null}
-          {!isGuest ? <MenuRow icon="people" label="Amigos y solicitudes" onPress={() => navigation.navigate('Social')} /> : null}
-          <MenuRow icon="settings" label="Ajustes" onPress={() => navigation.navigate('Settings')} />
+          <MenuRow icon="flag" label={tr("Misiones")} onPress={() => navigation.navigate('Missions')} color={C.gold} />
+          <MenuRow icon="explore" label={tr("Explorar listas")} onPress={() => navigation.navigate('PublicLists')} />
+          {!isGuest ? <MenuRow icon="person-add-alt" label={tr("Siguiendo")} onPress={() => navigation.navigate('Following')} /> : null}
+          {!isGuest ? <MenuRow icon="people" label={tr("Amigos y solicitudes")} onPress={() => navigation.navigate('Social')} /> : null}
+          <MenuRow icon="settings" label={tr("Ajustes")} onPress={() => navigation.navigate('Settings')} />
         </View>
       </ScrollView>
       <Modal visible={picker} animationType="slide" onRequestClose={() => setPicker(false)}>
         <SafeAreaView style={styles.container}>
           <View style={styles.pickHead}>
-            <Text style={styles.pickTitle}>Elige tu foto</Text>
+            <Text style={styles.pickTitle}>{tr("Elige tu foto")}</Text>
             <TouchableOpacity onPress={() => setPicker(false)}><MaterialIcons name="close" size={26} color={C.text} /></TouchableOpacity>
           </View>
-          <Text style={styles.pickSub}>Usa el cartel de algo que hayas visto, jugado o leído.</Text>
+          <Text style={styles.pickSub}>{tr("Usa el cartel de algo que hayas visto, jugado o leído.")}</Text>
           <FlatList
             data={posters}
             numColumns={4}
@@ -253,14 +262,14 @@ export default function ProfileScreen({ navigation }) {
                     invalidateFriends();
                     syncMyPublicProfile();
                   } catch (e) {
-                    Alert.alert('No se pudo cambiar la foto');
+                    Alert.alert(tr("No se pudo cambiar la foto"));
                   }
                 }}
               >
                 <Image source={{ uri: u }} style={{ width: '100%', aspectRatio: 2 / 3, borderRadius: 8, backgroundColor: C.surface2 }} />
               </TouchableOpacity>
             )}
-            ListEmptyComponent={<Text style={styles.pickSub}>Marca algo como visto y podrás usar su cartel.</Text>}
+            ListEmptyComponent={<Text style={styles.pickSub}>{tr("Marca algo como visto y podrás usar su cartel.")}</Text>}
           />
         </SafeAreaView>
       </Modal>

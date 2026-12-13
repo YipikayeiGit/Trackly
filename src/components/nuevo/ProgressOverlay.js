@@ -6,9 +6,10 @@ import { auth } from '../../config/firebase';
 import { C } from '../../config/theme';
 import { onProgress } from '../../services/progressService';
 import { shareAchievement } from '../../services/socialService';
+import { tr, locale } from '../../i18n/tr';
 
 const LEVEL_TITLES = ['Recién llegado', 'Curioso', 'Aficionado', 'Espectador habitual', 'Entusiasta', 'Devorador', 'Cinéfilo', 'Experto', 'Erudito', 'Leyenda'];
-const levelTitle = (n) => LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, Math.max(0, n - 1))];
+const levelTitle = (n) => tr(LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, Math.max(0, n - 1))]);
 
 // Aviso que baja desde arriba cuando avanzas o completas una misión
 function Banner({ event, onDone }) {
@@ -46,7 +47,7 @@ function Banner({ event, onDone }) {
     try { await shareAchievement(event.type === 'season' ? { id: event.season.id, title: event.season.title, points: event.season.bonus, badge: event.season.badge, kind: 'season' } : m); } catch (e) { setShared(false); }
   };
 
-  const title = event.type === 'season' ? '¡Temporada completada!' : complete ? '¡Misión completada!' : 'Misión en marcha';
+  const title = event.type === 'season' ? tr("¡Temporada completada!") : complete ? tr("¡Misión completada!") : tr("Misión en marcha");
   const name = event.type === 'season' ? event.season.title : m.title;
   const pts = event.type === 'season' ? event.season.bonus : m.points;
 
@@ -59,7 +60,13 @@ function Banner({ event, onDone }) {
         <Text style={[styles.bannerKicker, { color }]}>{title.toUpperCase()}</Text>
         <Text style={styles.bannerTitle} numberOfLines={1}>{name}</Text>
         {complete ? (
-          <Text style={styles.bannerSub}>+{pts || 0} puntos{(event.type === 'season' ? event.season.badge : m.badge) ? ` · insignia «${(event.type === 'season' ? event.season.badge : m.badge).name}»` : ''}</Text>
+          <Text style={styles.bannerSub}>{tr(
+              "+{0} puntos{1}",
+              [pts || 0, (event.type === 'season' ? event.season.badge : m.badge) ? tr(
+                " · insignia «{0}»",
+                [(event.type === 'season' ? event.season.badge : m.badge).name]
+              ) : '']
+            )}</Text>
         ) : (
           <View style={styles.barRow}>
             <View style={styles.barBg}>
@@ -71,7 +78,7 @@ function Banner({ event, onDone }) {
         {complete && !auth.currentUser?.isAnonymous ? (
           <TouchableOpacity style={[styles.shareBtn, shared && { opacity: 0.6 }]} onPress={share} disabled={shared}>
             <MaterialIcons name={shared ? 'check' : 'share'} size={14} color={C.bg} />
-            <Text style={styles.shareText}>{shared ? 'Compartido en Social' : 'Compartir en Social'}</Text>
+            <Text style={styles.shareText}>{shared ? tr("Compartido en Social") : tr("Compartir en Social")}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -110,11 +117,14 @@ function PointsBanner({ event, onDone }) {
       </Animated.View>
       <Animated.Text style={[styles.flyStar, { opacity: rise.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] }), transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [10, -30] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.4] }) }] }]}>★</Animated.Text>
       <View style={{ flex: 1, marginLeft: 12 }}>
-        <Text style={styles.pointsTitle}>puntos · nivel {event.level}</Text>
+        <Text style={styles.pointsTitle}>{tr("puntos · nivel {0}", [event.level])}</Text>
         <View style={[styles.barBg, { marginTop: 6 }]}>
           <Animated.View style={[styles.barFill, { backgroundColor: C.gold, width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
         </View>
-        <Text style={styles.pointsSub}>{Math.max(0, event.nextLevelAt - event.points)} para el nivel {event.level + 1}</Text>
+        <Text style={styles.pointsSub}>{tr(
+            "{0} para el nivel {1}",
+            [Math.max(0, event.nextLevelAt - event.points), event.level + 1]
+          )}</Text>
       </View>
     </Animated.View>
   );
@@ -174,14 +184,14 @@ function LevelUp({ event, onDone }) {
           />
         ))}
         <Animated.View style={[styles.levelCircle, { transform: [{ scale }] }]}>
-          <Text style={styles.levelSmall}>NIVEL</Text>
+          <Text style={styles.levelSmall}>{tr("NIVEL")}</Text>
           <Text style={styles.levelNum}>{event.level}</Text>
         </Animated.View>
         <Animated.View style={{ opacity: text, alignItems: 'center', transform: [{ translateY: text.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}>
-          <Text style={styles.levelTitle}>¡Has subido de nivel!</Text>
+          <Text style={styles.levelTitle}>{tr("¡Has subido de nivel!")}</Text>
           <Text style={styles.levelName}>{levelTitle(event.level)}</Text>
-          <Text style={styles.levelPts}>{Number(event.points).toLocaleString('es-ES')} puntos</Text>
-          <TouchableOpacity style={styles.levelBtn} onPress={close}><Text style={styles.levelBtnText}>¡Genial!</Text></TouchableOpacity>
+          <Text style={styles.levelPts}>{tr("{0} puntos", [Number(event.points).toLocaleString(locale())])}</Text>
+          <TouchableOpacity style={styles.levelBtn} onPress={close}><Text style={styles.levelBtnText}>{tr("¡Genial!")}</Text></TouchableOpacity>
         </Animated.View>
       </Animated.View>
     </Modal>

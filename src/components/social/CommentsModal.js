@@ -8,6 +8,7 @@ import { auth } from '../../config/firebase';
 import { C, relativeTime } from '../../config/theme';
 import { getComments, addComment, deleteComment } from '../../services/socialService';
 import Avatar from './Avatar';
+import { tr } from '../../i18n/tr';
 
 // Comentarios de una actividad: un bocadillo arriba, encima de la película,
 // con el teclado ya abierto. Solo los ven el dueño y sus amigos.
@@ -44,17 +45,17 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
         onChanged?.(1, c);
       }
     } catch (e) {
-      Alert.alert('No se pudo comentar', 'Comprueba tu conexión e inténtalo de nuevo.');
+      Alert.alert(tr("No se pudo comentar"), tr("Comprueba tu conexión e inténtalo de nuevo."));
     } finally {
       setSending(false);
     }
   };
 
   const remove = (c) => {
-    Alert.alert('¿Borrar el comentario?', undefined, [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(tr("¿Borrar el comentario?"), undefined, [
+      { text: tr("Cancelar"), style: 'cancel' },
       {
-        text: 'Borrar', style: 'destructive', onPress: async () => {
+        text: tr("Borrar"), style: 'destructive', onPress: async () => {
           try {
             await deleteComment(activity.aid, c.id);
             setComments((prev) => prev.filter((x) => x.id !== c.id));
@@ -75,7 +76,7 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
             {activity?.image ? <Image source={{ uri: activity.image }} style={styles.poster} /> : null}
             <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={styles.itemTitle} numberOfLines={2}>{activity?.title}</Text>
-              <Text style={styles.itemSub}>de {activity?.ownerName}</Text>
+              <Text style={styles.itemSub}>{tr("de {0}", [activity?.ownerName])}</Text>
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={10}><MaterialIcons name="close" size={24} color="#fff" /></TouchableOpacity>
           </View>
@@ -106,7 +107,7 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
                 style={styles.input}
                 value={text}
                 onChangeText={(v) => setText(v.slice(0, 280))}
-                placeholder={comments.length ? 'Responde…' : 'Escribe un comentario…'}
+                placeholder={comments.length ? tr("Responde…") : tr("Escribe un comentario…")}
                 placeholderTextColor={C.faint}
                 autoFocus
                 multiline
@@ -116,7 +117,7 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
               </TouchableOpacity>
             </View>
           </View>
-          {comments.length ? <Text style={styles.hint}>Mantén pulsado un comentario tuyo para borrarlo</Text> : null}
+          {comments.length ? <Text style={styles.hint}>{tr("Mantén pulsado un comentario tuyo para borrarlo")}</Text> : null}
         </View>
       </View>
     </Modal>

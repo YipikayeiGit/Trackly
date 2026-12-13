@@ -9,6 +9,7 @@ import { useNavigation } from '@react-navigation/native';
 import { C, TYPE_META, relativeTime } from '../../config/theme';
 import { getEnabledTypes } from '../../services/socialService';
 import { getNewsFor } from '../../services/discoverService';
+import { tr } from '../../i18n/tr';
 
 // La noticia se lee dentro de Trackly (con la mini ficha de lo que se habla)
 export const openNews = (n, navigation) => {
@@ -27,11 +28,11 @@ function Featured({ n }) {
       {n.image ? <Image source={{ uri: n.image }} style={styles.featuredImg} /> : null}
       <View style={{ padding: 14 }}>
         <Text style={[styles.tag, { color: n.matched ? C.accent : CAT_COLOR[n.category] }]}>
-          {n.matched ? `PARA TI · ${CAT_LABEL[n.category]}` : CAT_LABEL[n.category]}
+          {n.matched ? tr("PARA TI · {0}", [CAT_LABEL[n.category]]) : CAT_LABEL[n.category]}
         </Text>
         <Text style={styles.featuredTitle} numberOfLines={3}>{n.title}</Text>
         <Text style={styles.meta}>
-          {n.source} · {relativeTime(n.date)}{n.matched ? <Text> · Porque sigues <Text style={{ color: C.accent }}>{n.matched}</Text></Text> : null}
+          {n.source} · {relativeTime(n.date)}{n.matched ? <Text>{tr(" · Porque sigues ")}<Text style={{ color: C.accent }}>{n.matched}</Text></Text> : null}
         </Text>
       </View>
     </TouchableOpacity>
@@ -50,7 +51,7 @@ export function NewsCard({ n, compact = false }) {
       )}
       <View style={{ flex: 1, marginLeft: 12 }}>
         <Text style={[styles.tag, { color: n.matched ? C.accent : CAT_COLOR[n.category] }]} numberOfLines={1}>
-          {n.matched ? `PORQUE SIGUES ${String(n.matched).toUpperCase()}` : CAT_LABEL[n.category]}
+          {n.matched ? tr("PORQUE SIGUES {0}", [String(n.matched).toUpperCase()]) : CAT_LABEL[n.category]}
         </Text>
         <Text style={styles.title} numberOfLines={3}>{n.title}</Text>
         <Text style={styles.meta}>{n.source} · {relativeTime(n.date)}</Text>
@@ -89,15 +90,15 @@ export default function NewsScreen() {
     return news.filter((n) => n.category === filter);
   }, [news, filter]);
 
-  const CHIP = { movie: 'Cine', tv: 'Series', game: 'Juegos', book: 'Libros' };
+  const CHIP = { movie: tr("Cine"), tv: tr("Series"), game: tr("Juegos"), book: tr("Libros") };
   const chips = [
-    { id: 'foryou', label: 'Para ti' },
+    { id: 'foryou', label: tr("Para ti") },
     ...types.map((t) => ({ id: t, label: CHIP[t] })),
   ];
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <Text style={styles.screenTitle}>Noticias</Text>
+      <Text style={styles.screenTitle}>{tr("Noticias")}</Text>
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {chips.map((c) => (
@@ -113,11 +114,13 @@ export default function NewsScreen() {
         renderItem={({ item, index }) => (index === 0 ? <Featured n={item} /> : <NewsCard n={item} />)}
         contentContainerStyle={{ paddingBottom: 30 }}
         ListEmptyComponent={loading ? <ActivityIndicator color={C.accent} style={{ marginTop: 40 }} /> : (
-          <Text style={styles.empty}>No hay noticias ahora mismo. Desliza hacia abajo para volver a intentarlo.</Text>
+          <Text style={styles.empty}>{tr(
+            "No hay noticias ahora mismo. Desliza hacia abajo para volver a intentarlo."
+          )}</Text>
         )}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.accent} colors={[C.accent]} onRefresh={() => { setRefreshing(true); load(true); }} />}
       />
-      <Text style={styles.credit}>Titulares de medios en español. Cada noticia se abre en su web.</Text>
+      <Text style={styles.credit}>{tr("Titulares de medios en español. Cada noticia se abre en su web.")}</Text>
     </SafeAreaView>
   );
 }

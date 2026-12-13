@@ -3,6 +3,7 @@ import { View, Text, Modal, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../../config/theme';
+import { tr } from '../../i18n/tr';
 
 // Menú inferior propio: se cierra tocando fuera, con "atrás" o con Cancelar
 export default function ActionSheet({ visible, title, options = [], onClose }) {
@@ -20,7 +21,7 @@ export default function ActionSheet({ visible, title, options = [], onClose }) {
             </TouchableOpacity>
           ))}
           <TouchableOpacity style={styles.cancel} onPress={onClose}>
-            <Text style={styles.cancelText}>Cerrar</Text>
+            <Text style={styles.cancelText}>{tr("Cerrar")}</Text>
           </TouchableOpacity>
         </TouchableOpacity>
       </TouchableOpacity>

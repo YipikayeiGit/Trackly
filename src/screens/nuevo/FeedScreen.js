@@ -22,6 +22,7 @@ import RecommendationsStrip from '../../components/social/RecommendationsStrip';
 import ActionSheet from '../../components/nuevo/ActionSheet';
 import { Chips, StarsView, StatusBadge } from '../../components/nuevo/UI';
 import { useLibraryStatus } from '../../services/libraryStatus';
+import { tr } from '../../i18n/tr';
 
 const HIDDEN_KEY = 'feedHidden.v1';
 const PAGE = 20;
@@ -41,8 +42,11 @@ const ACTION_ME = {
 };
 const tvLine = (p, done) => {
   if (!p || !p.season) return null;
-  if (done) return p.seasons ? `Completa · ${p.seasons} ${p.seasons === 1 ? 'temporada' : 'temporadas'}` : 'Completa';
-  return `Temporada ${p.season}${p.episode ? `, episodio ${p.episode}` : ''}`;
+  if (done) return p.seasons ? tr(
+    "Completa · {0} {1}",
+    [p.seasons, p.seasons === 1 ? tr('temporada') : tr('temporadas')]
+  ) : tr("Completa");
+  return tr("Temporada {0}{1}", [p.season, p.episode ? tr(', episodio {0}', [p.episode]) : '']);
 };
 
 export default function FeedScreen({ navigation }) {
@@ -87,7 +91,7 @@ export default function FeedScreen({ navigation }) {
       setMine(m);
       // Lo mío también sale, para ver los me gusta y comentarios que me dejan
       const myDoc = await getMyDoc().catch(() => null);
-      const meEntry = { id: user.uid, name: 'Tú', photo: myDoc?.photoURL || user.photoURL || null, data: { ...m, sharedAchievements: myDoc?.sharedAchievements || [] } };
+      const meEntry = { id: user.uid, name: tr("Tú"), photo: myDoc?.photoURL || user.photoURL || null, data: { ...m, sharedAchievements: myDoc?.sharedAchievements || [] } };
       const act = buildActivity([...fr, meEntry], t, 120).filter((a) => !hid[a.aid]);
       getMyNotifications(m).then((n) => setUnread(n.unread)).catch(() => {});
       setFriends(sortFriendsByActivity(fr, act));
@@ -169,7 +173,7 @@ export default function FeedScreen({ navigation }) {
     return (
       <TouchableOpacity onPress={() => setCommentsFor(a)} style={{ marginTop: 6 }}>
         <Text style={styles.lastComment} numberOfLines={2}><Text style={styles.bold}>{r.lastComment.authorName}</Text> {r.lastComment.text}</Text>
-        {r.commentCount > 1 ? <Text style={styles.moreComments}>Ver los {r.commentCount} comentarios</Text> : null}
+        {r.commentCount > 1 ? <Text style={styles.moreComments}>{tr("Ver los {0} comentarios", [r.commentCount])}</Text> : null}
       </TouchableOpacity>
     );
   };
@@ -218,7 +222,7 @@ export default function FeedScreen({ navigation }) {
       const L = a.list;
       return (
         <Post g={g}>
-          <Head a={a} cont={g.prev} verb={isMine(a) ? 'has compartido una lista' : 'ha compartido una lista'} />
+          <Head a={a} cont={g.prev} verb={isMine(a) ? tr("has compartido una lista") : tr("ha compartido una lista")} />
           <View style={indent}>
             <TouchableOpacity
               activeOpacity={0.85}
@@ -234,8 +238,8 @@ export default function FeedScreen({ navigation }) {
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={styles.missionTitle} numberOfLines={2}>{L.title}</Text>
-                <Text style={styles.missionSub}>{L.count} {L.count === 1 ? 'título' : 'títulos'}</Text>
-                <Text style={styles.missionLink}>Ver la lista ›</Text>
+                <Text style={styles.missionSub}>{L.count} {L.count === 1 ? tr("título") : tr("títulos")}</Text>
+                <Text style={styles.missionLink}>{tr("Ver la lista ›")}</Text>
               </View>
             </TouchableOpacity>
             <Actions a={a} />
@@ -248,7 +252,7 @@ export default function FeedScreen({ navigation }) {
       const color = a.mission.badge?.color || C.gold;
       return (
         <Post g={g}>
-          <Head a={a} cont={g.prev} verb={isMine(a) ? 'has completado una misión' : 'ha completado una misión'} />
+          <Head a={a} cont={g.prev} verb={isMine(a) ? tr("has completado una misión") : tr("ha completado una misión")} />
           <View style={indent}>
           <TouchableOpacity
             activeOpacity={0.85}
@@ -270,8 +274,11 @@ export default function FeedScreen({ navigation }) {
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.missionTitle}>{a.mission.title}</Text>
-              <Text style={styles.missionSub}>+{a.mission.points} puntos{a.mission.badge ? ` · insignia «${a.mission.badge.name}»` : ''}</Text>
-              <Text style={styles.missionLink}>Ver la misión ›</Text>
+              <Text style={styles.missionSub}>{tr("+{0} puntos{1}", [
+                  a.mission.points,
+                  a.mission.badge ? tr(" · insignia «{0}»", [a.mission.badge.name]) : ''
+                ])}</Text>
+              <Text style={styles.missionLink}>{tr("Ver la misión ›")}</Text>
             </View>
           </TouchableOpacity>
           <Actions a={a} />
@@ -285,7 +292,7 @@ export default function FeedScreen({ navigation }) {
     const myRating = Number(mineIt?.userRating) || 0;
     return (
       <Post g={g}>
-        <Head a={a} cont={g.prev} verb={(isMine(a) ? ACTION_ME : ACTION)[a.type][a.done ? 0 : 1]} />
+        <Head a={a} cont={g.prev} verb={tr((isMine(a) ? ACTION_ME : ACTION)[a.type][a.done ? 0 : 1])} />
         <View style={indent}>
         <TouchableOpacity activeOpacity={0.9} onPress={() => openItem(navigation, a.type, a.item)} style={styles.body}>
           {a.image ? <Image source={{ uri: a.image }} style={StyleSheet.absoluteFill} blurRadius={25} /> : null}
@@ -305,7 +312,7 @@ export default function FeedScreen({ navigation }) {
             ) : null}
             {myRating && !isMine(a) ? (
               <View style={styles.rateLine}>
-                <View style={styles.youTag}><Text style={styles.youText}>TÚ</Text></View>
+                <View style={styles.youTag}><Text style={styles.youText}>{tr("TÚ")}</Text></View>
                 <StarsView value={myRating} size={16} color="#7FB8E6" style={{ marginLeft: 6 }} />
               </View>
             ) : null}
@@ -342,7 +349,7 @@ export default function FeedScreen({ navigation }) {
           })}
         </ScrollView>
       ) : null}
-      <Chips items={[{ id: 'all', label: 'Todo' }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))]} value={filter} onChange={setFilter} style={{ marginTop: 4 }} />
+      <Chips items={[{ id: 'all', label: tr("Todo") }, ...types.map((t) => ({ id: t, label: TYPE_META[t].plural }))]} value={filter} onChange={setFilter} style={{ marginTop: 4 }} />
       <RecommendationsStrip navigation={navigation} />
       <View style={{ height: 8 }} />
     </View>
@@ -353,17 +360,17 @@ export default function FeedScreen({ navigation }) {
   ) : isGuest ? (
     <View style={styles.empty}>
       <MaterialIcons name="group" size={48} color={C.faint} />
-      <Text style={styles.emptyTitle}>Crea una cuenta para la parte social</Text>
+      <Text style={styles.emptyTitle}>{tr("Crea una cuenta para la parte social")}</Text>
       <TouchableOpacity style={styles.emptyBtn} onPress={() => navigation.navigate('Register', { isLinkingAnonymous: true })}>
-        <Text style={styles.emptyBtnText}>Crear cuenta</Text>
+        <Text style={styles.emptyBtnText}>{tr("Crear cuenta")}</Text>
       </TouchableOpacity>
     </View>
   ) : (
     <View style={styles.empty}>
       <MaterialIcons name="person-add" size={48} color={C.faint} />
-      <Text style={styles.emptyTitle}>{friends.length ? 'Aún no hay actividad' : 'Añade a tus amigos'}</Text>
+      <Text style={styles.emptyTitle}>{friends.length ? tr("Aún no hay actividad") : tr("Añade a tus amigos")}</Text>
       <TouchableOpacity style={styles.emptyBtn} onPress={() => navigation.navigate('Friends')}>
-        <Text style={styles.emptyBtnText}>{friends.length ? 'Ver amigos' : 'Buscar amigos'}</Text>
+        <Text style={styles.emptyBtnText}>{friends.length ? tr("Ver amigos") : tr("Buscar amigos")}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -373,7 +380,7 @@ export default function FeedScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.topBar}>
-        <Text style={styles.screenTitle}>Social</Text>
+        <Text style={styles.screenTitle}>{tr("Social")}</Text>
         {!isGuest && (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <TouchableOpacity style={styles.bell} onPress={() => { setUnread(0); navigation.navigate('Notifications'); }}>
@@ -382,7 +389,7 @@ export default function FeedScreen({ navigation }) {
           </TouchableOpacity>
           <TouchableOpacity style={styles.topBtn} onPress={() => navigation.navigate('Friends')}>
             <MaterialIcons name="person-add" size={18} color={C.text} />
-            <Text style={styles.topBtnText}>Añadir</Text>
+            <Text style={styles.topBtnText}>{tr("Añadir")}</Text>
           </TouchableOpacity>
           </View>
         )}
@@ -404,14 +411,14 @@ export default function FeedScreen({ navigation }) {
         onClose={() => setMenuFor(null)}
         options={menuFor ? [
           ...(menuFor.kind !== 'mission' && menuFor.kind !== 'list' ? [
-            { label: 'Ver ficha', icon: 'info-outline', onPress: () => openItem(navigation, menuFor.type, menuFor.item) },
+            { label: tr("Ver ficha"), icon: 'info-outline', onPress: () => openItem(navigation, menuFor.type, menuFor.item) },
             menuItem
-              ? { label: 'Ya la tienes en tu biblioteca', icon: 'check', disabled: true }
-              : { label: 'Añadir a mis pendientes', icon: 'bookmark-add', onPress: () => addToMine(menuFor) },
+              ? { label: tr("Ya la tienes en tu biblioteca"), icon: 'check', disabled: true }
+              : { label: tr("Añadir a mis pendientes"), icon: 'bookmark-add', onPress: () => addToMine(menuFor) },
           ] : []),
           ...(isMine(menuFor) ? [] : [
-            { label: `Ver perfil de ${menuFor.ownerName}`, icon: 'person', onPress: () => navigation.navigate('UserProfile', { userId: menuFor.ownerId }) },
-            { label: 'Ocultar de Social', icon: 'visibility-off', onPress: () => hide(menuFor) },
+            { label: tr("Ver perfil de {0}", [menuFor.ownerName]), icon: 'person', onPress: () => navigation.navigate('UserProfile', { userId: menuFor.ownerId }) },
+            { label: tr("Ocultar de Social"), icon: 'visibility-off', onPress: () => hide(menuFor) },
           ]),
         ] : []}
       />

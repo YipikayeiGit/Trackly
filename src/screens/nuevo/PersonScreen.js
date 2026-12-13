@@ -11,6 +11,7 @@ import { useLibraryStatus } from '../../services/libraryStatus';
 import Avatar from '../../components/social/Avatar';
 import FollowBar from '../../components/nuevo/FollowBar';
 import { toCard } from '../../services/catalogService';
+import { tr, locale } from '../../i18n/tr';
 
 const JOB_GROUP = { Director: 'director', Screenplay: 'writer', Writer: 'writer', Story: 'writer', Novel: 'writer', Creator: 'writer' };
 
@@ -34,8 +35,8 @@ export default function PersonScreen({ navigation, route }) {
     let alive = true;
     (async () => {
       const [es, cr, m] = await Promise.all([
-        fetchFromTMDB(`/person/${person.id}`, { language: 'es-ES' }).catch(() => null),
-        fetchFromTMDB(`/person/${person.id}/combined_credits`, { language: 'es-ES' }).catch(() => null),
+        fetchFromTMDB(`/person/${person.id}`, { language: locale() }).catch(() => null),
+        fetchFromTMDB(`/person/${person.id}/combined_credits`, { language: locale() }).catch(() => null),
         getMyLocalData(),
       ]);
       let bio = es?.biography;
@@ -62,7 +63,7 @@ export default function PersonScreen({ navigation, route }) {
     }
     for (const c of credits?.crew || []) {
       const g = JOB_GROUP[c.job];
-      if (g && (c.media_type === 'movie' || c.media_type === 'tv')) out[g].set(`${c.media_type}-${c.id}`, { ...c, role: c.job === 'Director' ? 'Dirección' : 'Guion' });
+      if (g && (c.media_type === 'movie' || c.media_type === 'tv')) out[g].set(`${c.media_type}-${c.id}`, { ...c, role: c.job === 'Director' ? tr("Dirección") : tr("Guion") });
     }
     return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v.values()]]));
   }, [credits]);
@@ -76,9 +77,9 @@ export default function PersonScreen({ navigation, route }) {
   if (!info || !credits) return <View style={styles.center}><ActivityIndicator color={C.accent} /></View>;
 
   const roles = [
-    ['actor', 'Como intérprete'],
-    ['director', 'Dirección'],
-    ['writer', 'Guion'],
+    ['actor', tr("Como intérprete")],
+    ['director', tr("Dirección")],
+    ['writer', tr("Guion")],
   ].filter(([k]) => groups[k].length).map(([id, label]) => ({ id, label: `${label} · ${groups[id].length}` }));
   const current = role && groups[role]?.length ? role : roles[0]?.id;
   let list = [...(groups[current] || [])];
@@ -100,11 +101,11 @@ export default function PersonScreen({ navigation, route }) {
         <View style={{ flex: 1, marginLeft: 16 }}>
           <Text style={styles.name}>{info.name}</Text>
           <Text style={styles.sub}>
-            {info.known_for_department === 'Directing' ? 'Dirección' : info.known_for_department === 'Writing' ? 'Guion' : 'Interpretación'}
+            {info.known_for_department === 'Directing' ? tr("Dirección") : info.known_for_department === 'Writing' ? tr("Guion") : tr("Interpretación")}
             {born ? ` · ${born}` : ''}{info.deathday ? `–${new Date(info.deathday).getFullYear()}` : ''}
           </Text>
           {info.place_of_birth ? <Text style={styles.place} numberOfLines={2}>{info.place_of_birth}</Text> : null}
-          <Text style={styles.seenText}>Has visto {seenCount} de {list.length}</Text>
+          <Text style={styles.seenText}>{tr("Has visto {0} de {1}", [seenCount, list.length])}</Text>
         </View>
       </View>
 
@@ -113,7 +114,7 @@ export default function PersonScreen({ navigation, route }) {
         id={info.id || person.id}
         name={info.name}
         navigation={navigation}
-        listName={`${current === 'actor' ? 'Filmografía de' : current === 'director' ? 'Dirigidas por' : 'Guiones de'} ${info.name}`}
+        listName={`${current === 'actor' ? tr("Filmografía de") : current === 'director' ? tr("Dirigidas por") : tr("Guiones de")} ${info.name}`}
         items={[...(groups[current] || [])]
           .filter((c) => c.release_date || c.first_air_date)
           .sort((a, b) => String(a.release_date || a.first_air_date).localeCompare(String(b.release_date || b.first_air_date)))
@@ -123,13 +124,13 @@ export default function PersonScreen({ navigation, route }) {
       {info.biography ? (
         <TouchableOpacity activeOpacity={0.8} onPress={() => setShowBio(!showBio)} style={{ marginHorizontal: 16, marginTop: 14 }}>
           <Text style={styles.bio} numberOfLines={showBio ? undefined : 4}>{info.biography}</Text>
-          {info.biography.length > 200 ? <Text style={styles.link}>{showBio ? 'Leer menos' : 'Leer más'}</Text> : null}
+          {info.biography.length > 200 ? <Text style={styles.link}>{showBio ? tr("Leer menos") : tr("Leer más")}</Text> : null}
         </TouchableOpacity>
       ) : null}
 
-      <Text style={styles.section}>Filmografía</Text>
+      <Text style={styles.section}>{tr("Filmografía")}</Text>
       {roles.length > 1 ? <Chips items={roles} value={current} onChange={(v) => { setRole(v); setLimit(30); }} style={{ marginBottom: 10 }} /> : null}
-      <Chips items={[{ id: 'popular', label: 'Más conocidas' }, { id: 'recent', label: 'Más recientes' }]} value={sort} onChange={setSort} style={{ marginBottom: 14 }} />
+      <Chips items={[{ id: 'popular', label: tr("Más conocidas") }, { id: 'recent', label: tr("Más recientes") }]} value={sort} onChange={setSort} style={{ marginBottom: 14 }} />
 
       <View style={styles.grid}>
         {list.slice(0, limit).map((c) => {
@@ -151,7 +152,7 @@ export default function PersonScreen({ navigation, route }) {
       </View>
       {list.length > limit ? (
         <TouchableOpacity style={styles.more} onPress={() => setLimit(limit + 30)}>
-          <Text style={styles.link}>Ver más ({list.length - limit})</Text>
+          <Text style={styles.link}>{tr("Ver más ({0})", [list.length - limit])}</Text>
         </TouchableOpacity>
       ) : null}
     </ScrollView>

@@ -7,6 +7,7 @@ import { getPublicLists } from '../../services/discoverService';
 import { saveItem } from '../../services/storageService';
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { StatusBadge } from './UI';
+import { tr } from '../../i18n/tr';
 
 const DURATIONS = {
   movie: [[0, 'Me da igual'], [105, 'Menos de 1 h 45'], [135, 'Menos de 2 h 15']],
@@ -66,10 +67,10 @@ export default function WhatToWatch({ visible, onClose, navigation, userData, ty
   const genres = genresFor(type);
   const d = result?.raw;
   const year = String(d?.release_date || d?.first_air_date || d?.released || '').slice(0, 4);
-  const rt = result?.runtime ? (type === 'movie' ? `${Math.floor(result.runtime / 60)} h ${result.runtime % 60} min` : `${result.runtime} min por episodio`)
-    : result?.hours ? `Unas ${result.hours} h` : null;
+  const rt = result?.runtime ? (type === 'movie' ? tr("{0} h {1} min", [Math.floor(result.runtime / 60), result.runtime % 60]) : tr("{0} min por episodio", [result.runtime]))
+    : result?.hours ? tr("Unas {0} h", [result.hours]) : null;
   const poster = result?.card?.image || (d?.poster_path ? imageUrl(d.poster_path, 'w342') : null);
-  const score = d?.vote_average ? `★ ${Number(d.vote_average).toFixed(1).replace('.', ',')} TMDB` : d?.rating && type === 'game' ? `★ ${(Number(d.rating) / 10).toFixed(1).replace('.', ',')} IGDB` : null;
+  const score = d?.vote_average ? tr("★ {0} TMDB", [Number(d.vote_average).toFixed(1).replace('.', ',')]) : d?.rating && type === 'game' ? tr("★ {0} IGDB", [(Number(d.rating) / 10).toFixed(1).replace('.', ',')]) : null;
   const blurb = d?.overview || d?.summary || d?.description || '';
 
   return (
@@ -78,14 +79,14 @@ export default function WhatToWatch({ visible, onClose, navigation, userData, ty
       <View style={styles.sheet}>
         <View style={styles.headRow}>
           <MaterialIcons name="casino" size={22} color={C.accent} />
-          <Text style={styles.title}>{TITLE[type]}</Text>
+          <Text style={styles.title}>{tr(TITLE[type])}</Text>
           <TouchableOpacity onPress={close} hitSlop={10}><MaterialIcons name="close" size={22} color={C.muted} /></TouchableOpacity>
         </View>
 
         {result || loading || empty ? (
           <View style={{ minHeight: 260, justifyContent: 'center' }}>
             {loading ? <ActivityIndicator color={C.accent} size="large" /> : empty ? (
-              <Text style={styles.empty}>No he encontrado nada con esos filtros. Prueba a quitar alguno.</Text>
+              <Text style={styles.empty}>{tr("No he encontrado nada con esos filtros. Prueba a quitar alguno.")}</Text>
             ) : (
               <View>
                 <TouchableOpacity style={styles.result} activeOpacity={0.85} onPress={() => { close(); openItem(navigation, type, d); }}>
@@ -105,11 +106,11 @@ export default function WhatToWatch({ visible, onClose, navigation, userData, ty
             )}
             <View style={styles.btnRow}>
               <TouchableOpacity style={[styles.btn, styles.btnGhost]} onPress={() => { setResult(null); setEmpty(false); }}>
-                <Text style={styles.btnGhostText}>Filtros</Text>
+                <Text style={styles.btnGhostText}>{tr("Filtros")}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.btn} onPress={() => roll(true)} disabled={loading}>
                 <MaterialIcons name="refresh" size={18} color="#fff" />
-                <Text style={styles.btnText}>Otra</Text>
+                <Text style={styles.btnText}>{tr("Otra")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -117,26 +118,26 @@ export default function WhatToWatch({ visible, onClose, navigation, userData, ty
           <View>
             {avail.length > 1 ? (
               <View style={[styles.wrap, { marginTop: 8 }]}>
-                {avail.map((t) => <Pill key={t} on={type === t} label={TYPE_LABEL[t]} onPress={() => { setType(t); setGenre(null); setDur(0); }} />)}
+                {avail.map((t) => <Pill key={t} on={type === t} label={tr(TYPE_LABEL[t])} onPress={() => { setType(t); setGenre(null); setDur(0); }} />)}
               </View>
             ) : null}
           <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
-            <Text style={styles.label}>Género</Text>
+            <Text style={styles.label}>{tr("Género")}</Text>
             <View style={styles.wrap}>
-              <Pill on={!genre} label="A mi gusto" onPress={() => setGenre(null)} />
+              <Pill on={!genre} label={tr("A mi gusto")} onPress={() => setGenre(null)} />
               {genres.map((g) => <Pill key={g.name} on={genre === g.value} label={g.name} onPress={() => setGenre(g.value)} />)}
             </View>
             {DURATIONS[type] ? (
               <>
-                <Text style={styles.label}>Duración</Text>
+                <Text style={styles.label}>{tr("Duración")}</Text>
                 <View style={styles.wrap}>
-                  {DURATIONS[type].map(([v, l]) => <Pill key={v} on={dur === v} label={l} onPress={() => setDur(v)} />)}
+                  {DURATIONS[type].map(([v, l]) => <Pill key={v} on={dur === v} label={tr(l)} onPress={() => setDur(v)} />)}
                 </View>
               </>
             ) : null}
-            <Text style={styles.label}>De dónde</Text>
+            <Text style={styles.label}>{tr("De dónde")}</Text>
             <View style={styles.wrap}>
-              {SOURCES.map(([v, l]) => <Pill key={v} on={source === v} label={l} onPress={() => setSource(v)} />)}
+              {SOURCES.map(([v, l]) => <Pill key={v} on={source === v} label={tr(l)} onPress={() => setSource(v)} />)}
             </View>
           </ScrollView>
           </View>
@@ -145,7 +146,7 @@ export default function WhatToWatch({ visible, onClose, navigation, userData, ty
         {!result && !loading && !empty ? (
           <TouchableOpacity style={[styles.btn, styles.btnMain]} onPress={() => roll(false)}>
             <MaterialIcons name="casino" size={18} color="#fff" />
-            <Text style={styles.btnText}>Sorpréndeme</Text>
+            <Text style={styles.btnText}>{tr("Sorpréndeme")}</Text>
           </TouchableOpacity>
         ) : null}
       </View>

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/tr';
 // Colores y utilidades visuales del nuevo Trackly
 export const C = {
   bg: '#0F0F11',
@@ -14,10 +15,10 @@ export const C = {
 };
 
 export const TYPE_META = {
-  movie: { label: 'Película', plural: 'Películas', icon: 'movie', color: '#E5533D', route: 'MovieDetails', done: 'vio', doing: 'está viendo' },
-  tv: { label: 'Serie', plural: 'Series', icon: 'tv', color: '#B388FF', route: 'TVDetails', done: 'terminó', doing: 'está viendo' },
-  game: { label: 'Juego', plural: 'Juegos', icon: 'sports-esports', color: '#4CAF50', route: 'GameDetails', done: 'terminó', doing: 'está jugando a' },
-  book: { label: 'Libro', plural: 'Libros', icon: 'menu-book', color: '#F2C14E', route: 'BookDetails', done: 'leyó', doing: 'está leyendo' },
+  movie: { get label() { return tr('Película'); }, get plural() { return tr('Películas'); }, icon: 'movie', color: '#E5533D', route: 'MovieDetails', get done() { return tr('vio'); }, get doing() { return tr('está viendo'); } },
+  tv: { get label() { return tr('Serie'); }, get plural() { return tr('Series'); }, icon: 'tv', color: '#B388FF', route: 'TVDetails', get done() { return tr('terminó'); }, get doing() { return tr('está viendo'); } },
+  game: { get label() { return tr('Juego'); }, get plural() { return tr('Juegos'); }, icon: 'sports-esports', color: '#4CAF50', route: 'GameDetails', get done() { return tr('terminó'); }, get doing() { return tr('está jugando a'); } },
+  book: { get label() { return tr('Libro'); }, get plural() { return tr('Libros'); }, icon: 'menu-book', color: '#F2C14E', route: 'BookDetails', get done() { return tr('leyó'); }, get doing() { return tr('está leyendo'); } },
 };
 
 // Convierte cualquier campo de imagen guardado en una URL usable
@@ -47,16 +48,16 @@ export const yearOfItem = (it) =>
 export const relativeTime = (t) => {
   if (!t) return '';
   const diff = Math.max(0, Date.now() - t) / 1000;
-  if (diff < 60) return 'ahora';
-  if (diff < 3600) return `hace ${Math.floor(diff / 60)} min`;
-  if (diff < 86400) return `hace ${Math.floor(diff / 3600)} h`;
+  if (diff < 60) return tr('ahora');
+  if (diff < 3600) return tr('hace {0} min', [Math.floor(diff / 60)]);
+  if (diff < 86400) return tr('hace {0} h', [Math.floor(diff / 3600)]);
   const d = Math.floor(diff / 86400);
-  if (d === 1) return 'ayer';
-  if (d < 30) return `hace ${d} días`;
+  if (d === 1) return tr('ayer');
+  if (d < 30) return tr('hace {0} días', [d]);
   const m = Math.floor(d / 30);
-  if (m < 12) return `hace ${m} ${m === 1 ? 'mes' : 'meses'}`;
+  if (m < 12) return m === 1 ? tr('hace 1 mes') : tr('hace {0} meses', [m]);
   const y = Math.floor(m / 12);
-  return `hace ${y} ${y === 1 ? 'año' : 'años'}`;
+  return y === 1 ? tr('hace 1 año') : tr('hace {0} años', [y]);
 };
 
 // Convierte un elemento de lista, actividad o recomendación en uno que

@@ -8,6 +8,7 @@ import { getUserPreferences, saveUserPreferences } from '../../services/storageS
 import { getEnabledTypes, invalidateEnabledTypes } from '../../services/socialService';
 import { APP_VERSION } from '../../config/appVersion';
 import LanguageSelector from '../../components/LanguageSelector';
+import { tr } from '../../i18n/tr';
 
 const SYSTEM = { movie: 'MOVIES', tv: 'TV', game: 'GAMES', book: 'BOOKS' };
 
@@ -22,7 +23,7 @@ export default function SettingsScreen({ navigation }) {
 
   const toggle = async (type) => {
     const next = enabled.includes(type) ? enabled.filter((t) => t !== type) : [...enabled, type];
-    if (!next.length) { Alert.alert('Al menos una', 'Deja activada al menos una categoría.'); return; }
+    if (!next.length) { Alert.alert(tr("Al menos una"), tr("Deja activada al menos una categoría.")); return; }
     const ordered = ['movie', 'tv', 'game', 'book'].filter((t) => next.includes(t));
     setEnabled(ordered);
     setSaving(true);
@@ -35,7 +36,7 @@ export default function SettingsScreen({ navigation }) {
       });
       invalidateEnabledTypes();
     } catch (e) {
-      Alert.alert('No se pudo guardar', 'Inténtalo de nuevo.');
+      Alert.alert(tr("No se pudo guardar"), tr("Inténtalo de nuevo."));
     } finally {
       setSaving(false);
     }
@@ -43,18 +44,18 @@ export default function SettingsScreen({ navigation }) {
 
   const logout = () => {
     Alert.alert(
-      'Cerrar sesión',
-      isGuest ? 'Eres invitado: si cierras sesión perderás tus listas de este móvil.' : '¿Seguro que quieres cerrar sesión?',
+      tr("Cerrar sesión"),
+      isGuest ? tr("Eres invitado: si cierras sesión perderás tus listas de este móvil.") : tr("¿Seguro que quieres cerrar sesión?"),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: tr("Cancelar"), style: 'cancel' },
         {
-          text: 'Cerrar sesión', style: 'destructive', onPress: async () => {
+          text: tr("Cerrar sesión"), style: 'destructive', onPress: async () => {
             try {
               await signOut(auth);
               const root = navigation.getParent?.() || navigation;
-              root.reset({ index: 0, routes: [{ name: 'Login' }] });
+              root.reset({ index: 0, routes: [{ name: tr("Login") }] });
             } catch (e) {
-              Alert.alert('No se pudo cerrar sesión');
+              Alert.alert(tr("No se pudo cerrar sesión"));
             }
           },
         },
@@ -64,29 +65,31 @@ export default function SettingsScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 90 }}>
-      <Text style={styles.section}>CUENTA</Text>
+      <Text style={styles.section}>{tr("CUENTA")}</Text>
       <View style={styles.card}>
         {isGuest ? (
           <>
-            <Text style={styles.text}>Estás como invitado. Crea una cuenta para no perder tus listas y usar la parte social.</Text>
+            <Text style={styles.text}>{tr(
+              "Estás como invitado. Crea una cuenta para no perder tus listas y usar la parte social."
+            )}</Text>
             <TouchableOpacity style={styles.primary} onPress={() => navigation.navigate('Register', { isLinkingAnonymous: true })}>
-              <Text style={styles.primaryText}>Crear cuenta</Text>
+              <Text style={styles.primaryText}>{tr("Crear cuenta")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.secondary} onPress={() => navigation.navigate('Login')}>
-              <Text style={styles.secondaryText}>Ya tengo cuenta</Text>
+              <Text style={styles.secondaryText}>{tr("Ya tengo cuenta")}</Text>
             </TouchableOpacity>
           </>
         ) : (
           <>
-            <Text style={styles.label}>Nombre</Text>
+            <Text style={styles.label}>{tr("Nombre")}</Text>
             <Text style={styles.value}>{user.displayName || '—'}</Text>
-            <Text style={[styles.label, { marginTop: 10 }]}>Correo</Text>
+            <Text style={[styles.label, { marginTop: 10 }]}>{tr("Correo")}</Text>
             <Text style={styles.value}>{user.email || '—'}</Text>
           </>
         )}
       </View>
 
-      <Text style={styles.section}>CATEGORÍAS QUE SIGUES {saving ? <ActivityIndicator size="small" color={C.accent} /> : null}</Text>
+      <Text style={styles.section}>{tr("CATEGORÍAS QUE SIGUES ")}{saving ? <ActivityIndicator size="small" color={C.accent} /> : null}</Text>
       <View style={styles.card}>
         {Object.entries(TYPE_META).map(([t, m], i) => (
           <View key={t} style={[styles.row, i > 0 && styles.rowBorder]}>
@@ -95,24 +98,24 @@ export default function SettingsScreen({ navigation }) {
             <Switch value={enabled.includes(t)} onValueChange={() => toggle(t)} trackColor={{ true: C.accent, false: C.surface2 }} thumbColor="#fff" />
           </View>
         ))}
-        <Text style={styles.hint}>Decide qué ves en Inicio, Social, Noticias y Biblioteca.</Text>
+        <Text style={styles.hint}>{tr("Decide qué ves en Inicio, Social, Noticias y Biblioteca.")}</Text>
       </View>
 
-      <Text style={styles.section}>IDIOMA</Text>
+      <Text style={styles.section}>{tr("IDIOMA")}</Text>
       <View style={styles.card}><LanguageSelector /></View>
 
-      <Text style={styles.section}>SOBRE TRACKLY</Text>
+      <Text style={styles.section}>{tr("SOBRE TRACKLY")}</Text>
       <View style={styles.card}>
         <View style={styles.row}>
           <MaterialIcons name="info-outline" size={22} color={C.muted} />
-          <Text style={styles.rowText}>Versión</Text>
+          <Text style={styles.rowText}>{tr("Versión")}</Text>
           <Text style={styles.value}>{APP_VERSION}</Text>
         </View>
       </View>
 
       <TouchableOpacity style={styles.logout} onPress={logout}>
         <MaterialIcons name="logout" size={20} color={C.accent} />
-        <Text style={styles.logoutText}>Cerrar sesión</Text>
+        <Text style={styles.logoutText}>{tr("Cerrar sesión")}</Text>
       </TouchableOpacity>
     </ScrollView>
   );

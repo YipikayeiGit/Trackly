@@ -1,3 +1,3 @@
-Trackly 1.8.3
+Trackly 1.9.0
 
-Biblioteca más limpia, copias editables de listas públicas y confirmación al compartir.
+Toda la app nueva disponible en inglés. Fichas y fechas en el idioma elegido.
