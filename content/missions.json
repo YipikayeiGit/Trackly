@@ -100,8 +100,8 @@
       "target": 10,
       "points": 300,
       "icon": "visibility",
-      "title": "Especial Hitchcock",
-      "description": "Ve 10 películas de Alfred Hitchcock.",
+      "title": "Filmografía Hitchcock",
+      "description": "Ve 10 películas de la filmografía de Alfred Hitchcock.",
       "badge": {
         "id": "hitchcock",
         "name": "Maestro del suspense",

@@ -151,7 +151,8 @@ const resolvers = {
     return (credits?.crew || [])
       .filter((c) => c.job === 'Director' && c.release_date && c.release_date <= new Date().toISOString().slice(0, 10)
         && !(c.genre_ids || []).includes(99))
-      .sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0));
+      // order: 'release' -> filmografía completa por orden de estreno; si no, las más conocidas primero
+      .sort((a, b) => (s.order === 'release' ? a.release_date.localeCompare(b.release_date) : (b.vote_count || 0) - (a.vote_count || 0)));
   },
 };
 

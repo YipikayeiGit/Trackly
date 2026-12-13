@@ -73,16 +73,16 @@
     },
     {
       "id": "hitchcock",
-      "title": "Especial Hitchcock",
-      "description": "Las películas más conocidas del maestro del suspense.",
+      "title": "Filmografía Hitchcock",
+      "description": "Todas las películas que dirigió el maestro del suspense, por orden de estreno.",
       "type": "movie",
       "icon": "visibility",
       "color": "#A3A3AD",
       "source": {
         "kind": "director",
-        "person": "Alfred Hitchcock"
+        "person": "Alfred Hitchcock",
+        "order": "release"
       },
-      "limit": 15,
       "category": "Directores"
     },
     {
