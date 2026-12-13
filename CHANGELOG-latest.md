@@ -1,3 +1,3 @@
-Trackly 2.0.2
+Trackly 2.0.3
 
-Arreglo: los iconos de visto y pendiente se actualizan al entrar con tu cuenta.
+Mejoras en el texto de las noticias relacionadas con tu biblioteca.

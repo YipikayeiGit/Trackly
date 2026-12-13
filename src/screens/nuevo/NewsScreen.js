@@ -32,7 +32,7 @@ function Featured({ n }) {
         </Text>
         <Text style={styles.featuredTitle} numberOfLines={3}>{n.title}</Text>
         <Text style={styles.meta}>
-          {n.source} · {relativeTime(n.date)}{n.matched ? <Text>{tr(" · Porque sigues ")}<Text style={{ color: C.accent }}>{n.matched}</Text></Text> : null}
+          {n.source} · {relativeTime(n.date)}{n.matched ? <Text>{tr(" · En tu biblioteca: ")}<Text style={{ color: C.accent }}>{n.matched}</Text></Text> : null}
         </Text>
       </View>
     </TouchableOpacity>
@@ -51,7 +51,7 @@ export function NewsCard({ n, compact = false }) {
       )}
       <View style={{ flex: 1, marginLeft: 12 }}>
         <Text style={[styles.tag, { color: n.matched ? C.accent : CAT_COLOR[n.category] }]} numberOfLines={1}>
-          {n.matched ? tr("PORQUE SIGUES {0}", [String(n.matched).toUpperCase()]) : CAT_LABEL[n.category]}
+          {n.matched ? tr("EN TU BIBLIOTECA: {0}", [String(n.matched).toUpperCase()]) : CAT_LABEL[n.category]}
         </Text>
         <Text style={styles.title} numberOfLines={3}>{n.title}</Text>
         <Text style={styles.meta}>{n.source} · {relativeTime(n.date)}</Text>

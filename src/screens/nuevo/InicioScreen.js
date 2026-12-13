@@ -475,7 +475,7 @@ export default function InicioScreen({ navigation }) {
                 {n.image ? <Image source={{ uri: n.image }} style={styles.newsThumb} /> : <View style={styles.newsThumb} />}
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={[styles.newsWhy, { color: n.matched ? C.accent : CAT_COLOR[n.category] }]} numberOfLines={1}>
-                    {n.matched ? tr("PORQUE SIGUES {0}", [String(n.matched).toUpperCase()]) : CAT_LABEL[n.category]}
+                    {n.matched ? tr("EN TU BIBLIOTECA: {0}", [String(n.matched).toUpperCase()]) : CAT_LABEL[n.category]}
                   </Text>
                   <Text style={styles.newsTitle} numberOfLines={2}>{n.title}</Text>
                   <Text style={styles.newsSrc}>{n.source} · {relativeTime(n.date)}</Text>
