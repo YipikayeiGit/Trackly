@@ -26,7 +26,7 @@ export default function ActivityPosterCard({ a, width, onPress, onAvatar, footer
     <View style={{ width }}>
       <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={[styles.poster, { height: h }]}>
         {a.image ? <Image source={{ uri: a.image }} style={StyleSheet.absoluteFill} /> : (
-          <View style={[StyleSheet.absoluteFill, styles.noImg]}><MaterialIcons name={TYPE_META[a.type].icon} size={34} color={C.faint} /></View>
+          <View style={[StyleSheet.absoluteFill, styles.noImg]}><MaterialIcons name={TYPE_META[a.type]?.icon || 'image'} size={34} color={C.faint} /></View>
         )}
         <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']} locations={[0, 0.25, 0.55, 1]} style={StyleSheet.absoluteFill} />
         <TouchableOpacity style={styles.who} onPress={onAvatar} activeOpacity={0.8}>
@@ -34,7 +34,7 @@ export default function ActivityPosterCard({ a, width, onPress, onAvatar, footer
           <Text style={styles.whoText} numberOfLines={1}>{a.ownerName}</Text>
         </TouchableOpacity>
         <View style={styles.bottom}>
-          <Text style={styles.verb} numberOfLines={1}>{tr(VERB[a.type][a.done ? 0 : 1])} · {relativeTime(a.t)}</Text>
+          <Text style={styles.verb} numberOfLines={1}>{VERB[a.type] ? tr(VERB[a.type][a.done ? 0 : 1]) : ''} · {relativeTime(a.t)}</Text>
           {a.rating ? <StarsView value={a.rating} size={14} style={{ marginTop: 2 }} /> : null}
         </View>
         {a.item ? (

@@ -1,3 +1,3 @@
-Trackly 2.0.5
+Trackly 2.0.6
 
-App más ligera y optimizada.
+Arreglo de un cierre al abrir la app.

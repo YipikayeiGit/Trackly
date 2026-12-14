@@ -113,7 +113,8 @@ export default function InicioScreen({ navigation }) {
     setMine(m);
     setNews(n);
     (isGuest ? Promise.resolve([]) : getFollowing()).then((fol) => getReleaseAlerts(m, auth.currentUser?.uid, fol)).then(setReleases).catch(() => {});
-    setFriendsAct(buildActivity(friends, t, 30));
+    // En la tira de Inicio solo van títulos (no misiones ni listas compartidas)
+    setFriendsAct(buildActivity(friends, t, 40).filter((a) => a && a.item && TYPE_META[a.type]).slice(0, 30));
     setFollowed(f);
     // Dos listas sugeridas al azar (primero las que no sigues)
     const all = Object.values(pl || {}).filter((l) => t.includes(l.type));
