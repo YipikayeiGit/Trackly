@@ -673,7 +673,14 @@ export const saveItem = async (type, item, status, userRating = null, watchedEpi
     }
     
     // Crear el objeto a guardar usando buildSavedItem
-    const itemToSave = status === null ? null : buildSavedItem(normalizedItem, status, userRating);
+    // La nota solo sale del parámetro (o de tu propia nota ya guardada), nunca de los datos que
+    // traiga el elemento, que pueden ser de otra persona. 0 = quitar la nota.
+    let effectiveRating;
+    if (userRating === 0) effectiveRating = null;
+    else if (Number(userRating) > 0) effectiveRating = Number(userRating);
+    else effectiveRating = existingItem && Number(existingItem.userRating) > 0 ? Number(existingItem.userRating) : null;
+    normalizedItem.userRating = effectiveRating;
+    const itemToSave = status === null ? null : buildSavedItem(normalizedItem, status, effectiveRating);
     
     // Añadir información adicional para series de TV
     if (itemToSave && type === 'tv') {

@@ -62,8 +62,12 @@ export const relativeTime = (t) => {
 
 // Convierte un elemento de lista, actividad o recomendación en uno que
 // entienden las fichas y saveItem
+// Datos de un elemento que son de la persona que lo guardó (su nota, su comentario, sus fechas…).
+// Al abrir o añadir algo que viene de otro usuario no se pueden copiar como si fueran tuyos.
+const PERSONAL_FIELDS = ['userRating', 'comment', 'watchedAt', 'tvProgress', 'status', 'timestamp', 'updatedAt', 'addedAt', 'additionalInfo', 'userId'];
 export const normalizeItem = (type, item) => {
   const it = { ...item };
+  PERSONAL_FIELDS.forEach((k) => { delete it[k]; });
   if (!it.title && it.name) it.title = it.name;
   if (!it.name && it.title) it.name = it.title;
   if (!it.poster_path && typeof item.image === 'string' && item.image.startsWith('/')) it.poster_path = item.image;

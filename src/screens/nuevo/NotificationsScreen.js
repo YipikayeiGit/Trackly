@@ -60,7 +60,11 @@ export default function NotificationsScreen() {
                 {n.likers.length ? (
                   <Text style={styles.text}><Text style={styles.bold}>{likeText(n.likers)}</Text> {n.likers.length === 1 ? tr("le ha dado") : tr("han dado")}{tr(" me gusta a ")}<Text style={styles.bold}>{a.title}</Text></Text>
                 ) : null}
-                {n.commentCount ? (
+                {n.reply ? (
+                  <Text style={styles.text} numberOfLines={3}>
+                    <Text style={styles.bold}>{n.lastComment.authorName}</Text>{tr(' ha respondido en la publicación de {0} sobre ', [a.ownerName])}<Text style={styles.bold}>{a.title}</Text>: «{n.lastComment.text}»
+                  </Text>
+                ) : n.commentCount ? (
                   <Text style={styles.text} numberOfLines={2}>
                     <MaterialIcons name="chat-bubble-outline" size={12} color={C.muted} /> {n.commentCount} {n.commentCount === 1 ? tr('comentario') : tr('comentarios')}
                     {n.lastComment ? <Text>: <Text style={styles.bold}>{n.lastComment.authorName}</Text> «{n.lastComment.text}»</Text> : null}

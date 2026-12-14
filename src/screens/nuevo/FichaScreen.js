@@ -177,7 +177,7 @@ export default function FichaScreen({ navigation, route, type }) {
       // Si deja de estar terminado, se olvida la fecha
       if (newStatus !== DONE[type] && extra.watchedAt === undefined) base.watchedAt = null;
       else if (extra.watchedAt === undefined && watchedAt) base.watchedAt = watchedAt;
-      await saveItem(type, base, newStatus, newStatus ? newRating || null : null, type === 'tv' ? (newStatus ? newWatched : []) : []);
+      await saveItem(type, base, newStatus, newStatus ? (Number(newRating) > 0 ? Number(newRating) : 0) : null, type === 'tv' ? (newStatus ? newWatched : []) : []);
       invalidateLocalListCache(LOCAL_KEYS[type]);
       checkProgress();
     } catch (e) {
@@ -257,7 +257,14 @@ export default function FichaScreen({ navigation, route, type }) {
     return isNaN(d) ? '' : tr('el {0}', [d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })]);
   };
 
+  // Quitar la nota sin cambiar el estado (sigue vista, en curso…)
+  const clearRating = async () => {
+    setRating(0);
+    await persist(status, 0);
+  };
+
   const onRate = async (r) => {
+    if (!r) { clearRating(); return; }
     let st = status;
     // Puntuar algo que no estaba empezado lo marca como terminado
     if (!st || st === 'Watchlist' || st === 'Abandoned') st = DONE[type];
@@ -393,6 +400,11 @@ export default function FichaScreen({ navigation, route, type }) {
           <Text style={styles.rateLabel}>{tr("Tu nota")}</Text>
           <Stars value={rating} onChange={onRate} onPreview={setRatePreview} size={36} />
           <Text style={styles.rateNum}>{(ratePreview ?? rating) ? `${ratePreview ?? rating}/10` : ''}</Text>
+          {rating > 0 && ratePreview === null ? (
+            <TouchableOpacity onPress={clearRating} hitSlop={10} style={{ marginLeft: 10 }} accessibilityLabel={tr('Quitar nota')}>
+              <MaterialIcons name="close" size={18} color={C.faint} />
+            </TouchableOpacity>
+          ) : null}
         </View>
         {status ? (
           editingComment ? (

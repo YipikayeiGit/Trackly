@@ -169,10 +169,12 @@ export default function FeedScreen({ navigation }) {
 
   const LastComment = ({ a }) => {
     const r = reactions[a.aid] || {};
-    if (!r.lastComment?.text) return null;
+    // Se enseña el primer comentario (en orden), y el resto en la conversación
+    const c = r.lastComment?.first?.text ? r.lastComment.first : r.lastComment;
+    if (!c?.text) return null;
     return (
       <TouchableOpacity onPress={() => setCommentsFor(a)} style={{ marginTop: 6 }}>
-        <Text style={styles.lastComment} numberOfLines={2}><Text style={styles.bold}>{r.lastComment.authorName}</Text> {r.lastComment.text}</Text>
+        <Text style={styles.lastComment} numberOfLines={2}><Text style={styles.bold}>{c.authorName}</Text> {c.text}</Text>
         {r.commentCount > 1 ? <Text style={styles.moreComments}>{tr("Ver los {0} comentarios", [r.commentCount])}</Text> : null}
       </TouchableOpacity>
     );
@@ -310,16 +312,17 @@ export default function FeedScreen({ navigation }) {
                 <StarsView value={a.rating} size={16} style={{ marginLeft: 6 }} />
               </View>
             ) : null}
+            {/* El comentario es de quien publica: va pegado a su nota */}
+            {a.comment ? (
+              <View style={[styles.bubble, !isMine(a) && { marginRight: 34 }]}>
+                <View style={styles.bubbleTip} />
+                <Text style={styles.bubbleText} numberOfLines={3}>{a.comment}</Text>
+              </View>
+            ) : null}
             {myRating && !isMine(a) ? (
               <View style={styles.rateLine}>
                 <View style={styles.youTag}><Text style={styles.youText}>{tr("TÚ")}</Text></View>
                 <StarsView value={myRating} size={16} color="#7FB8E6" style={{ marginLeft: 6 }} />
-              </View>
-            ) : null}
-            {a.comment ? (
-              <View style={styles.bubble}>
-                <View style={styles.bubbleTip} />
-                <Text style={styles.bubbleText} numberOfLines={3}>{a.comment}</Text>
               </View>
             ) : null}
           </View>

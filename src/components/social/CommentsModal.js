@@ -20,14 +20,19 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const myId = auth.currentUser?.uid;
+  // En orden (el primero arriba); si hay más de 5, los anteriores se ocultan tras un botón
+  const [showAll, setShowAll] = useState(false);
+  const hiddenCount = showAll ? 0 : Math.max(0, comments.length - 5);
+  const visibleComments = hiddenCount ? comments.slice(hiddenCount) : comments;
 
   useEffect(() => {
     if (!visible || !activity) return undefined;
     let alive = true;
     setText('');
     setLoading(true);
+    setShowAll(false);
     getComments(activity.aid)
-      .then((c) => alive && setComments(c))
+      .then((c) => alive && setComments([...c].sort((a, b) => (a.t || 0) - (b.t || 0))))
       .catch(() => alive && setComments([]))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
@@ -38,7 +43,7 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
     if (!clean || sending) return;
     setSending(true);
     try {
-      const c = await addComment(activity.aid, activity.ownerId, clean);
+      const c = await addComment(activity.aid, activity.ownerId, clean, { ownerName: activity.ownerName || '', title: activity.title || '', image: activity.image || null, type: activity.type || null });
       if (c) {
         setComments((prev) => [...prev, c]);
         setText('');
@@ -88,7 +93,12 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
               <ActivityIndicator color={C.accent} style={{ marginVertical: 14 }} />
             ) : comments.length ? (
               <FlatList
-                data={comments}
+                data={visibleComments}
+                ListHeaderComponent={hiddenCount ? (
+                  <TouchableOpacity onPress={() => setShowAll(true)} style={{ paddingVertical: 6 }}>
+                    <Text style={styles.more}>{hiddenCount === 1 ? tr('Ver 1 comentario anterior') : tr('Ver {0} comentarios anteriores', [hiddenCount])}</Text>
+                  </TouchableOpacity>
+                ) : null}
                 keyExtractor={(c) => c.id}
                 style={{ maxHeight: height * 0.32 }}
                 renderItem={({ item: c }) => (
@@ -134,6 +144,7 @@ const styles = StyleSheet.create({
   bubble: { backgroundColor: C.surface, borderRadius: 18, padding: 12, marginTop: 16 },
   tip: { position: 'absolute', top: -7, left: 22, width: 14, height: 14, backgroundColor: C.surface, transform: [{ rotate: '45deg' }] },
   row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 6 },
+  more: { color: C.accent, fontWeight: '700', fontSize: 13 },
   name: { color: C.text, fontWeight: '700', fontSize: 13 },
   time: { color: C.faint, fontWeight: '400', fontSize: 11 },
   text: { color: C.text, fontSize: 14, marginTop: 1, lineHeight: 19 },

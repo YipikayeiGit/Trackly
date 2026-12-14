@@ -328,7 +328,17 @@ export const getComments = async (aid) => {
   });
 };
 
-export const addComment = async (aid, ownerId, text) => {
+// Publicaciones de otros en las que he comentado: para avisarme si alguien responde después
+const COMMENTED_KEY = 'commentedOn.v1';
+const rememberCommented = async (aid, meta) => {
+  try {
+    const list = JSON.parse((await AsyncStorage.getItem(COMMENTED_KEY)) || '[]').filter((x) => x.aid !== aid);
+    list.unshift({ aid, at: Date.now(), ...meta });
+    await AsyncStorage.setItem(COMMENTED_KEY, JSON.stringify(list.slice(0, 40)));
+  } catch (e) { /* nada */ }
+};
+
+export const addComment = async (aid, ownerId, text, meta = null) => {
   const u = me();
   const clean = String(text || '').trim().slice(0, 280);
   if (!u || !clean) return null;
@@ -342,15 +352,20 @@ export const addComment = async (aid, ownerId, text) => {
   };
   const ref = await addDoc(collection(db, 'reactions', aid, 'comments'), data);
   const rRef = doc(db, 'reactions', aid);
-  const last = { authorName, text: clean.slice(0, 120) };
+  const last = { authorId: u.uid, authorName, text: clean.slice(0, 120) };
   try {
     const snap = await getDoc(rRef);
+    // El primer comentario va guardado dentro de lastComment.first (las reglas solo permiten esos campos)
+    const { authorId: _a, ...lastNoId } = last;
     if (snap.exists()) {
-      await updateDoc(rRef, { commentCount: increment(1), lastComment: last, updatedAt: serverTimestamp() });
+      const prev = snap.data() || {};
+      const first = prev.lastComment?.first || (!(prev.commentCount > 0) ? lastNoId : null);
+      await updateDoc(rRef, { commentCount: increment(1), lastComment: { ...last, ...(first ? { first } : {}) }, updatedAt: serverTimestamp() });
     } else {
-      await setDoc(rRef, { ownerId, likes: [], commentCount: 1, lastComment: last, updatedAt: serverTimestamp() });
+      await setDoc(rRef, { ownerId, likes: [], commentCount: 1, lastComment: { ...last, first: lastNoId }, updatedAt: serverTimestamp() });
     }
   } catch (e) { /* el comentario ya está guardado; el contador es orientativo */ }
+  if (ownerId !== u.uid && meta) rememberCommented(aid, { ownerId, ...meta });
   return { id: ref.id, ...data, t: Date.now() };
 };
 
@@ -459,6 +474,27 @@ export const getMyNotifications = async (myData) => {
       t,
     });
   }
+  // Respuestas en publicaciones de otros donde he comentado
+  try {
+    const commented = JSON.parse((await AsyncStorage.getItem(COMMENTED_KEY)) || '[]');
+    if (commented.length) {
+      const rx = await loadReactions(commented.map((c) => c.aid));
+      for (const c of commented) {
+        const r = rx[c.aid];
+        const lc = r?.lastComment;
+        const t = r?.updatedAt?.toMillis ? r.updatedAt.toMillis() : 0;
+        if (!lc || !lc.authorId || lc.authorId === u.uid || t <= c.at) continue;
+        items.push({
+          reply: true,
+          activity: { aid: c.aid, ownerId: c.ownerId, ownerName: c.ownerName, title: c.title, image: c.image, type: c.type },
+          likers: [],
+          commentCount: r.commentCount || 0,
+          lastComment: lc,
+          t,
+        });
+      }
+    }
+  } catch (e) { /* nada */ }
   items.sort((a, b) => b.t - a.t);
   const seen = Number(await AsyncStorage.getItem(SEEN_KEY)) || 0;
   return { items, unread: items.filter((x) => x.t > seen).length, seen };

@@ -1,3 +1,3 @@
-Trackly 2.0.6
+Trackly 2.0.7
 
-Arreglo de un cierre al abrir la app.
+Arreglos en Social: añadir sin copiar notas ajenas, quitar tu nota, avisos de respuestas y comentarios en orden.
