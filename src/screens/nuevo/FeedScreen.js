@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getTvShape, tvProgressFromCount } from '../../services/catalogService';
 import {
   View, Text, FlatList, TouchableOpacity, Image, StyleSheet, RefreshControl, ActivityIndicator, ScrollView,
@@ -11,7 +11,7 @@ import { auth } from '../../config/firebase';
 import { C, TYPE_META, openItem, normalizeItem, relativeTime } from '../../config/theme';
 import {
   getFriends, getEnabledTypes, buildActivity, loadReactions, toggleLike, sortFriendsByActivity, getMyDoc,
-  getMyNotifications,
+  getMyNotifications, getComments,
 } from '../../services/socialService';
 import { getMyLocalData, getMissionsConfig } from '../../services/discoverService';
 import { saveItem, invalidateLocalListCache } from '../../services/storageService';
@@ -53,6 +53,8 @@ export default function FeedScreen({ navigation }) {
   const [activity, setActivity] = useState([]);
   const [shown, setShown] = useState(PAGE);
   const [reactions, setReactions] = useState({});
+  // Comentarios de cada publicación visible (en orden), para enseñarlos bajo el post
+  const [commentsMap, setCommentsMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [friends, setFriends] = useState([]);
@@ -169,16 +171,43 @@ export default function FeedScreen({ navigation }) {
 
   const LastComment = ({ a }) => {
     const r = reactions[a.aid] || {};
-    // Se enseña el primer comentario (en orden), y el resto en la conversación
-    const c = r.lastComment?.first?.text ? r.lastComment.first : r.lastComment;
-    if (!c?.text) return null;
+    if (!(r.commentCount > 0)) return null;
+    const list = commentsMap[a.aid]?.list;
+    if (!list) {
+      // Mientras cargan, el último comentario que ya traía el resumen
+      const c = r.lastComment;
+      return c?.text ? (
+        <TouchableOpacity onPress={() => setCommentsFor(a)} style={{ marginTop: 6 }}>
+          <Text style={styles.lastComment} numberOfLines={2}><Text style={styles.bold}>{c.authorName}</Text> {c.text}</Text>
+        </TouchableOpacity>
+      ) : null;
+    }
+    const hidden = Math.max(0, list.length - 5);
+    const shown = list.slice(hidden);
     return (
-      <TouchableOpacity onPress={() => setCommentsFor(a)} style={{ marginTop: 6 }}>
-        <Text style={styles.lastComment} numberOfLines={2}><Text style={styles.bold}>{c.authorName}</Text> {c.text}</Text>
-        {r.commentCount > 1 ? <Text style={styles.moreComments}>{tr("Ver los {0} comentarios", [r.commentCount])}</Text> : null}
+      <TouchableOpacity onPress={() => setCommentsFor(a)} style={{ marginTop: 6 }} activeOpacity={0.8}>
+        {hidden ? <Text style={[styles.moreComments, { marginTop: 0, marginBottom: 3 }]}>{hidden === 1 ? tr('Ver 1 comentario anterior') : tr('Ver {0} comentarios anteriores', [hidden])}</Text> : null}
+        {shown.map((c) => (
+          <Text key={c.id} style={[styles.lastComment, { marginTop: 2 }]} numberOfLines={3}><Text style={styles.bold}>{c.authorName}</Text> {c.text}</Text>
+        ))}
       </TouchableOpacity>
     );
   };
+
+  // Carga los comentarios de las publicaciones visibles que tienen (y vuelve a cargar si cambia el número)
+  const loadingComments = useRef({});
+  useEffect(() => {
+    visibleData.forEach((a) => {
+      const n = reactions[a.aid]?.commentCount || 0;
+      const key = `${a.aid}:${n}`;
+      if (!n || commentsMap[a.aid]?.count === n || loadingComments.current[key]) return;
+      loadingComments.current[key] = true;
+      getComments(a.aid)
+        .then((list) => setCommentsMap((prev) => ({ ...prev, [a.aid]: { count: n, list: [...list].sort((x, y) => (x.t || 0) - (y.t || 0)) } })))
+        .catch(() => {})
+        .finally(() => { delete loadingComments.current[key]; });
+    });
+  }, [shown, data, reactions]);
 
   // Posts seguidos de la misma persona: sin repetir nombre, con una línea y un punto por entrada
   const Head = ({ a, verb, cont }) => (cont ? (
