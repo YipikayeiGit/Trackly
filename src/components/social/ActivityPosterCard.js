@@ -33,6 +33,13 @@ export default function ActivityPosterCard({ a, width, onPress, onAvatar, footer
           <Avatar name={a.ownerName} photo={a.ownerPhoto} size={24} style={styles.avatar} />
           <Text style={styles.whoText} numberOfLines={1}>{a.ownerName}</Text>
         </TouchableOpacity>
+        {/* Comentario dentro de la carátula, bajo el nombre (así todas las tarjetas miden igual) */}
+        {a.comment ? (
+          <View style={styles.bubble}>
+            <View style={styles.bubbleTip} />
+            <Text style={styles.bubbleText} numberOfLines={3}>«{a.comment}»</Text>
+          </View>
+        ) : null}
         <View style={styles.bottom}>
           <Text style={styles.verb} numberOfLines={1}>{VERB[a.type] ? tr(VERB[a.type][a.done ? 0 : 1]) : ''} · {relativeTime(a.t)}</Text>
           {a.rating ? <StarsView value={a.rating} size={14} style={{ marginTop: 2 }} /> : null}
@@ -46,12 +53,6 @@ export default function ActivityPosterCard({ a, width, onPress, onAvatar, footer
           />
         ) : null}
       </TouchableOpacity>
-      {a.comment ? (
-        <View style={styles.bubble}>
-          <View style={styles.bubbleTip} />
-          <Text style={styles.bubbleText} numberOfLines={3}>«{a.comment}»</Text>
-        </View>
-      ) : null}
       <Text style={styles.title} numberOfLines={1}>{a.title}</Text>
       {footer}
     </View>
@@ -67,8 +68,8 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 8, right: 36, bottom: 7 },
   verb: { color: '#E8E4DC', fontSize: 11, fontWeight: '600' },
   stars: { color: C.gold, fontSize: 14, marginTop: 1 },
-  bubble: { backgroundColor: C.surface2, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6, marginTop: 8 },
-  bubbleTip: { position: 'absolute', top: -5, left: 14, width: 10, height: 10, backgroundColor: C.surface2, transform: [{ rotate: '45deg' }] },
+  bubble: { position: 'absolute', top: 38, left: 6, right: 6, backgroundColor: 'rgba(15,15,17,0.8)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6 },
+  bubbleTip: { position: 'absolute', top: -5, left: 10, width: 10, height: 10, backgroundColor: 'rgba(15,15,17,0.8)', transform: [{ rotate: '45deg' }] },
   bubbleText: { color: C.text, fontSize: 12, lineHeight: 16, fontStyle: 'italic' },
   title: { color: C.text, fontSize: 13, fontWeight: '700', marginTop: 6 },
 });

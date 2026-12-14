@@ -1,3 +1,3 @@
-Trackly 2.0.7
+Trackly 2.0.8
 
-Arreglos en Social: añadir sin copiar notas ajenas, quitar tu nota, avisos de respuestas y comentarios en orden.
+Nuevo: Tráilers del momento en el Inicio. Comentarios de amigos dentro de la carátula y hasta 5 comentarios en Social.

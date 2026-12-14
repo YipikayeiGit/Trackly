@@ -932,3 +932,59 @@ export const pickBook = async ({ genre = null, source = 'any', exclude = [], poo
   const c = cands[pickWeighted(cands)];
   return { type: 'book', reason: c.reason, raw: c.raw, card: toCard('book', c.raw) };
 };
+
+// ---------- Tráilers del momento ----------
+// Películas y series en tendencia o a punto de estrenarse con un tráiler reciente (TMDB),
+// y juegos muy esperados con vídeo (IGDB). Ordenados por lo más reciente.
+const trailerOf = (videos) => (videos || [])
+  .filter((v) => v && v.site === 'YouTube' && v.key && (v.type === 'Trailer' || v.type === 'Teaser'))
+  .sort((a, b) => (Date.parse(b.published_at || 0) || 0) - (Date.parse(a.published_at || 0) || 0))[0] || null;
+
+export const getTrendingTrailers = async (types = ['movie', 'tv', 'game']) => {
+  const want = types.filter((t) => t === 'movie' || t === 'tv' || t === 'game');
+  if (!want.length) return [];
+  const key = `trailers.v1:${langNow()}:${want.sort().join(',')}`;
+  try {
+    const c = JSON.parse((await AsyncStorage.getItem(key)) || 'null');
+    if (c && Date.now() - c.at < 6 * 3600e3 && c.items?.length) return c.items;
+  } catch (e) { /* nada */ }
+  const now = Date.now();
+  const out = [];
+  for (const type of want.filter((t) => t !== 'game')) {
+    const lists = await Promise.all([
+      fetchFromTMDB(`/trending/${type}/week`, { language: langNow() }).catch(() => null),
+      fetchFromTMDB(type === 'movie' ? '/movie/upcoming' : '/tv/on_the_air', { language: langNow(), region: 'ES' }).catch(() => null),
+    ]);
+    const seen = new Set();
+    const pool = lists.flatMap((l) => l?.results || []).filter((x) => x && x.poster_path && !seen.has(x.id) && seen.add(x.id)).slice(0, 18);
+    const withVideo = await inBatches(pool, 6, async (x) => {
+      const v = await fetchFromTMDB(`/${type}/${x.id}/videos`, { language: langNow(), include_video_language: 'es,en,null' });
+      const t = trailerOf(v?.results);
+      if (!t) return null;
+      const published = Date.parse(t.published_at || '') || 0;
+      if (published && now - published > 120 * dayMs) return null; // solo tráilers recientes
+      const card = toCard(type, x);
+      return { type, id: x.id, title: card.title, image: card.image, videoKey: t.key, videoName: t.name, published, raw: { ...card.raw, media_type: type } };
+    });
+    out.push(...withVideo.filter(Boolean));
+  }
+  if (want.includes('game')) {
+    const since = Math.floor(now / 1000) - 60 * 86400;
+    const games = await igdbRequest('games', `fields name,cover.url,first_release_date,total_rating,hypes,updated_at,videos.video_id,videos.name; where videos != null & cover != null & (hypes > 15 | (first_release_date > ${since} & total_rating_count > 10)); sort hypes desc; limit 15;`).catch(() => []);
+    (games || []).forEach((g) => {
+      const vids = (g.videos || []).filter((v) => v.video_id);
+      const v = vids.find((x) => /trailer|tráiler/i.test(x.name || '')) || vids[vids.length - 1];
+      if (!v) return;
+      const card = gameCard(g);
+      out.push({ type: 'game', id: g.id, title: card.title, image: card.image, videoKey: v.video_id, videoName: v.name || 'Trailer', published: (g.updated_at || 0) * 1000, raw: { ...card.raw, media_type: 'game' } });
+    });
+  }
+  // Más recientes primero, alternando tipos para que no salgan todos seguidos
+  const byType = {};
+  out.sort((a, b) => b.published - a.published).forEach((x) => { (byType[x.type] = byType[x.type] || []).push(x); });
+  const mixed = [];
+  for (let i = 0; mixed.length < out.length; i++) Object.keys(byType).forEach((t) => { if (byType[t][i]) mixed.push(byType[t][i]); });
+  const items = mixed.slice(0, 18);
+  AsyncStorage.setItem(key, JSON.stringify({ at: Date.now(), items })).catch(() => {});
+  return items;
+};

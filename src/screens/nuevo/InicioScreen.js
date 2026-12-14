@@ -11,12 +11,14 @@ import { C, TYPE_META, relativeTime, openItem, normalizeItem, imageUrl } from '.
 import { getEnabledTypes, getFriends, buildActivity } from '../../services/socialService';
 import { getNewsFor, getMyLocalData, getPublicLists, getFollowedLists, setFollowList } from '../../services/discoverService';
 import {
-  getTrending, getBecauseYouWatched, getByProviderMixed, STREAMING, getDigitalReleases, seasonalTheme, getSeasonal, activeHomeSections, getHomeSection, getReleaseAlerts,
+  getTrending, getBecauseYouWatched, getByProviderMixed, STREAMING, getDigitalReleases, seasonalTheme, getSeasonal, activeHomeSections, getHomeSection, getReleaseAlerts, getTrendingTrailers,
   pickGenreRows, getGenreRow, GAME_ROWS, BOOK_ROWS, getGameRow, getBookRow, pickRows,
 } from '../../services/catalogService';
 import { getMyGamification, getHomeConfig, getFollowing } from '../../services/discoverService';
 import { flyToLibrary } from '../../services/flyToLibrary';
 import WhatToWatch from '../../components/nuevo/WhatToWatch';
+import TrailersRow from '../../components/nuevo/TrailersRow';
+import { useIsFocused } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { REWIND_SEEN_KEY } from '../../services/rewindService';
 import { ProgressBar } from './MissionsScreen';
@@ -63,6 +65,12 @@ export default function InicioScreen({ navigation }) {
   const [trending, setTrending] = useState({});
   const [mine, setMine] = useState({});
   const [releases, setReleases] = useState([]);
+  // Tráilers: el vídeo solo se reproduce si la sección está a la vista y la pantalla activa
+  const [trailers, setTrailers] = useState([]);
+  const [trailersY, setTrailersY] = useState(null);
+  const [scrollY, setScrollY] = useState(0);
+  const focused = useIsFocused();
+  const { height: winH } = useWindowDimensions();
   const [wtwOpen, setWtwOpen] = useState(false);
   // Rebobinado: del 1 de diciembre al 31 de enero; se abre solo la primera vez
   const rewindOn = (() => { const d = new Date(); return d.getMonth() === 11 || d.getMonth() === 0; })();
@@ -112,6 +120,7 @@ export default function InicioScreen({ navigation }) {
     ]);
     setMine(m);
     setNews(n);
+    getTrendingTrailers(t && t.length ? t : ['movie', 'tv', 'game']).then(setTrailers).catch(() => {});
     (isGuest ? Promise.resolve([]) : getFollowing()).then((fol) => getReleaseAlerts(m, auth.currentUser?.uid, fol)).then(setReleases).catch(() => {});
     // En la tira de Inicio solo van títulos (no misiones ni listas compartidas)
     setFriendsAct(buildActivity(friends, t, 40).filter((a) => a && a.item && TYPE_META[a.type]).slice(0, 30));
@@ -253,6 +262,7 @@ export default function InicioScreen({ navigation }) {
   const heroW = Math.round(width * 0.8);
   const providerKey = `${provider}-${cat}`;
   const releasesShown = releases.filter((x) => cat === 'all' || x.type === cat);
+  const trailersShown = trailers.filter((x) => cat === 'all' || x.type === cat);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -274,6 +284,8 @@ export default function InicioScreen({ navigation }) {
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: 30 }}
+        scrollEventThrottle={250}
+        onScroll={(e) => setScrollY(e.nativeEvent.contentOffset.y)}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.accent} colors={[C.accent]} onRefresh={async () => { setRefreshing(true); setTrending({}); setProviderItems({}); await loadBase(true); setRefreshing(false); }} />}
       >
         <Chips items={chips} value={cat} onChange={(v) => { setCat(v); heroRef.current?.scrollToOffset?.({ offset: 0, animated: false }); }} style={{ marginTop: 4 }} />
@@ -363,6 +375,18 @@ export default function InicioScreen({ navigation }) {
               ))}
             </ScrollView>
           </>
+        ) : null}
+
+        {/* Tráilers del momento (películas, series y juegos; los libros no tienen) */}
+        {trailersShown.length ? (
+          <View onLayout={(e) => setTrailersY(e.nativeEvent.layout.y)}>
+            <SectionHeader title={tr('Tráilers del momento')} />
+            <TrailersRow
+              items={trailersShown}
+              navigation={navigation}
+              active={focused && trailersY !== null && trailersY < scrollY + winH - 160 && trailersY + 260 > scrollY + 80}
+            />
+          </View>
         ) : null}
 
         {/* Temporada (Navidad, Halloween…) */}
