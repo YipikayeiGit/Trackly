@@ -1,3 +1,3 @@
-Trackly 2.0.3
+Trackly 2.0.4
 
-Mejoras en el texto de las noticias relacionadas con tu biblioteca.
+Iconos de estado en Estrenos de lo tuyo y mejoras internas.

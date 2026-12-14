@@ -4,7 +4,10 @@
 //    instalar paquetes (las políticas de Play no permiten auto-actualizarse).
 module.exports = ({ config }) => {
   const channel = process.env.EXPO_PUBLIC_TRACKLY_CHANNEL || 'github';
-  if (channel !== 'play') return config;
+  // El canal va dentro de la configuración que se empaqueta con la app (Constants.expoConfig),
+  // que es lo que lee la app para saber si debe buscar actualizaciones en GitHub
+  const extra = { ...(config.extra || {}), trackly: { channel } };
+  if (channel !== 'play') return { ...config, extra };
   const android = { ...config.android };
   android.permissions = (android.permissions || []).filter(
     (p) => p !== 'android.permission.REQUEST_INSTALL_PACKAGES'
@@ -13,5 +16,5 @@ module.exports = ({ config }) => {
     ...(android.blockedPermissions || []),
     'android.permission.REQUEST_INSTALL_PACKAGES',
   ];
-  return { ...config, android };
+  return { ...config, extra, android };
 };

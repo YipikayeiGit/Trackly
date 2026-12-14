@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { APP_VERSION, compareVersions } from '../config/appVersion';
@@ -10,11 +11,18 @@ const GITHUB_REPO = 'YipikayeiGit/Trackly';
 const LATEST_RELEASE_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 const VERSION_STORAGE_KEY = 'app_dismissed_versions';
 
-// En la versión de Google Play las actualizaciones las gestiona Play Store.
-const IS_PLAY_BUILD = process.env.EXPO_PUBLIC_TRACKLY_CHANNEL === 'play';
+// En la versión de Google Play las actualizaciones las gestiona Play Store: no se busca nada en GitHub.
+// Se decide con la configuración empaquetada en la propia app (no con el código JS, que puede
+// salir igual en las dos compilaciones): canal "play" o permiso de instalar paquetes bloqueado.
+const embedded = Constants.expoConfig || {};
+const IS_PLAY_BUILD = embedded?.extra?.trackly?.channel === 'play'
+  || (embedded?.android?.blockedPermissions || []).includes('android.permission.REQUEST_INSTALL_PACKAGES')
+  || process.env.EXPO_PUBLIC_TRACKLY_CHANNEL === 'play';
+// Si no se sabe el canal (configuración sin dato), mejor no ofrecer descargas
+const CHANNEL_KNOWN = !!embedded?.extra?.trackly?.channel;
 
 export const checkForNewVersion = async () => {
-  if (Platform.OS !== 'android' || IS_PLAY_BUILD) return null;
+  if (Platform.OS !== 'android' || IS_PLAY_BUILD || !CHANNEL_KNOWN) return null;
   try {
     const res = await fetch(LATEST_RELEASE_URL, {
       headers: { Accept: 'application/vnd.github+json' },

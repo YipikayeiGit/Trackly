@@ -329,6 +329,7 @@ export default function InicioScreen({ navigation }) {
                 <TouchableOpacity style={styles.relCard} activeOpacity={0.85} onPress={() => openItem(navigation, x.type, x.raw)}>
                   <View>
                     {x.poster ? <Image source={{ uri: x.poster }} style={styles.relPoster} /> : <View style={[styles.relPoster, { backgroundColor: C.surface2 }]} />}
+                    <StatusBadge status={statusOf(x.type, x.id)} onAdd={() => addToList({ type: x.type, raw: x.raw })} size={26} style={{ position: 'absolute', right: 6, bottom: 6 }} />
                     <View style={[styles.relTag, { backgroundColor: x.upcoming ? C.surface : C.accent }]}>
                       <Text style={styles.relTagText} numberOfLines={1}>{x.upcoming ? tr("PRÓXIMAMENTE") : tr("NUEVO")}</Text>
                     </View>

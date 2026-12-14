@@ -143,6 +143,17 @@ jobs:
             echo "::error::La versión de Play Store incluye REQUEST_INSTALL_PACKAGES"; exit 1
           fi
 
+      # La app decide si busca actualizaciones en GitHub según el canal empaquetado:
+      # la APK tiene que decir "github" y el AAB "play" (si no, a los de Play les saldría el aviso)
+      - name: Comprobar el canal empaquetado
+        run: |
+          unzip -p "out/Trackly-v${{ steps.ver.outputs.version }}.apk" assets/app.config | grep -q '"trackly":{"channel":"github"}' \
+            || { echo "::error::La APK no lleva el canal github"; exit 1; }
+          if [ -f "out/Trackly-v${{ steps.ver.outputs.version }}-playstore.aab" ]; then
+            unzip -p "out/Trackly-v${{ steps.ver.outputs.version }}-playstore.aab" base/assets/app.config | grep -q '"trackly":{"channel":"play"}' \
+              || { echo "::error::El AAB no lleva el canal play: a los de Play Store les saldría el aviso de GitHub"; exit 1; }
+          fi
+
       - name: Borrar claves del runner
         if: always()
         run: rm -rf "$RUNNER_TEMP/sec"
