@@ -498,7 +498,7 @@ export default function App() {
     return (
       <SafeAreaProvider>
         <View style={styles.loadingContainer}>
-          <StatusBar barStyle="light-content" backgroundColor="#000000" />
+          <StatusBar barStyle="light-content" />
           <Image
             source={require('./assets/iconTracklyCursor.png')}
             style={styles.splashLogo}
@@ -513,7 +513,7 @@ export default function App() {
     return (
       <SafeAreaProvider>
         <View style={styles.container}>
-          <StatusBar barStyle="light-content" backgroundColor="#000000" />
+          <StatusBar barStyle="light-content" />
           <Image
             source={require('./assets/iconTracklyCursor.png')}
             style={styles.splashLogo}

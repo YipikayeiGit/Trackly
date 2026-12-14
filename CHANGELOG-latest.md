@@ -1,3 +1,3 @@
-Trackly 2.0.4
+Trackly 2.0.5
 
-Iconos de estado en Estrenos de lo tuyo y mejoras internas.
+App más ligera y optimizada.

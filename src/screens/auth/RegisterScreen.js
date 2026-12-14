@@ -309,7 +309,7 @@ const RegisterScreen = ({ navigation, route }) => {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
       <View style={styles.content}>
         <Text style={styles.title}>
           {t('auth.createAccount')}

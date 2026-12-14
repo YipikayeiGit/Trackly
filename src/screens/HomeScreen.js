@@ -3429,12 +3429,7 @@ const HomeScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor="#000000"
-        translucent={false}
-        animated={true}
-      />
+      <StatusBar barStyle="light-content" animated />
       {!categoriesLoaded ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#E50914" />
