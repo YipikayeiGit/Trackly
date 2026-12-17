@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getTvShape, tvProgressFromCount } from '../../services/catalogService';
 import {
-  View, Text, FlatList, TouchableOpacity, Image, StyleSheet, RefreshControl, ActivityIndicator, ScrollView,
+  View, Text, FlatList, TouchableOpacity, Image, StyleSheet, RefreshControl, ActivityIndicator, ScrollView, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -11,7 +11,7 @@ import { auth } from '../../config/firebase';
 import { C, TYPE_META, openItem, normalizeItem, relativeTime } from '../../config/theme';
 import {
   getFriends, getEnabledTypes, buildActivity, loadReactions, toggleLike, sortFriendsByActivity, getMyDoc,
-  getMyNotifications, getComments,
+  getMyNotifications, getComments, countPendingRequests, syncFriendships, isNotFriendYet,
 } from '../../services/socialService';
 import { getMyLocalData, getMissionsConfig } from '../../services/discoverService';
 import { saveItem, invalidateLocalListCache } from '../../services/storageService';
@@ -80,12 +80,17 @@ export default function FeedScreen({ navigation }) {
   const [hidden, setHidden] = useState({});
   const [mine, setMine] = useState({});
   const [unread, setUnread] = useState(0);
+  const [pendingReq, setPendingReq] = useState(0);
   const user = auth.currentUser;
   const isGuest = !user || user.isAnonymous;
 
   const load = useCallback(async (force = false) => {
     if (isGuest) { setLoading(false); return; }
     try {
+      countPendingRequests().then(setPendingReq).catch(() => {});
+      // Si alguien aceptó mi solicitud, lo añado ya a mis amigos
+      const added = await syncFriendships(force).catch(() => 0);
+      if (added > 0) force = true;
       const [fr, t, hiddenRaw, m] = await Promise.all([getFriends(force), getEnabledTypes(force), AsyncStorage.getItem(HIDDEN_KEY), getMyLocalData()]);
       const hid = hiddenRaw ? JSON.parse(hiddenRaw) : {};
       setHidden(hid);
@@ -123,6 +128,12 @@ export default function FeedScreen({ navigation }) {
     setReactions((prev) => ({ ...prev, ...r }));
   };
 
+  // La otra persona aún no me tiene en su lista: la amistad se completa cuando abra Trackly
+  const notFriendYetAlert = (a, e) => {
+    if (!isNotFriendYet(e)) return;
+    Alert.alert(tr('Aún no podéis interactuar'), tr('{0} tiene que abrir Trackly para completar la amistad. Después podrás dar me gusta y comentar.', [a.ownerName || tr('Tu amigo')]));
+  };
+
   const like = async (a) => {
     const uid = auth.currentUser?.uid;
     const cur = reactions[a.aid] || { likes: [], commentCount: 0 };
@@ -133,6 +144,7 @@ export default function FeedScreen({ navigation }) {
       await toggleLike(a.aid, a.ownerId, !liked);
     } catch (e) {
       setReactions((prev) => ({ ...prev, [a.aid]: cur }));
+      notFriendYetAlert(a, e);
     }
   };
 
@@ -368,6 +380,13 @@ export default function FeedScreen({ navigation }) {
 
   const Header = (
     <View>
+      {pendingReq ? (
+        <TouchableOpacity style={styles.reqBanner} activeOpacity={0.85} onPress={() => navigation.navigate('Friends')}>
+          <View style={styles.reqIcon}><MaterialIcons name="person-add" size={20} color="#fff" /></View>
+          <Text style={styles.reqText}>{pendingReq === 1 ? tr('Tienes 1 solicitud de amistad') : tr('Tienes {0} solicitudes de amistad', [pendingReq])}</Text>
+          <Text style={styles.reqLink}>{tr('Ver')}</Text>
+        </TouchableOpacity>
+      ) : null}
       {friends.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 6 }}>
           {friends.map((f) => {
@@ -422,6 +441,7 @@ export default function FeedScreen({ navigation }) {
           <TouchableOpacity style={styles.topBtn} onPress={() => navigation.navigate('Friends')}>
             <MaterialIcons name="person-add" size={18} color={C.text} />
             <Text style={styles.topBtnText}>{tr("Añadir")}</Text>
+            {pendingReq ? <View style={styles.bellBadge}><Text style={styles.bellText}>{pendingReq > 9 ? '9+' : pendingReq}</Text></View> : null}
           </TouchableOpacity>
           </View>
         )}
@@ -483,6 +503,10 @@ const styles = StyleSheet.create({
   screenTitle: { color: C.text, fontSize: 28, fontWeight: '800' },
   topBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
   topBtnText: { color: C.text, marginLeft: 6, fontWeight: '600' },
+  reqBanner: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 6, marginBottom: 4, padding: 12, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.accent },
+  reqIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  reqText: { flex: 1, color: C.text, fontWeight: '700', marginLeft: 10 },
+  reqLink: { color: C.accent, fontWeight: '800' },
   bell: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
   bellBadge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   bellText: { color: '#fff', fontSize: 10, fontWeight: '900' },

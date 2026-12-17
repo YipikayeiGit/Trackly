@@ -181,6 +181,25 @@ export const getFriendRequests = async () => {
   };
 };
 
+// Cuántas solicitudes de amistad tengo pendientes de aceptar (para marcarlo en Social)
+export const countPendingRequests = async () => {
+  const u = me();
+  if (!u || u.isAnonymous) return 0;
+  const s = await getDocs(query(collection(db, 'friendRequests'), where('receiverId', '==', u.uid), where('status', '==', 'pendiente')));
+  return s.size;
+};
+
+// Mantiene la amistad en los dos lados: se llama al abrir la app, al volver a ella y en Social
+let lastSync = 0;
+export const syncFriendships = async (force = false) => {
+  if (!force && Date.now() - lastSync < 60 * 1000) return 0;
+  lastSync = Date.now();
+  return syncAcceptedRequests().catch(() => 0);
+};
+
+// Error de Firebase por falta de permiso (la otra persona aún no me tiene como amigo)
+export const isNotFriendYet = (e) => e?.code === 'permission-denied' || /permission/i.test(String(e?.message || ''));
+
 // Las solicitudes que envié y ya aceptaron: añadir a esa persona a mis amigos
 export const syncAcceptedRequests = async () => {
   const u = me();

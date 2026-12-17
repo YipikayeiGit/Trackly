@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, StatusBar, ActivityIndicator, LogBox, Image } from 'react-native';
+import { View, Text, StyleSheet, StatusBar, ActivityIndicator, LogBox, Image, AppState } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -55,7 +55,7 @@ import ProfileScreen from './src/screens/nuevo/ProfileScreen';
 import MissionsScreen from './src/screens/nuevo/MissionsScreen';
 import PublicListsScreen from './src/screens/nuevo/PublicListsScreen';
 import PublicListScreen from './src/screens/nuevo/PublicListScreen';
-import { getInbox, getMyNotifications } from './src/services/socialService';
+import { getInbox, getMyNotifications, countPendingRequests, syncFriendships } from './src/services/socialService';
 import { getMyLocalData } from './src/services/discoverService';
 
 // Ignorar warnings específicos de Firebase
@@ -111,18 +111,22 @@ const MainTabs = () => {
     // Número en la pestaña Social: recomendaciones nuevas + me gusta y comentarios sin ver
     const check = async () => {
       try {
-        const [l, n] = await Promise.all([
+        syncFriendships().catch(() => {});
+        const [l, n, reqs] = await Promise.all([
           getInbox(true).catch(() => []),
           getMyLocalData().then((m) => getMyNotifications(m)).catch(() => ({ unread: 0 })),
+          countPendingRequests().catch(() => 0),
         ]);
-        if (alive) setNewRecs(l.filter((r) => r.status === 'new').length + (n.unread || 0));
+        if (alive) setNewRecs(l.filter((r) => r.status === 'new').length + (n.unread || 0) + reqs);
       } catch (e) { /* nada */ }
     };
     const first = setTimeout(check, 4000);
     // Foto inicial de las misiones para poder avisar luego de los avances
     checkProgress(5000);
     const timer = setInterval(check, 3 * 60 * 1000);
-    return () => { alive = false; clearTimeout(first); clearInterval(timer); };
+    // Al volver a la app se comprueba otra vez (solicitudes nuevas, amistades aceptadas)
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
+    return () => { alive = false; clearTimeout(first); clearInterval(timer); sub.remove(); };
   }, []);
 
   return (

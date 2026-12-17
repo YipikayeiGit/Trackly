@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { auth } from '../../config/firebase';
 import { C, relativeTime } from '../../config/theme';
-import { getComments, addComment, deleteComment } from '../../services/socialService';
+import { getComments, addComment, deleteComment, isNotFriendYet } from '../../services/socialService';
 import Avatar from './Avatar';
 import { tr } from '../../i18n/tr';
 
@@ -50,7 +50,11 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
         onChanged?.(1, c);
       }
     } catch (e) {
-      Alert.alert(tr("No se pudo comentar"), tr("Comprueba tu conexión e inténtalo de nuevo."));
+      if (isNotFriendYet(e)) {
+        Alert.alert(tr('Aún no podéis interactuar'), tr('{0} tiene que abrir Trackly para completar la amistad. Después podrás dar me gusta y comentar.', [activity.ownerName || tr('Tu amigo')]));
+      } else {
+        Alert.alert(tr("No se pudo comentar"), tr("Comprueba tu conexión e inténtalo de nuevo."));
+      }
     } finally {
       setSending(false);
     }

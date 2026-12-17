@@ -3,19 +3,21 @@ import { View, Text, FlatList, TouchableOpacity, Image, StyleSheet, ActivityIndi
 import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { C, relativeTime } from '../../config/theme';
-import { getMyNotifications, markNotificationsSeen } from '../../services/socialService';
+import { getMyNotifications, markNotificationsSeen, countPendingRequests } from '../../services/socialService';
 import { getMyLocalData } from '../../services/discoverService';
 import Avatar from '../../components/social/Avatar';
 import CommentsModal from '../../components/social/CommentsModal';
 import { tr } from '../../i18n/tr';
 
 // Me gusta y comentarios que han dejado en lo tuyo
-export default function NotificationsScreen() {
+export default function NotificationsScreen({ navigation }) {
   const [data, setData] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [open, setOpen] = useState(null);
+  const [pendingReq, setPendingReq] = useState(0);
 
   const load = useCallback(async () => {
+    countPendingRequests().then(setPendingReq).catch(() => {});
     const r = await getMyNotifications(await getMyLocalData()).catch(() => ({ items: [], seen: 0 }));
     setData(r);
     setRefreshing(false);
@@ -39,6 +41,16 @@ export default function NotificationsScreen() {
         keyExtractor={(x) => x.activity.aid}
         contentContainerStyle={{ padding: 16, paddingBottom: 90 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.accent} colors={[C.accent]} onRefresh={() => { setRefreshing(true); load(); }} />}
+        ListHeaderComponent={pendingReq ? (
+          <TouchableOpacity style={[styles.row, styles.unread]} onPress={() => navigation.navigate('Friends')} activeOpacity={0.85}>
+            <View style={styles.iconCircle}><MaterialIcons name="person-add" size={18} color={C.accent} /></View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={{ color: C.text, fontWeight: '700' }}>{pendingReq === 1 ? tr('Tienes 1 solicitud de amistad') : tr('Tienes {0} solicitudes de amistad', [pendingReq])}</Text>
+              <Text style={{ color: C.muted, marginTop: 2 }}>{tr('Toca para aceptarla o rechazarla')}</Text>
+            </View>
+            <MaterialIcons name="chevron-right" size={22} color={C.muted} />
+          </TouchableOpacity>
+        ) : null}
         ListEmptyComponent={(
           <View style={styles.empty}>
             <MaterialIcons name="notifications-none" size={48} color={C.faint} />
