@@ -36,7 +36,9 @@ M="$HOME/.maestro/bin/maestro"
 F="$GITHUB_WORKSPACE/screenshots/flows"
 for try in 1 2 3; do
   "$M" test "${V[@]}" -e "EMAIL=$DEMO_EMAIL" -e "PASSWORD=$DEMO_PASSWORD" "$F/login.yaml" && break
-  echo "FLOW_FAILED login (intento $try)"; sleep 10
+  echo "FLOW_FAILED login (intento $try)"
+  adb exec-out screencap -p > "shots/dbg_login_$try.png"; "$M" hierarchy > "shots/dbg_login_$try.json" 2>/dev/null || true
+  sleep 10
 done
 sleep 25
 # Diagnóstico de red y de la app
