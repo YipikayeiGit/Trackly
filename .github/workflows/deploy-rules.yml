@@ -1,0 +1,42 @@
+name: Publicar reglas de Firestore
+
+# Solo a mano. Primero se prueban las reglas con el emulador; si pasan, se publican.
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: Reglas a publicar
+        type: choice
+        options: [firestore.rules, firestore.transition.rules]
+        default: firestore.rules
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Probar las reglas con el emulador
+        working-directory: tests/rules
+        run: |
+          npm install --no-audit --no-fund
+          cp ../../firestore.rules ./firestore.rules
+          RULES_FILE=${{ inputs.file }} npx firebase emulators:exec --only firestore --project trackly-rules-test "npm test"
+      - name: Publicar
+        working-directory: scripts/admin
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          RULES_FILE: ${{ inputs.file }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::error::Falta el secret FIREBASE_SERVICE_ACCOUNT"; exit 1; fi
+          npm install --no-audit --no-fund
+          node deploy-rules.mjs
