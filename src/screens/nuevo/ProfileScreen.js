@@ -131,7 +131,7 @@ export default function ProfileScreen({ navigation }) {
         ) : null}
 
         <View style={styles.statsRow}>
-          {[[stats.done, 'terminados'], [stats.doing, tr("en curso")], [stats.rated, 'notas'], [stats.lists, 'listas']].map(([n, l]) => (
+          {[[stats.done, tr('terminados')], [stats.doing, tr("en curso")], [stats.rated, tr('notas')], [stats.lists, tr('listas')]].map(([n, l]) => (
             <View key={l} style={styles.stat}>
               <Text style={styles.statNum}>{fmt(n)}</Text>
               <Text style={styles.statLabel}>{l}</Text>
