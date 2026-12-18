@@ -9,10 +9,19 @@ appId: com.yipikayei.TrackApp
 - waitForAnimationToEnd
 - tapOn: ${TAB_PROFILE}
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ${CTA_ACCOUNT}
+    timeout: 60000
 - tapOn: ${CTA_ACCOUNT}
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ${HAVE_ACCOUNT}
+    timeout: 60000
 - tapOn: ${HAVE_ACCOUNT}
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ${LBL_EMAIL}
+    timeout: 60000
 - tapOn: ${LBL_EMAIL}
 - inputText: ${EMAIL}
 - hideKeyboard

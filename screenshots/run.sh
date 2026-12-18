@@ -35,7 +35,10 @@ else
 fi
 M="$HOME/.maestro/bin/maestro"
 F="$GITHUB_WORKSPACE/screenshots/flows"
-"$M" test "${V[@]}" -e "EMAIL=$DEMO_EMAIL" -e "PASSWORD=$DEMO_PASSWORD" "$F/login.yaml" || echo "FLOW_FAILED login"
+for try in 1 2 3; do
+  "$M" test "${V[@]}" -e "EMAIL=$DEMO_EMAIL" -e "PASSWORD=$DEMO_PASSWORD" "$F/login.yaml" && break
+  echo "FLOW_FAILED login (intento $try)"; sleep 10
+done
 sleep 25
 # Diagnóstico de red y de la app
 {
