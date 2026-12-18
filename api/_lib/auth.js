@@ -4,10 +4,10 @@
 // firma RS256 con los certificados públicos de Google (sin dependencias y sin
 // ninguna clave secreta).
 //
-// AUTH_MODE (variable de entorno en Vercel):
-//   soft   -> (por defecto) si llega token se verifica; si no llega se permite
+// Modo (ver authMode más abajo):
+//   soft   -> (solo con AUTH_MODE_OVERRIDE=soft) si llega token se verifica; si no llega se permite
 //             (para versiones antiguas de la app que no lo envían).
-//   strict -> sin token válido no se responde (401).
+//   strict -> (por defecto) sin token válido no se responde (401).
 import crypto from 'node:crypto';
 
 const CERTS_URL =
@@ -70,8 +70,14 @@ export function handleCors(req, res) {
   return false;
 }
 
+// Desde diciembre de 2026 el modo estricto va fijado aquí (todas las versiones en uso envían
+// el token). Solo para una emergencia: AUTH_MODE_OVERRIDE=soft en Vercel lo vuelve a suavizar.
+export function authMode() {
+  return (process.env.AUTH_MODE_OVERRIDE || '').toLowerCase() === 'soft' ? 'soft' : 'strict';
+}
+
 export function isStrict() {
-  return (process.env.AUTH_MODE || 'soft').toLowerCase() === 'strict';
+  return authMode() === 'strict';
 }
 
 // Devuelve el usuario (payload) o null. Si no está permitido, responde 401 y

@@ -1,4 +1,4 @@
-import { handleCors } from './_lib/auth.js';
+import { handleCors, authMode } from './_lib/auth.js';
 // Comprobación de estado del servidor.
 
 export default async function handler(req, res) {
@@ -8,7 +8,7 @@ export default async function handler(req, res) {
     status: 'ok', 
     message: 'TRACKLY API funcionando correctamente',
     apiVersion: 2,
-    authMode: (process.env.AUTH_MODE || 'soft').toLowerCase(),
+    authMode: authMode(),
     authConfigured: !!process.env.FIREBASE_PROJECT_ID,
     timestamp: new Date().toISOString()
   });
