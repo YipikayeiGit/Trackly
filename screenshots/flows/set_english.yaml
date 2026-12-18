@@ -1,0 +1,34 @@
+appId: com.yipikayei.TrackApp
+---
+- tapOn: "Perfil"
+- waitForAnimationToEnd:
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Ajustes"
+    direction: DOWN
+- tapOn: "Ajustes"
+- waitForAnimationToEnd:
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Español"
+    direction: DOWN
+- tapOn:
+    text: "Español"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 10000
+- tapOn: "English"
+- extendedWaitUntil:
+    visible: "Accept|Aceptar|OK"
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: "Accept|Aceptar|OK"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- back
+- waitForAnimationToEnd:
+    timeout: 10000

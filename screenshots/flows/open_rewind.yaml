@@ -1,0 +1,8 @@
+appId: com.yipikayei.TrackApp
+---
+- extendedWaitUntil:
+    visible: ${REWIND_BANNER}
+    timeout: 30000
+- tapOn: ${REWIND_BANNER}
+- waitForAnimationToEnd:
+    timeout: 10000

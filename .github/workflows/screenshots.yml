@@ -4,6 +4,10 @@ name: Capturas para la Play Store
 # de la última release, recorre la app y sube las capturas a la release "capturas".
 on:
   workflow_dispatch:
+    inputs:
+      langs:
+        description: 'Idiomas (JSON), p. ej. ["es","en"] o ["en"]'
+        default: '["es","en"]'
 
 permissions:
   contents: write
@@ -17,7 +21,7 @@ jobs:
       # De una en una: cada ejecución pone una contraseña nueva a la cuenta demo
       max-parallel: 1
       matrix:
-        lang: [es, en]
+        lang: ${{ fromJSON(inputs.langs || '["es","en"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

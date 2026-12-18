@@ -28,11 +28,10 @@ for i in 1 2 3 4 5; do adb install -r "$GITHUB_WORKSPACE/trackly.apk" && break; 
 adb shell getprop persist.sys.locale
 adb shell getprop ro.product.cpu.abilist
 adb shell getprop ro.dalvik.vm.native.bridge
-if [ "$L" = en ]; then
-  V=(-e TAB_PROFILE=Profile -e "CTA_ACCOUNT=Create an account so you don't lose your lists" -e "HAVE_ACCOUNT=Already have an account? Login" -e LBL_EMAIL=Email -e LBL_PASSWORD=Password -e LOGIN=Login -e TAB_HOME=Home -e TAB_LIBRARY=Library -e TAB_SOCIAL=Social -e TAB_NEWS=News)
-else
-  V=(-e TAB_PROFILE=Perfil -e "CTA_ACCOUNT=Crear cuenta para no perder tus listas" -e "HAVE_ACCOUNT=¿Ya tienes cuenta? Inicia Sesión" -e "LBL_EMAIL=Correo electrónico" -e "LBL_PASSWORD=Contraseña" -e "LOGIN=Iniciar sesión" -e TAB_HOME=Inicio -e TAB_LIBRARY=Biblioteca -e TAB_SOCIAL=Social -e TAB_NEWS=Noticias)
-fi
+V_ES=(-e TAB_PROFILE=Perfil -e "CTA_ACCOUNT=Crear cuenta para no perder tus listas" -e "HAVE_ACCOUNT=¿Ya tienes cuenta? Inicia Sesión" -e "LBL_EMAIL=Correo electrónico" -e "LBL_PASSWORD=Contraseña" -e "LOGIN=Iniciar sesión" -e TAB_HOME=Inicio -e TAB_LIBRARY=Biblioteca -e TAB_SOCIAL=Social -e TAB_NEWS=Noticias -e "REWIND_BANNER=Tu Rebobinado 2026")
+V_EN=(-e TAB_PROFILE=Profile -e TAB_HOME=Home -e TAB_LIBRARY=Library -e TAB_SOCIAL=Social -e TAB_NEWS=News -e "REWIND_BANNER=Your 2026 Rewind")
+# La app 2.0.9 arranca siempre en español: se entra en español y, para el inglés, se cambia en Ajustes
+V=("${V_ES[@]}")
 M="$HOME/.maestro/bin/maestro"
 F="$GITHUB_WORKSPACE/screenshots/flows"
 for try in 1 2 3; do
@@ -47,6 +46,15 @@ sleep 25
   echo "== fecha"; adb shell date; date -u
   echo "== dns"; adb shell getprop net.dns1
 } > shots/zz_diag.txt 2>&1
+if [ "$L" = en ]; then
+  "$M" test "${V[@]}" "$F/back.yaml" >/dev/null 2>&1 || true
+  "$M" test "${V[@]}" "$F/set_english.yaml" || echo "FLOW_FAILED set_english"
+  V=("${V_EN[@]}")
+  sleep 10
+  "$M" test "${V[@]}" "$F/tab_profile.yaml" >/dev/null 2>&1 || echo "FLOW_FAILED tab_profile"
+  "$M" test "${V[@]}" "$F/open_rewind.yaml" || echo "FLOW_FAILED open_rewind"
+  sleep 15
+fi
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "shots/$1.png"; "$M" hierarchy > "shots/h_$1.json" 2>/dev/null || true; }
 step() { "$M" test "${V[@]}" "$F/$1.yaml" >/dev/null 2>&1 || echo "FLOW_FAILED $1"; }
 # Pasos: nombre de flujo o "shot:nombre"

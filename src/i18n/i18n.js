@@ -4,6 +4,7 @@ import { Platform, NativeModules } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Importar archivos de traducción
+import { getLocales } from 'react-native-localize';
 import es from './languages/es.json';
 import en from './languages/en.json';
 
@@ -12,8 +13,18 @@ const getSystemLanguage = () => {
   try {
     let systemLanguage = 'es'; // Fallback a español por defecto
 
-    if (Platform.OS === 'android') {
-      // Android
+    // Idiomas preferidos del móvil, en orden (el primero que soportemos gana)
+    const fromLocalize = (() => {
+      try {
+        const list = getLocales() || [];
+        const hit = list.find((l) => ['es', 'en'].includes(String(l?.languageCode || '').toLowerCase()));
+        return hit ? String(hit.languageCode).toLowerCase() : null;
+      } catch (e) { return null; }
+    })();
+    if (fromLocalize) {
+      systemLanguage = fromLocalize;
+    } else if (Platform.OS === 'android') {
+      // Android (versiones antiguas de React Native)
       systemLanguage = NativeModules.I18nManager?.localeIdentifier?.substring(0, 2) || 'es';
     } else if (Platform.OS === 'ios') {
       // iOS
