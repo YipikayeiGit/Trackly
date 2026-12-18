@@ -1,0 +1,34 @@
+name: Comprobar Vercel con sesión real
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Cargar configuración (sin mostrarla)
+        env:
+          TRACKLY_SECRETS: ${{ secrets.TRACKLY_SECRETS }}
+        run: |
+          SEC="$RUNNER_TEMP/sec"; mkdir -p "$SEC" && chmod 700 "$SEC"
+          echo "$TRACKLY_SECRETS" | base64 -d | tar xz -C "$SEC"
+          while IFS='=' read -r k v; do
+            [ -z "$k" ] && continue
+            case "$k" in EXPO_PUBLIC_FIREBASE_API_KEY|EXPO_PUBLIC_FIREBASE_PROJECT_ID) echo "::add-mask::$v"; echo "$k=$v" >> "$GITHUB_ENV";; esac
+          done < "$SEC/secrets.env"
+          rm -rf "$SEC"
+      - name: Comprobar
+        working-directory: scripts/admin
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          npm install --no-audit --no-fund >/dev/null
+          node api-check.mjs
