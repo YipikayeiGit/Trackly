@@ -47,13 +47,13 @@ sleep 25
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "shots/$1.png"; "$M" hierarchy > "shots/h_$1.json" 2>/dev/null || true; }
 step() { "$M" test "${V[@]}" "$F/$1.yaml" >/dev/null 2>&1 || echo "FLOW_FAILED $1"; }
 # Pasos: nombre de flujo o "shot:nombre"
-for s in shot:01_rewind rewind_next shot:02_rewind rewind_next shot:03_rewind rewind_next shot:04_rewind rewind_next shot:05_rewind back \
-         tab_home shot:10_inicio scroll shot:11_inicio scroll shot:12_inicio scroll shot:13_inicio \
-         tab_library shot:20_biblioteca scroll shot:21_biblioteca \
+for s in shot:01_rewind rewind_next shot:02_rewind back \
+         tab_home shot:10_inicio scroll shot:11_inicio \
+         tab_library shot:20_biblioteca open_ficha shot:22_ficha 6 scroll shot:23_ficha back \
          tab_social shot:30_social scroll shot:31_social \
          tab_news shot:40_noticias \
          tab_profile shot:50_perfil scroll shot:51_perfil; do
-  case "$s" in shot:*) shot "${s#shot:}";; *) step "$s";; esac
+  case "$s" in shot:*) shot "${s#shot:}";; [0-9]*) sleep "$s";; *) step "$s";; esac
 done
 ls shots
 # Estado final siempre, para depurar (sin contraseñas: el campo va oculto)

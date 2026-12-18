@@ -1,0 +1,5 @@
+appId: com.yipikayei.TrackApp
+---
+- tapOn: "Arcane"
+- waitForAnimationToEnd:
+    timeout: 10000

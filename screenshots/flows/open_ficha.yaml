@@ -1,0 +1,5 @@
+appId: com.yipikayei.TrackApp
+---
+- tapOn: "Breaking Bad"
+- waitForAnimationToEnd:
+    timeout: 10000
