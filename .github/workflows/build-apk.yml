@@ -25,6 +25,10 @@ on:
         description: 'Generar también el AAB para Play Store'
         type: boolean
         default: false
+      emulator:
+        description: 'Generar también una APK x86_64 para el emulador (capturas de la Play Store)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -153,6 +157,37 @@ jobs:
             unzip -p "out/Trackly-v${{ steps.ver.outputs.version }}-playstore.aab" base/assets/app.config | grep -q '"trackly":{"channel":"play"}' \
               || { echo "::error::El AAB no lleva el canal play: a los de Play Store les saldría el aviso de GitHub"; exit 1; }
           fi
+
+      # APK solo para las capturas en el emulador de GitHub (x86_64). Canal "play" para que
+      # no salga el aviso de actualizar. No se publica en la release de la versión.
+      - name: Generar proyecto Android (emulador)
+        if: ${{ inputs.emulator == true }}
+        env:
+          EXPO_PUBLIC_TRACKLY_CHANNEL: play
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Configurar firma (emulador)
+        if: ${{ inputs.emulator == true }}
+        run: python3 scripts/configure-signing.py
+
+      - name: Compilar APK para el emulador
+        if: ${{ inputs.emulator == true }}
+        working-directory: android
+        env:
+          NODE_ENV: production
+          EXPO_PUBLIC_TRACKLY_CHANNEL: play
+        run: |
+          ./gradlew assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=x86_64
+          mkdir -p ../out-emu
+          cp app/build/outputs/apk/release/app-release.apk ../out-emu/Trackly-emulator.apk
+
+      - name: Subir la APK del emulador a la release de capturas
+        if: ${{ inputs.emulator == true }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view capturas >/dev/null 2>&1 || gh release create capturas --prerelease --title "Capturas Play Store" --notes "Capturas reales de la app (cuenta de demostración)."
+          gh release upload capturas out-emu/Trackly-emulator.apk --clobber
 
       - name: Borrar claves del runner
         if: always()

@@ -38,7 +38,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'Trackly-v*.apk' --output trackly.apk "$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')"
+          # APK x86_64 hecha para el emulador (la normal solo trae código ARM)
+          gh release download capturas --repo "$GITHUB_REPOSITORY" --pattern 'Trackly-emulator.apk' --output trackly.apk --clobber
           ls -la trackly.apk
       - name: Maestro
         run: |
