@@ -58,7 +58,7 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           disk-size: 6000M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -change-locale ${{ matrix.lang == 'en' && 'en-US' || 'es-ES' }}
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -change-locale es-ES
           script: ./screenshots/run.sh ${{ matrix.lang }}
       - name: Subir capturas
         env:
