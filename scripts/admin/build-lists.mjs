@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { authFetch } from './vercel-auth.mjs';
 
 const API = 'https://track-all-verce.vercel.app/api/tmdb';
 const LANG = 'es-ES';
@@ -12,7 +13,7 @@ const LANG = 'es-ES';
 const tmdb = async (endpoint, params = {}) => {
   const url = `${API}?endpoint=${encodeURIComponent(endpoint)}&params=${encodeURIComponent(JSON.stringify({ language: LANG, ...params }))}`;
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const r = await fetch(url);
+    const r = await authFetch(url);
     if (r.ok) return r.json();
     if (attempt === 3) throw new Error(`TMDB ${endpoint}: HTTP ${r.status}`);
     await new Promise((res) => setTimeout(res, 1500 * attempt));
@@ -38,7 +39,7 @@ const pages = async (endpoint, params, n) => {
 
 const IGDB = 'https://track-all-verce.vercel.app/api/igdb';
 const igdb = async (query, endpoint = 'games') => {
-  const r = await fetch(IGDB, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'query', endpoint, query }) });
+  const r = await authFetch(IGDB, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'query', endpoint, query }) });
   if (!r.ok) throw new Error(`IGDB: HTTP ${r.status}`);
   return r.json();
 };
@@ -55,7 +56,7 @@ const gbooks = async (params) => {
   // Google Books limita las peticiones seguidas: pausa y reintentos
   for (let attempt = 0; attempt < 4; attempt++) {
     await sleep(350 + attempt * 1500);
-    const r = await fetch(`${BOOKS}?endpoint=${encodeURIComponent('/volumes')}&params=${encodeURIComponent(JSON.stringify(params))}`);
+    const r = await authFetch(`${BOOKS}?endpoint=${encodeURIComponent('/volumes')}&params=${encodeURIComponent(JSON.stringify(params))}`);
     if (r.ok) {
       const j = await r.json();
       if (!j?.error) return j;

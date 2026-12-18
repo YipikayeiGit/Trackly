@@ -28,6 +28,15 @@ jobs:
       - name: Instalar
         working-directory: scripts/admin
         run: npm install --no-audit --no-fund
+      - name: Clave web de Firebase para entrar en Vercel (enmascarada)
+        env:
+          TRACKLY_SECRETS: ${{ secrets.TRACKLY_SECRETS }}
+        run: |
+          SEC="$RUNNER_TEMP/sec"; mkdir -p "$SEC" && chmod 700 "$SEC"
+          echo "$TRACKLY_SECRETS" | base64 -d | tar xz -C "$SEC"
+          v=$(grep '^EXPO_PUBLIC_FIREBASE_API_KEY=' "$SEC/secrets.env" | cut -d= -f2-)
+          echo "::add-mask::$v"; echo "EXPO_PUBLIC_FIREBASE_API_KEY=$v" >> "$GITHUB_ENV"
+          rm -rf "$SEC"
       - name: Publicar notas y Top 100
         working-directory: scripts/admin
         env:

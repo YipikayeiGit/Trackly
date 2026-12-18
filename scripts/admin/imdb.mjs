@@ -8,6 +8,7 @@ import { Readable } from 'node:stream';
 import { createInterface } from 'node:readline';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { authFetch } from './vercel-auth.mjs';
 
 const SHARDS = 64;
 const MIN_VOTES = 500;
@@ -54,7 +55,7 @@ const items = [];
 for (const m of top) {
   try {
     const url = `${API}?endpoint=${encodeURIComponent(`/find/${m.tconst}`)}&params=${encodeURIComponent(JSON.stringify({ external_source: 'imdb_id', language: 'es-ES' }))}`;
-    const d = await (await fetch(url)).json();
+    const d = await (await authFetch(url)).json();
     const x = d?.movie_results?.[0];
     if (x) items.push({ id: x.id, title: String(x.title || m.title).slice(0, 200), year: String(x.release_date || m.year).slice(0, 4), image: x.poster_path || null, imdb: m.rating });
     else console.warn(`  Sin TMDB: ${m.title}`);
