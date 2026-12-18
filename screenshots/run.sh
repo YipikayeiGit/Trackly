@@ -28,7 +28,7 @@ for i in 1 2 3 4 5; do adb install -r "$GITHUB_WORKSPACE/trackly.apk" && break; 
 adb shell getprop persist.sys.locale
 adb shell getprop ro.product.cpu.abilist
 adb shell getprop ro.dalvik.vm.native.bridge
-V_ES=(-e TAB_PROFILE=Perfil -e "CTA_ACCOUNT=Crear cuenta para no perder tus listas" -e "HAVE_ACCOUNT=¿Ya tienes cuenta? Inicia Sesión" -e "LBL_EMAIL=Correo electrónico" -e "LBL_PASSWORD=Contraseña" -e "LOGIN=Iniciar sesión" -e TAB_HOME=Inicio -e TAB_LIBRARY=Biblioteca -e TAB_SOCIAL=Social -e TAB_NEWS=Noticias -e "REWIND_BANNER=Tu Rebobinado 2026")
+V_ES=(-e TAB_PROFILE=Perfil -e "CTA_ACCOUNT=Crear cuenta para no perder tus listas" -e "HAVE_ACCOUNT=(¿Ya tienes cuenta\\? Inicia Sesión|Already have an account\\? Login)" -e "LBL_EMAIL=(Correo electrónico|Email)" -e "LBL_PASSWORD=(Contraseña|Password)" -e "LOGIN=(Iniciar sesión|Login)" -e TAB_HOME=Inicio -e TAB_LIBRARY=Biblioteca -e TAB_SOCIAL=Social -e TAB_NEWS=Noticias -e "REWIND_BANNER=Tu Rebobinado 2026")
 V_EN=(-e TAB_PROFILE=Profile -e TAB_HOME=Home -e TAB_LIBRARY=Library -e TAB_SOCIAL=Social -e TAB_NEWS=News -e "REWIND_BANNER=Your 2026 Rewind")
 # La app 2.0.9 arranca siempre en español: se entra en español y, para el inglés, se cambia en Ajustes
 V=("${V_ES[@]}")
