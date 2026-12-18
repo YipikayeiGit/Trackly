@@ -60,3 +60,4 @@ secrets/
 # Carpetas nativas: se generan en la compilación (expo prebuild)
 /android
 /ios
+tests/rules/package-lock.json

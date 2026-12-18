@@ -1,3 +1,3 @@
-Trackly 2.0.8
+Trackly 2.0.9
 
-Nuevo: Tráilers del momento en el Inicio. Comentarios de amigos dentro de la carátula y hasta 5 comentarios en Social.
+Amigos: al aceptar una solicitud ya podéis dar me gusta y comentar al momento. Aviso de solicitudes pendientes en Social. Más seguridad en tus datos.
