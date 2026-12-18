@@ -13,12 +13,11 @@ wait_ready() {
   done
 }
 wait_ready
-if [ "$L" = en ]; then
-  # Idioma del sistema en inglés (la app lo toma del sistema)
-  adb root >/dev/null; sleep 3; adb wait-for-device
-  adb shell "setprop persist.sys.locale en-US; setprop ctl.restart zygote"
-  sleep 20; wait_ready
-fi
+# Idioma del sistema (la app lo toma de ahí)
+LOC=$([ "$L" = en ] && echo en-US || echo es-ES)
+adb root >/dev/null; sleep 3; adb wait-for-device
+adb shell "setprop persist.sys.locale $LOC; setprop ctl.restart zygote"
+sleep 25; wait_ready
 sleep 10
 adb shell wm size 1080x1920
 adb shell wm density 420
