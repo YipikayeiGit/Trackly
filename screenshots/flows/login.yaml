@@ -1,0 +1,25 @@
+# Entra con la cuenta demo (la app arranca como invitado en una instalación nueva)
+appId: com.yipikayei.TrackApp
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ${TAB_PROFILE}
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: shots/dbg_01_guest
+- tapOn: ${TAB_PROFILE}
+- waitForAnimationToEnd
+- takeScreenshot: shots/dbg_02_profile
+- tapOn: ${CTA_ACCOUNT}
+- waitForAnimationToEnd
+- takeScreenshot: shots/dbg_03_register
+- tapOn: ${HAVE_ACCOUNT}
+- waitForAnimationToEnd
+- takeScreenshot: shots/dbg_04_login
+- tapOn: ${LBL_EMAIL}
+- inputText: ${EMAIL}
+- tapOn: ${LBL_PASSWORD}
+- inputText: ${PASSWORD}
+- hideKeyboard
+- takeScreenshot: shots/dbg_05_filled

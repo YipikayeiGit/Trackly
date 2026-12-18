@@ -1,0 +1,77 @@
+name: Capturas para la Play Store
+
+# Solo a mano. Prepara las cuentas demo, arranca un móvil Android emulado con la APK
+# de la última release, recorre la app y sube las capturas a la release "capturas".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      # De una en una: cada ejecución pone una contraseña nueva a la cuenta demo
+      max-parallel: 1
+      matrix:
+        lang: [es, en]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Cuentas demo (contraseña nueva en cada ejecución, enmascarada)
+        working-directory: scripts/admin
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          npm install --no-audit --no-fund
+          node demo-seed.mjs
+      - name: APK de la última release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'Trackly-v*.apk' --output trackly.apk "$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')"
+          ls -la trackly.apk
+      - name: Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulador y recorrido
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -change-locale ${{ matrix.lang == 'en' && 'en-US' || 'es-ES' }}
+          script: ./screenshots/run.sh ${{ matrix.lang }}
+      - name: Subir capturas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out/${{ matrix.lang }}/shots
+          for f in *; do mv "$f" "${{ matrix.lang }}_$f"; done
+          gh release view capturas --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create capturas --repo "$GITHUB_REPOSITORY" --prerelease --title "Capturas Play Store" --notes "Capturas reales de la app (cuenta de demostración)."
+          gh release upload capturas --repo "$GITHUB_REPOSITORY" --clobber ./*
+      - name: Cambiar otra vez la contraseña demo
+        if: always()
+        working-directory: scripts/admin
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ROTATE_ONLY: '1'
+        run: node demo-seed.mjs
