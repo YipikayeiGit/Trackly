@@ -37,6 +37,13 @@ M="$HOME/.maestro/bin/maestro"
 F="$GITHUB_WORKSPACE/screenshots/flows"
 "$M" test "${V[@]}" -e "EMAIL=$DEMO_EMAIL" -e "PASSWORD=$DEMO_PASSWORD" "$F/login.yaml" || echo "FLOW_FAILED login"
 sleep 25
+# Diagnóstico de red y de la app
+{
+  echo "== ping"; adb shell ping -c 2 -W 3 track-all-verce.vercel.app 2>&1 | tail -3
+  adb shell ping -c 2 -W 3 firestore.googleapis.com 2>&1 | tail -3
+  echo "== fecha"; adb shell date; date -u
+  echo "== dns"; adb shell getprop net.dns1
+} > shots/zz_diag.txt 2>&1
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "shots/$1.png"; "$M" hierarchy > "shots/h_$1.json" 2>/dev/null || true; }
 step() { "$M" test "${V[@]}" "$F/$1.yaml" >/dev/null 2>&1 || echo "FLOW_FAILED $1"; }
 # Pasos: nombre de flujo o "shot:nombre"
@@ -52,6 +59,6 @@ ls shots
 # Estado final siempre, para depurar (sin contraseñas: el campo va oculto)
 adb exec-out screencap -p > shots/zz_final.png
 "$HOME/.maestro/bin/maestro" hierarchy > shots/zz_hierarchy.json 2>/dev/null || true
-{ adb logcat -d -b crash; adb logcat -d -s AndroidRuntime:E ReactNativeJS:V | tail -300; } | grep -v -i "password\|contraseña" > shots/zz_logcat.txt || true
+{ adb logcat -d -b crash; P=$(adb shell pidof com.yipikayei.TrackApp | tr -d '\r'); [ -n "$P" ] && adb logcat -d --pid="$P" | grep -iE "ReactNativeJS|firestore|firebase|fetch|network|error|warn" | tail -400; } | grep -v -i "password\|contraseña" > shots/zz_logcat.txt || true
 find shots -size 0 -delete
 exit 0

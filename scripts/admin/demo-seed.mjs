@@ -35,6 +35,11 @@ const ensureUser = async ({ email, name }) => {
 if (process.env.ROTATE_ONLY) {
   for (const p of Object.values(PEOPLE)) {
     const u = await auth.getUserByEmail(p.email).catch(() => null);
+    if (u) {
+      const d = (await db.doc(`users/${u.uid}`).get()).data() || {};
+      const n = (k) => (Array.isArray(d[k]) ? d[k].length : 'no');
+      console.log(`${p.name}: pelis ${n('watchedMovies')} · series ${n('watchedTVShows')} · juegos ${n('playedGames')} · libros ${n('readBooks')} · amigos ${n('friends')}`);
+    }
     if (u) await auth.updateUser(u.uid, { password: randomBytes(24).toString('base64url') });
   }
   console.log('Contraseñas demo cambiadas');
