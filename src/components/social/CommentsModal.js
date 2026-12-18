@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { auth } from '../../config/firebase';
 import { C, relativeTime } from '../../config/theme';
-import { getComments, addComment, deleteComment, isNotFriendYet } from '../../services/socialService';
+import { getComments, addComment, deleteComment, isNotFriendYet, syncFriendships } from '../../services/socialService';
 import Avatar from './Avatar';
 import { tr } from '../../i18n/tr';
 
@@ -43,7 +43,16 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
     if (!clean || sending) return;
     setSending(true);
     try {
-      const c = await addComment(activity.aid, activity.ownerId, clean, { ownerName: activity.ownerName || '', title: activity.title || '', image: activity.image || null, type: activity.type || null });
+      const meta = { ownerName: activity.ownerName || '', title: activity.title || '', image: activity.image || null, type: activity.type || null };
+      let c;
+      try {
+        c = await addComment(activity.aid, activity.ownerId, clean, meta);
+      } catch (e) {
+        // Amistad aceptada con una versión anterior: se completa ahora y se reintenta
+        if (!isNotFriendYet(e)) throw e;
+        await syncFriendships(true);
+        c = await addComment(activity.aid, activity.ownerId, clean, meta);
+      }
       if (c) {
         setComments((prev) => [...prev, c]);
         setText('');
@@ -51,7 +60,7 @@ export default function CommentsModal({ visible, activity, onClose, onChanged })
       }
     } catch (e) {
       if (isNotFriendYet(e)) {
-        Alert.alert(tr('Aún no podéis interactuar'), tr('{0} tiene que abrir Trackly para completar la amistad. Después podrás dar me gusta y comentar.', [activity.ownerName || tr('Tu amigo')]));
+        Alert.alert(tr('No se pudo guardar'), tr('No sois amigos con {0} en este momento. Revisa la solicitud en Amigos.', [activity.ownerName || tr('Tu amigo')]));
       } else {
         Alert.alert(tr("No se pudo comentar"), tr("Comprueba tu conexión e inténtalo de nuevo."));
       }

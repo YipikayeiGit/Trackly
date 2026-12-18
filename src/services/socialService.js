@@ -3,7 +3,7 @@
 import { auth, db } from '../config/firebase';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where,
-  orderBy, limit, serverTimestamp, increment, arrayUnion, arrayRemove,
+  orderBy, limit, serverTimestamp, increment, arrayUnion, arrayRemove, writeBatch,
 } from 'firebase/firestore';
 import { getUserSnap, searchUsers } from './userDirectory';
 export { searchUsers };
@@ -200,14 +200,35 @@ export const syncFriendships = async (force = false) => {
 // Error de Firebase por falta de permiso (la otra persona aún no me tiene como amigo)
 export const isNotFriendYet = (e) => e?.code === 'permission-denied' || /permission/i.test(String(e?.message || ''));
 
-// Las solicitudes que envié y ya aceptaron: añadir a esa persona a mis amigos
+// Amistad compartida entre dos personas: id {menor}_{mayor}. Con ella los dos pueden
+// verse e interactuar desde el momento en que se acepta, sin esperar a que el otro abra la app.
+const pairOf = (a, b) => (a < b ? [a, b] : [b, a]);
+const friendshipRef = (a, b) => doc(db, 'friendships', pairOf(a, b).join('_'));
+const friendshipData = (a, b, requestId) => ({ members: pairOf(a, b), requestId, createdAt: serverTimestamp() });
+
+// Pone al día la amistad en mi lado: añade a mis amigos a quien aceptó (o acepté) y crea la
+// amistad compartida que falte (solicitudes aceptadas con versiones anteriores de la app)
 export const syncAcceptedRequests = async () => {
   const u = me();
   if (!u || u.isAnonymous) return 0;
-  const acc = await getDocs(query(collection(db, 'friendRequests'), where('senderId', '==', u.uid), where('status', '==', 'aceptada')));
+  const [sent, received, fships] = await Promise.all([
+    getDocs(query(collection(db, 'friendRequests'), where('senderId', '==', u.uid), where('status', '==', 'aceptada'))),
+    getDocs(query(collection(db, 'friendRequests'), where('receiverId', '==', u.uid), where('status', '==', 'aceptada'))),
+    getDocs(query(collection(db, 'friendships'), where('members', 'array-contains', u.uid))).catch(() => null),
+  ]);
+  const have = new Set((fships?.docs || []).map((d) => d.id));
+  const accepted = [
+    ...sent.docs.map((d) => ({ id: d.id, other: d.data().receiverId })),
+    ...received.docs.map((d) => ({ id: d.id, other: d.data().senderId })),
+  ].filter((x) => typeof x.other === 'string' && x.other && x.other !== u.uid);
+  if (fships) {
+    await Promise.all(accepted
+      .filter((x) => !have.has(pairOf(u.uid, x.other).join('_')))
+      .map((x) => setDoc(friendshipRef(u.uid, x.other), friendshipData(u.uid, x.other, x.id)).catch(() => {})));
+  }
   const mine = await getMyDoc(true);
-  const have = new Set(Array.isArray(mine?.friends) ? mine.friends : []);
-  const add = acc.docs.map((d) => d.data().receiverId).filter((x) => x && !have.has(x));
+  const list = new Set(Array.isArray(mine?.friends) ? mine.friends : []);
+  const add = [...new Set(accepted.map((x) => x.other))].filter((x) => !list.has(x));
   if (add.length) {
     await updateDoc(doc(db, 'users', u.uid), { friends: arrayUnion(...add) });
     invalidateFriends();
@@ -228,6 +249,7 @@ export const sendFriendRequest = async (userId) => {
   const mineQ = await getDocs(query(collection(db, 'friendRequests'), where('senderId', '==', u.uid), where('receiverId', '==', userId)));
   const prev = mineQ.docs[0]?.data();
   if (prev?.status === 'aceptada') {
+    await setDoc(friendshipRef(u.uid, userId), friendshipData(u.uid, userId, mineQ.docs[0].id)).catch(() => {});
     await updateDoc(doc(db, 'users', u.uid), { friends: arrayUnion(userId) });
     invalidateFriends();
     return 'friends';
@@ -237,10 +259,21 @@ export const sendFriendRequest = async (userId) => {
   return 'sent';
 };
 
+// Aceptar: la solicitud, la amistad compartida y mi lista, todo a la vez.
+// Desde ese momento los dos podemos ver lo del otro, dar me gusta y comentar.
 export const acceptFriendRequest = async (requestId, senderId) => {
   const u = me();
-  await updateDoc(doc(db, 'friendRequests', requestId), { status: 'aceptada', updatedAt: serverTimestamp() });
-  await updateDoc(doc(db, 'users', u.uid), { friends: arrayUnion(senderId) });
+  const b = writeBatch(db);
+  b.update(doc(db, 'friendRequests', requestId), { status: 'aceptada', updatedAt: serverTimestamp() });
+  b.set(friendshipRef(u.uid, senderId), friendshipData(u.uid, senderId, requestId));
+  b.update(doc(db, 'users', u.uid), { friends: arrayUnion(senderId) });
+  try {
+    await b.commit();
+  } catch (e) {
+    // Si las reglas nuevas aún no están publicadas, se acepta como antes
+    await updateDoc(doc(db, 'friendRequests', requestId), { status: 'aceptada', updatedAt: serverTimestamp() });
+    await updateDoc(doc(db, 'users', u.uid), { friends: arrayUnion(senderId) });
+  }
   invalidateFriends();
 };
 
@@ -252,9 +285,17 @@ export const cancelFriendRequest = async (requestId) => {
   await deleteDoc(doc(db, 'friendRequests', requestId));
 };
 
+// Quitar amigo: se rompe la amistad compartida y se borran las solicitudes entre los dos,
+// para que no vuelva a aparecer sola al sincronizar
 export const removeFriend = async (userId) => {
   const u = me();
   await updateDoc(doc(db, 'users', u.uid), { friends: arrayRemove(userId) });
+  await deleteDoc(friendshipRef(u.uid, userId)).catch(() => {});
+  const [a, b] = await Promise.all([
+    getDocs(query(collection(db, 'friendRequests'), where('senderId', '==', u.uid), where('receiverId', '==', userId))).catch(() => null),
+    getDocs(query(collection(db, 'friendRequests'), where('receiverId', '==', u.uid), where('senderId', '==', userId))).catch(() => null),
+  ]);
+  await Promise.all([...(a?.docs || []), ...(b?.docs || [])].map((d) => deleteDoc(d.ref).catch(() => {})));
   invalidateFriends();
 };
 

@@ -5,7 +5,7 @@ import {
   initializeTestEnvironment, assertSucceeds, assertFails,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, addDoc, orderBy,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, addDoc, orderBy, writeBatch,
 } from 'firebase/firestore';
 
 let env;
@@ -180,4 +180,47 @@ test('denuncias y puntos', async () => {
   await assertFails(getDocs(collection(db('bob'), 'reports')));
   await assertSucceeds(getDoc(doc(db('carol'), 'gamification/alice')));
   await assertFails(setDoc(doc(db('alice'), 'gamification/alice'), { points: 999999 }));
+});
+
+test('amistad: al aceptar, los dos pueden interactuar al momento aunque el otro no haya abierto la app', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const a = ctx.firestore();
+    await setDoc(doc(a, 'users/dave'), { displayName: 'Dave', friends: [] }); // aún no tiene a Frank
+    await setDoc(doc(a, 'users/frank'), { displayName: 'Frank', friends: [] });
+    await setDoc(doc(a, 'friendRequests/rDF'), { senderId: 'dave', receiverId: 'frank', status: 'pendiente' });
+    await setDoc(doc(a, 'friendRequests/rDE'), { senderId: 'dave', receiverId: 'eve', status: 'pendiente' });
+  });
+  const frank = db('frank');
+  // Con la solicitud aún pendiente no se puede crear la amistad (ni el que la envía)
+  await assertFails(setDoc(doc(db('dave'), 'friendships/dave_frank'), { members: ['dave', 'frank'], requestId: 'rDF' }));
+  // Frank acepta: solicitud, amistad y su lista, todo a la vez
+  const b = writeBatch(frank);
+  b.update(doc(frank, 'friendRequests/rDF'), { status: 'aceptada' });
+  b.set(doc(frank, 'friendships/dave_frank'), { members: ['dave', 'frank'], requestId: 'rDF' });
+  b.update(doc(frank, 'users/frank'), { friends: ['dave'] });
+  await assertSucceeds(b.commit());
+  // Frank ya puede ver a Dave, darle me gusta y comentar, aunque Dave no le tenga en su lista
+  await assertSucceeds(getDoc(doc(frank, 'users/dave')));
+  await assertSucceeds(setDoc(doc(frank, 'reactions/dave_movie_1'), { ownerId: 'dave', likes: ['frank'], commentCount: 0 }));
+  await assertSucceeds(addDoc(collection(frank, 'reactions/dave_movie_1/comments'), { authorId: 'frank', authorName: 'Frank', authorPhoto: null, text: 'hola' }));
+  // Y Dave igual con lo de Frank
+  await assertSucceeds(setDoc(doc(db('dave'), 'reactions/frank_movie_2'), { ownerId: 'frank', likes: ['dave'], commentCount: 0 }));
+  // Ambos leen la amistad; un tercero no
+  await assertSucceeds(getDoc(doc(db('dave'), 'friendships/dave_frank')));
+  await assertFails(getDoc(doc(db('eve'), 'friendships/dave_frank')));
+  // Nadie se inventa amistades: sin solicitud aceptada, con id desordenado o con otra persona
+  await assertFails(setDoc(doc(db('eve'), 'friendships/alice_eve'), { members: ['alice', 'eve'], requestId: 'r1' }));
+  await assertFails(setDoc(doc(db('eve'), 'friendships/dave_eve'), { members: ['dave', 'eve'], requestId: 'rDE' }));
+  await assertFails(setDoc(doc(db('eve'), 'friendships/eve_frank'), { members: ['eve', 'frank'], requestId: 'rDF' }));
+  await assertFails(setDoc(doc(db('dave'), 'friendships/frank_dave'), { members: ['frank', 'dave'], requestId: 'rDF' }));
+  // Quien envió la solicitud no puede aceptarla él mismo
+  await assertFails(updateDoc(doc(db('dave'), 'friendRequests/rDE'), { status: 'aceptada' }));
+  // Cualquiera de los dos rompe la amistad, y entonces se corta el acceso
+  await assertFails(deleteDoc(doc(db('eve'), 'friendships/dave_frank')));
+  const r = writeBatch(frank);
+  r.delete(doc(frank, 'friendships/dave_frank'));
+  r.update(doc(frank, 'users/frank'), { friends: [] });
+  await assertSucceeds(r.commit());
+  await assertFails(setDoc(doc(db('dave'), 'reactions/frank_movie_3'), { ownerId: 'frank', likes: ['dave'], commentCount: 0 }));
+  await assertFails(setDoc(doc(frank, 'reactions/dave_movie_4'), { ownerId: 'dave', likes: ['frank'], commentCount: 0 }));
 });

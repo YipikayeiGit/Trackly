@@ -128,10 +128,9 @@ export default function FeedScreen({ navigation }) {
     setReactions((prev) => ({ ...prev, ...r }));
   };
 
-  // La otra persona aún no me tiene en su lista: la amistad se completa cuando abra Trackly
   const notFriendYetAlert = (a, e) => {
     if (!isNotFriendYet(e)) return;
-    Alert.alert(tr('Aún no podéis interactuar'), tr('{0} tiene que abrir Trackly para completar la amistad. Después podrás dar me gusta y comentar.', [a.ownerName || tr('Tu amigo')]));
+    Alert.alert(tr('No se pudo guardar'), tr('No sois amigos con {0} en este momento. Revisa la solicitud en Amigos.', [a.ownerName || tr('Tu amigo')]));
   };
 
   const like = async (a) => {
@@ -141,7 +140,14 @@ export default function FeedScreen({ navigation }) {
     const likes = liked ? cur.likes.filter((x) => x !== uid) : [...(cur.likes || []), uid];
     setReactions((prev) => ({ ...prev, [a.aid]: { ...cur, likes } }));
     try {
-      await toggleLike(a.aid, a.ownerId, !liked);
+      try {
+        await toggleLike(a.aid, a.ownerId, !liked);
+      } catch (e) {
+        // Amistad aceptada con una versión anterior: se completa ahora y se reintenta
+        if (!isNotFriendYet(e)) throw e;
+        await syncFriendships(true);
+        await toggleLike(a.aid, a.ownerId, !liked);
+      }
     } catch (e) {
       setReactions((prev) => ({ ...prev, [a.aid]: cur }));
       notFriendYetAlert(a, e);
