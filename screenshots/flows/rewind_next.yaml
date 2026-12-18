@@ -1,0 +1,6 @@
+appId: com.yipikayei.TrackApp
+---
+- tapOn:
+    point: "80%,55%"
+- waitForAnimationToEnd:
+    timeout: 10000

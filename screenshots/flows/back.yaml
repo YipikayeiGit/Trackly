@@ -1,0 +1,5 @@
+appId: com.yipikayei.TrackApp
+---
+- back
+- waitForAnimationToEnd:
+    timeout: 10000

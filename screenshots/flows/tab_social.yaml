@@ -1,0 +1,5 @@
+appId: com.yipikayei.TrackApp
+---
+- tapOn: ${TAB_SOCIAL}
+- waitForAnimationToEnd:
+    timeout: 10000

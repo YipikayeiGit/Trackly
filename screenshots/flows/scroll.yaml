@@ -1,0 +1,8 @@
+appId: com.yipikayei.TrackApp
+---
+- swipe:
+    start: "50%,78%"
+    end: "50%,28%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 10000

@@ -2,5 +2,4 @@ appId: com.yipikayei.TrackApp
 ---
 - tapOn: ${TAB_NEWS}
 - waitForAnimationToEnd:
-    timeout: 15000
-- takeScreenshot: ${SHOTS}/s6_noticias_1
+    timeout: 10000

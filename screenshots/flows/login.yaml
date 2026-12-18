@@ -7,23 +7,18 @@ appId: com.yipikayei.TrackApp
     visible: ${TAB_PROFILE}
     timeout: 90000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/dbg_01_guest
 - tapOn: ${TAB_PROFILE}
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/dbg_02_profile
 - tapOn: ${CTA_ACCOUNT}
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/dbg_03_register
 - tapOn: ${HAVE_ACCOUNT}
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/dbg_04_login
 - tapOn: ${LBL_EMAIL}
 - inputText: ${EMAIL}
 - hideKeyboard
 - tapOn: ${LBL_PASSWORD}
 - inputText: ${PASSWORD}
 - hideKeyboard
-- takeScreenshot: ${SHOTS}/dbg_05_filled
 - tapOn:
     text: ${LOGIN}
     index: 0
