@@ -1,0 +1,11 @@
+appId: com.yipikayei.TrackApp
+---
+- tapOn: ${TAB_SOCIAL}
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: shots/s4_social_1
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+- waitForAnimationToEnd
+- takeScreenshot: shots/s4_social_2

@@ -26,15 +26,26 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 for i in 1 2 3 4 5; do adb install -r "$GITHUB_WORKSPACE/trackly.apk" && break; sleep 15; wait_ready; done
 adb shell getprop persist.sys.locale
+adb shell getprop ro.product.cpu.abilist
+adb shell getprop ro.dalvik.vm.native.bridge
 if [ "$L" = en ]; then
-  V=(-e TAB_PROFILE=Profile -e "CTA_ACCOUNT=Create an account so you don't lose your lists" -e "HAVE_ACCOUNT=Already have an account? Login" -e LBL_EMAIL=Email -e LBL_PASSWORD=Password -e LOGIN=Login)
+  V=(-e TAB_PROFILE=Profile -e "CTA_ACCOUNT=Create an account so you don't lose your lists" -e "HAVE_ACCOUNT=Already have an account? Login" -e LBL_EMAIL=Email -e LBL_PASSWORD=Password -e LOGIN=Login -e TAB_HOME=Home -e TAB_LIBRARY=Library -e TAB_SOCIAL=Social -e TAB_NEWS=News)
 else
-  V=(-e TAB_PROFILE=Perfil -e "CTA_ACCOUNT=Crear cuenta para no perder tus listas" -e "HAVE_ACCOUNT=¿Ya tienes cuenta? Inicia Sesión" -e "LBL_EMAIL=Correo electrónico" -e "LBL_PASSWORD=Contraseña" -e "LOGIN=Iniciar sesión")
+  V=(-e TAB_PROFILE=Perfil -e "CTA_ACCOUNT=Crear cuenta para no perder tus listas" -e "HAVE_ACCOUNT=¿Ya tienes cuenta? Inicia Sesión" -e "LBL_EMAIL=Correo electrónico" -e "LBL_PASSWORD=Contraseña" -e "LOGIN=Iniciar sesión" -e TAB_HOME=Inicio -e TAB_LIBRARY=Biblioteca -e TAB_SOCIAL=Social -e TAB_NEWS=Noticias)
 fi
-"$HOME/.maestro/bin/maestro" test "${V[@]}" -e "EMAIL=$DEMO_EMAIL" -e "PASSWORD=$DEMO_PASSWORD" "$GITHUB_WORKSPACE/screenshots/flows/login.yaml" || echo "FLOW_FAILED"
+M="$HOME/.maestro/bin/maestro"
+F="$GITHUB_WORKSPACE/screenshots/flows"
+"$M" test "${V[@]}" -e "EMAIL=$DEMO_EMAIL" -e "PASSWORD=$DEMO_PASSWORD" "$F/login.yaml" || echo "FLOW_FAILED login"
+sleep 20
+adb exec-out screencap -p > shots/dbg_06_after_login.png
+"$M" hierarchy > shots/h_after_login.json 2>/dev/null || true
+for st in s1_rewind s2_inicio s3_biblioteca s4_social s5_perfil s6_noticias; do
+  "$M" test "${V[@]}" "$F/$st.yaml" || echo "FLOW_FAILED $st"
+  "$M" hierarchy > "shots/h_$st.json" 2>/dev/null || true
+done
 # Estado final siempre, para depurar (sin contraseñas: el campo va oculto)
 adb exec-out screencap -p > shots/zz_final.png
 "$HOME/.maestro/bin/maestro" hierarchy > shots/zz_hierarchy.json 2>/dev/null || true
-adb logcat -d -s ReactNativeJS:V | tail -300 | grep -v -i "password\|contraseña" > shots/zz_logcat.txt || true
+{ adb logcat -d -b crash; adb logcat -d -s AndroidRuntime:E ReactNativeJS:V | tail -300; } | grep -v -i "password\|contraseña" > shots/zz_logcat.txt || true
 find shots -size 0 -delete
 exit 0

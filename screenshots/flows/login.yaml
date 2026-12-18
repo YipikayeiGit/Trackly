@@ -23,3 +23,9 @@ appId: com.yipikayei.TrackApp
 - inputText: ${PASSWORD}
 - hideKeyboard
 - takeScreenshot: shots/dbg_05_filled
+- tapOn:
+    text: ${LOGIN}
+    index: 0
+- extendedWaitUntil:
+    notVisible: ${LBL_PASSWORD}
+    timeout: 60000
