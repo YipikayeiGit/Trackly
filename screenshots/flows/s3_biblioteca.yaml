@@ -3,9 +3,9 @@ appId: com.yipikayei.TrackApp
 - tapOn: ${TAB_LIBRARY}
 - waitForAnimationToEnd:
     timeout: 15000
-- takeScreenshot: shots/s3_biblioteca_1
+- takeScreenshot: ${SHOTS}/s3_biblioteca_1
 - swipe:
     start: "50%,75%"
     end: "50%,30%"
 - waitForAnimationToEnd
-- takeScreenshot: shots/s3_biblioteca_2
+- takeScreenshot: ${SHOTS}/s3_biblioteca_2

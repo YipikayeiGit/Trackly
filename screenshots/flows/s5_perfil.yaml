@@ -3,9 +3,9 @@ appId: com.yipikayei.TrackApp
 - tapOn: ${TAB_PROFILE}
 - waitForAnimationToEnd:
     timeout: 15000
-- takeScreenshot: shots/s5_perfil_1
+- takeScreenshot: ${SHOTS}/s5_perfil_1
 - swipe:
     start: "50%,75%"
     end: "50%,30%"
 - waitForAnimationToEnd
-- takeScreenshot: shots/s5_perfil_2
+- takeScreenshot: ${SHOTS}/s5_perfil_2

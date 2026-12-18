@@ -35,16 +35,17 @@ else
 fi
 M="$HOME/.maestro/bin/maestro"
 F="$GITHUB_WORKSPACE/screenshots/flows"
-"$M" test "${V[@]}" -e "EMAIL=$DEMO_EMAIL" -e "PASSWORD=$DEMO_PASSWORD" "$F/login.yaml" || echo "FLOW_FAILED login"
+"$M" test "${V[@]}" -e "SHOTS=$OUT/shots" -e "EMAIL=$DEMO_EMAIL" -e "PASSWORD=$DEMO_PASSWORD" "$F/login.yaml" || echo "FLOW_FAILED login"
 sleep 20
 adb exec-out screencap -p > shots/dbg_06_after_login.png
 "$M" hierarchy > shots/h_after_login.json 2>/dev/null || true
 for st in s1_rewind s2_inicio s3_biblioteca s4_social s5_perfil s6_noticias; do
-  "$M" test "${V[@]}" "$F/$st.yaml" || echo "FLOW_FAILED $st"
+  "$M" test "${V[@]}" -e "SHOTS=$OUT/shots" "$F/$st.yaml" || echo "FLOW_FAILED $st"
   "$M" hierarchy > "shots/h_$st.json" 2>/dev/null || true
 done
 # Maestro guarda las capturas junto a los flujos: se recogen todas aquí
-find "$GITHUB_WORKSPACE/screenshots" -name '*.png' -newer "$GITHUB_WORKSPACE/trackly.apk" -exec mv {} shots/ \; 2>/dev/null || true
+find "$GITHUB_WORKSPACE/screenshots" "$HOME/.maestro" -name '*.png' -newer "$GITHUB_WORKSPACE/trackly.apk" -not -path "$OUT/*" -exec cp {} shots/ \; 2>/dev/null || true
+ls shots
 # Estado final siempre, para depurar (sin contraseñas: el campo va oculto)
 adb exec-out screencap -p > shots/zz_final.png
 "$HOME/.maestro/bin/maestro" hierarchy > shots/zz_hierarchy.json 2>/dev/null || true

@@ -2,22 +2,22 @@ appId: com.yipikayei.TrackApp
 ---
 - waitForAnimationToEnd:
     timeout: 15000
-- takeScreenshot: shots/rewind_1
+- takeScreenshot: ${SHOTS}/rewind_1
 - tapOn:
     point: "80%,55%"
 - waitForAnimationToEnd
-- takeScreenshot: shots/rewind_2
+- takeScreenshot: ${SHOTS}/rewind_2
 - tapOn:
     point: "80%,55%"
 - waitForAnimationToEnd
-- takeScreenshot: shots/rewind_3
+- takeScreenshot: ${SHOTS}/rewind_3
 - tapOn:
     point: "80%,55%"
 - waitForAnimationToEnd
-- takeScreenshot: shots/rewind_4
+- takeScreenshot: ${SHOTS}/rewind_4
 - tapOn:
     point: "80%,55%"
 - waitForAnimationToEnd
-- takeScreenshot: shots/rewind_5
+- takeScreenshot: ${SHOTS}/rewind_5
 - back
 - waitForAnimationToEnd
