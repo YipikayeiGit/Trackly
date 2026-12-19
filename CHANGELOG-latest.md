@@ -1,3 +1,3 @@
-Trackly 2.1.0
+Trackly 2.1.1
 
-Zap TV: conecta la app de la tele (Ajustes › Zap TV). Lo que veas en Zap llega a la bandeja «Visto en Zap TV» y tú decides qué es tuyo: «Lo he visto yo», «No es mío» o «Ignorar siempre». Las series pasan a Viendo con sus capítulos marcados. Nuevo: Tu lista Zap, la misma «Mi lista» de la tele, que se cambia desde las dos apps con el botón de Zap de cada ficha.
+La ficha ya no repite el bloque de Zap TV en «Dónde verla»: se añade a Tu lista Zap con el botón de Zap de arriba.

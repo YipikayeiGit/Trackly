@@ -24,7 +24,6 @@ import { Stars, StarsView, SectionHeader, PosterCard, Poster } from '../../compo
 import { tr, locale } from '../../i18n/tr';
 import { useZap, addToZapList, removeFromZapList, zapKey } from '../../services/zapService';
 import ZapIcon from '../../components/zap/ZapIcon';
-import { srcText } from '../zap/ZapListScreen';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 
@@ -558,23 +557,6 @@ export default function FichaScreen({ navigation, route, type }) {
         {d && (d.providers?.length || steamUrl) ? (
           <>
             <SectionHeader title={type === 'game' ? tr("Dónde conseguirlo") : tr("Dónde verla")} />
-            {zapOk ? (
-              <View style={styles.zapCard}>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <ZapIcon size={44} />
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={styles.zapCardTitle}>{tr("Tu Zap TV")}</Text>
-                    <Text style={[styles.zapCardSub, { color: zapItem?.src ? C.green : zapItem ? C.gold : C.muted }]}>
-                      {zapItem ? (zapItem.src ? srcText(zapItem.src) : tr("En Tu lista Zap · sin fuentes todavía")) : tr("Añádela y te sale en la tele; si aún no está, te avisamos cuando llegue")}
-                    </Text>
-                  </View>
-                </View>
-                <TouchableOpacity style={[styles.zapCardBtn, zapItem && styles.zapCardBtnOn]} onPress={toggleZap}>
-                  <MaterialIcons name={zapItem ? 'check' : 'add'} size={17} color={zapItem ? '#7FD483' : C.text} />
-                  <Text style={[styles.zapCardBtnText, zapItem && { color: '#7FD483' }]}>{zapItem ? tr("En Tu lista Zap") : tr("Añadir a Tu lista Zap")}</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
               {(d.providers || []).map((p) => (
                 <TouchableOpacity key={p.id} style={styles.provider} onPress={() => p.url && Linking.openURL(p.url).catch(() => {})}>
@@ -593,23 +575,6 @@ export default function FichaScreen({ navigation, route, type }) {
         ) : d && (type === 'movie' || type === 'tv') ? (
           <>
             <SectionHeader title={tr("Dónde verla")} />
-            {zapOk ? (
-              <View style={styles.zapCard}>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <ZapIcon size={44} />
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={styles.zapCardTitle}>{tr("Tu Zap TV")}</Text>
-                    <Text style={[styles.zapCardSub, { color: zapItem?.src ? C.green : zapItem ? C.gold : C.muted }]}>
-                      {zapItem ? (zapItem.src ? srcText(zapItem.src) : tr("En Tu lista Zap · sin fuentes todavía")) : tr("Añádela y te sale en la tele; si aún no está, te avisamos cuando llegue")}
-                    </Text>
-                  </View>
-                </View>
-                <TouchableOpacity style={[styles.zapCardBtn, zapItem && styles.zapCardBtnOn]} onPress={toggleZap}>
-                  <MaterialIcons name={zapItem ? 'check' : 'add'} size={17} color={zapItem ? '#7FD483' : C.text} />
-                  <Text style={[styles.zapCardBtnText, zapItem && { color: '#7FD483' }]}>{zapItem ? tr("En Tu lista Zap") : tr("Añadir a Tu lista Zap")}</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
             <Text style={[styles.subText, { marginHorizontal: 16 }]}>{tr("Ahora mismo no está en ninguna plataforma de suscripción en España.")}</Text>
           </>
         ) : null}
@@ -763,12 +728,6 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 },
   roundBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   zapBadge: { position: 'absolute', right: 1, top: 1, width: 15, height: 15, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#0F0F11' },
-  zapCard: { backgroundColor: C.surface, borderRadius: 16, marginHorizontal: 16, marginBottom: 12, padding: 14 },
-  zapCardTitle: { color: C.text, fontWeight: '800', fontSize: 15 },
-  zapCardSub: { fontSize: 13, marginTop: 3, lineHeight: 18 },
-  zapCardBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 44, borderRadius: 22, marginTop: 12, backgroundColor: C.surface2, borderWidth: 1, borderColor: '#3A3A42' },
-  zapCardBtnOn: { backgroundColor: '#16271A', borderColor: '#2E6B31' },
-  zapCardBtnText: { color: C.text, fontWeight: '700', marginLeft: 6 },
   zapBanner: { position: 'absolute', left: 16, right: 16, height: 64, borderRadius: 18, backgroundColor: C.surface, borderWidth: 1, borderColor: C.gold, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, elevation: 12, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
   zapBannerTitle: { color: C.text, fontWeight: '800', fontSize: 15 },
   zapBannerSub: { color: C.muted, fontSize: 12, marginTop: 2 },
