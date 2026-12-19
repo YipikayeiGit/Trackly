@@ -221,6 +221,96 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ---------- Zap TV (la app de la tele) ----------
+    // La tele no tiene cuenta ni claves: solo conoce identificadores aleatorios largos que
+    // Trackly le da al vincular. Con ellos únicamente puede dejar avisos de "visto" en la
+    // bandeja de su dueño y leer o cambiar Tu lista Zap. Desvincular desde Trackly lo corta.
+    function isLongId(s) {
+      return s is string && s.matches('^[A-Za-z0-9_-]{32,64}$');
+    }
+    function isPairCode(c) {
+      return c.matches('^[A-HJ-NP-Z2-9]{6}$');
+    }
+    function zapOwnerOf(linkId) {
+      return get(/databases/$(database)/documents/zapLinks/$(linkId)).data.owner;
+    }
+    function smallStr(v, n) {
+      return v is string && v.size() <= n;
+    }
+
+    // Código de 6 letras que muestra la tele. Ella lo crea; Trackly lo reclama una vez.
+    match /zapPairing/{code} {
+      allow get: if isPairCode(code);
+      allow list: if false;
+      allow create: if isPairCode(code)
+        && request.resource.data.keys().hasOnly(['deviceName', 'createdAt'])
+        && smallStr(request.resource.data.deviceName, 40)
+        && request.resource.data.createdAt is int;
+      allow update: if signedIn()
+        && !('owner' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner', 'linkId'])
+        && request.resource.data.owner == request.auth.uid
+        && isLongId(request.resource.data.linkId);
+      allow delete: if signedIn() && resource.data.get('owner', '') == request.auth.uid;
+    }
+
+    // Una tele vinculada. Su id es el secreto que guarda la tele.
+    match /zapLinks/{linkId} {
+      allow get: if isLongId(linkId) || (signedIn() && resource.data.owner == request.auth.uid);
+      allow list: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if signedIn() && isLongId(linkId)
+        && request.resource.data.keys().hasOnly(['owner', 'deviceName', 'createdAt', 'listKey', 'lastSeen'])
+        && request.resource.data.owner == request.auth.uid
+        && smallStr(request.resource.data.deviceName, 40)
+        && isLongId(request.resource.data.listKey);
+      // El dueño la cambia; la tele solo puede apuntar cuándo dio señales de vida
+      allow update: if (signedIn()
+          && resource.data.owner == request.auth.uid
+          && request.resource.data.owner == request.auth.uid
+          && request.resource.data.keys().hasOnly(['owner', 'deviceName', 'createdAt', 'listKey', 'lastSeen'])
+          && isLongId(request.resource.data.listKey))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen'])
+          && request.resource.data.lastSeen is int);
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      // Avisos de "visto en la tele" (la bandeja). La tele solo los crea.
+      match /events/{eventId} {
+        allow create: if eventId.size() <= 80
+          && exists(/databases/$(database)/documents/zapLinks/$(linkId))
+          && request.resource.data.keys().hasOnly(['key', 'type', 'tmdbId', 'title', 'year', 'poster', 'season', 'episode', 'at'])
+          && request.resource.data.type in ['movie', 'tv']
+          && smallStr(request.resource.data.key, 80)
+          && smallStr(request.resource.data.title, 200)
+          && request.resource.data.title.size() > 0
+          && request.resource.data.get('poster', '') is string
+          && request.resource.data.get('poster', '').size() <= 120
+          && request.resource.data.at is int;
+        allow read, delete: if signedIn() && zapOwnerOf(linkId) == request.auth.uid;
+        allow update: if false;
+      }
+    }
+
+    // Tu lista Zap (la "Mi lista" de la tele). Su id es otro secreto que la tele conoce por su vínculo.
+    match /zapLists/{listKey} {
+      function validZapList() {
+        return request.resource.data.keys().hasOnly(['owner', 'items', 'updatedAt'])
+          && request.resource.data.items is list
+          && request.resource.data.items.size() <= 400
+          && request.resource.data.updatedAt is int;
+      }
+      allow get: if isLongId(listKey) || (signedIn() && resource.data.owner == request.auth.uid);
+      allow list: if false;
+      allow create: if signedIn() && isLongId(listKey)
+        && request.resource.data.owner == request.auth.uid && validZapList();
+      allow update: if request.resource.data.owner == resource.data.owner && validZapList();
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
+    // Preferencias del usuario para Zap (lista actual, títulos ignorados). Solo él.
+    match /zapPrefs/{userId} {
+      allow read, write: if isMe(userId);
+    }
+
     // ---------- Datos públicos (aviso de versión, contadores globales) ----------
     // Solo se escriben desde la consola o desde la tarea programada de GitHub.
     match /publicData/{document=**} {

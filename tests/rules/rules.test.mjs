@@ -224,3 +224,51 @@ test('amistad: al aceptar, los dos pueden interactuar al momento aunque el otro 
   await assertFails(setDoc(doc(db('dave'), 'reactions/frank_movie_3'), { ownerId: 'frank', likes: ['dave'], commentCount: 0 }));
   await assertFails(setDoc(doc(frank, 'reactions/dave_movie_4'), { ownerId: 'dave', likes: ['frank'], commentCount: 0 }));
 });
+
+test('Zap TV: la tele sin cuenta solo usa sus identificadores', async () => {
+  const LINK = 'L'.repeat(40);
+  const LIST = 'K'.repeat(40);
+  const tv = db(null);
+  const alice = db('alice');
+  // La tele crea su código; nadie puede listar los códigos
+  await assertSucceeds(setDoc(doc(tv, 'zapPairing/ABC234'), { deviceName: 'Salón', createdAt: 1 }));
+  await assertFails(setDoc(doc(tv, 'zapPairing/abc'), { deviceName: 'x', createdAt: 1 }));
+  await assertFails(setDoc(doc(tv, 'zapPairing/ABC235'), { deviceName: 'x', createdAt: 1, owner: 'alice' }));
+  await assertFails(getDocs(collection(tv, 'zapPairing')));
+  // Trackly lo reclama una vez, en su nombre, y crea el vínculo y la lista
+  const b = writeBatch(alice);
+  b.update(doc(alice, 'zapPairing/ABC234'), { owner: 'alice', linkId: LINK });
+  b.set(doc(alice, `zapLinks/${LINK}`), { owner: 'alice', deviceName: 'Salón', createdAt: 1, listKey: LIST });
+  b.set(doc(alice, `zapLists/${LIST}`), { owner: 'alice', items: [], updatedAt: 1 });
+  await assertSucceeds(b.commit());
+  await assertFails(updateDoc(doc(db('eve'), 'zapPairing/ABC234'), { owner: 'eve', linkId: 'E'.repeat(40) }));
+  await assertFails(setDoc(doc(db('eve'), `zapLinks/${'E'.repeat(40)}`), { owner: 'alice', deviceName: 'x', createdAt: 1, listKey: LIST }));
+  // La tele lee su código y su vínculo, y deja avisos de visto
+  await assertSucceeds(getDoc(doc(tv, 'zapPairing/ABC234')));
+  await assertSucceeds(getDoc(doc(tv, `zapLinks/${LINK}`)));
+  await assertSucceeds(setDoc(doc(tv, `zapLinks/${LINK}/events/movie_603`), { key: 'movie:603', type: 'movie', tmdbId: 603, title: 'Matrix', at: 5 }));
+  await assertFails(setDoc(doc(tv, `zapLinks/${LINK}/events/movie_604`), { key: 'movie:604', type: 'game', title: 'X', at: 5 }));
+  await assertFails(setDoc(doc(tv, `zapLinks/${LINK}/events/movie_605`), { key: 'movie:605', type: 'movie', title: 'X', at: 5, owner: 'eve' }));
+  await assertFails(updateDoc(doc(tv, `zapLinks/${LINK}/events/movie_603`), { title: 'Otro' }));
+  await assertFails(getDoc(doc(tv, `zapLinks/${LINK}/events/movie_603`)));
+  await assertFails(updateDoc(doc(tv, `zapLinks/${LINK}`), { owner: 'eve' }));
+  await assertSucceeds(updateDoc(doc(tv, `zapLinks/${LINK}`), { lastSeen: 9 }));
+  // Sin el identificador correcto no hay vínculo donde escribir
+  await assertFails(setDoc(doc(tv, `zapLinks/${'Z'.repeat(40)}/events/movie_1`), { key: 'movie:1', type: 'movie', title: 'X', at: 1 }));
+  await assertFails(getDocs(collection(tv, 'zapLinks')));
+  // Solo la dueña lee y borra la bandeja
+  await assertSucceeds(getDocs(collection(alice, `zapLinks/${LINK}/events`)));
+  await assertFails(getDocs(collection(db('bob'), `zapLinks/${LINK}/events`)));
+  await assertSucceeds(getDocs(query(collection(alice, 'zapLinks'), where('owner', '==', 'alice'))));
+  await assertFails(getDocs(query(collection(db('bob'), 'zapLinks'), where('owner', '==', 'alice'))));
+  // Tu lista Zap: la tele la cambia con su clave, sin cambiar de dueña
+  await assertSucceeds(updateDoc(doc(tv, `zapLists/${LIST}`), { items: [{ key: 'movie:603' }], updatedAt: 2 }));
+  await assertFails(updateDoc(doc(tv, `zapLists/${LIST}`), { owner: 'eve', items: [], updatedAt: 3 }));
+  await assertFails(getDocs(collection(tv, 'zapLists')));
+  // Preferencias, solo la dueña
+  await assertSucceeds(setDoc(doc(alice, 'zapPrefs/alice'), { listKey: LIST, ignored: [] }));
+  await assertFails(getDoc(doc(db('bob'), 'zapPrefs/alice')));
+  // Al desvincular, la tele deja de poder escribir
+  await assertSucceeds(deleteDoc(doc(alice, `zapLinks/${LINK}`)));
+  await assertFails(setDoc(doc(tv, `zapLinks/${LINK}/events/movie_700`), { key: 'movie:700', type: 'movie', title: 'X', at: 1 }));
+});
