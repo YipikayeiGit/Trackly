@@ -1,0 +1,23 @@
+name: Comprobar puente con Zap TV
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Llamar al puente como lo haría la tele
+        run: |
+          set -e
+          API=https://track-all-verce.vercel.app/api/zap
+          post() { curl -s -m 30 -X POST "$API" -H 'Content-Type: application/json' -d "$1"; echo; }
+          echo "ping:"; post '{"op":"ping"}'
+          CODE=$(tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' </dev/urandom | head -c6)
+          echo "pair-start $CODE:"; R=$(post "{\"op\":\"pair-start\",\"code\":\"$CODE\",\"device\":\"Prueba automática\"}"); echo "$R"
+          echo "$R" | grep -q '"ok":true'
+          echo "pair-poll:"; R=$(post "{\"op\":\"pair-poll\",\"code\":\"$CODE\"}"); echo "$R"
+          echo "$R" | grep -q '"waiting":true'
+          echo "vínculo inventado:"; R=$(post '{"op":"status","link":"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef0123"}'); echo "$R"
+          echo "$R" | grep -q '"revoked":true'
+          echo "OK: la tele puede crear su código y no puede usar vínculos inventados"
