@@ -446,6 +446,36 @@ export const getTVShowsByProvider = async (providerId, page = 1, sortBy = 'popul
   }
 };
 
+// Plataformas en España (o EE. UU. si no hay datos): primero suscripción, luego alquiler y compra.
+// kind: 'sub' (suscripción), 'rent' (alquiler), 'buy' (compra) o 'pay' (alquiler o compra)
+const mapProviders = (providers, type, id) => {
+  const linkBase = providers.link || '';
+  const out = [];
+  const seen = new Map();
+  const add = (list, kind) => (list || [])
+    .filter((p) => !p.provider_name.includes('with Ads'))
+    .forEach((p) => {
+      const prev = seen.get(p.provider_id);
+      if (prev) {
+        if (prev.kind !== 'sub' && prev.kind !== kind) prev.kind = 'pay';
+        return;
+      }
+      const o = {
+        id: p.provider_id,
+        name: p.provider_name,
+        logo: `https://image.tmdb.org/t/p/original${p.logo_path}`,
+        url: getProviderReferralUrl(p.provider_id, linkBase, type, id),
+        kind,
+      };
+      seen.set(p.provider_id, o);
+      out.push(o);
+    });
+  add(providers.flatrate, 'sub');
+  add(providers.rent, 'rent');
+  add(providers.buy, 'buy');
+  return out;
+};
+
 // Función para obtener los proveedores de streaming para una película específica
 export const getMovieProviders = async (movieId) => {
   try {
@@ -461,21 +491,7 @@ export const getMovieProviders = async (movieId) => {
     const results = data.results;
     const providers = results.ES || results.US || {};
     
-    // Extraer los proveedores de flatrate (suscripción)
-    const flatrateProviders = providers.flatrate || [];
-    
-    // Obtener la URL base para los enlaces de proveedores
-    const linkBase = providers.link || '';
-    
-    return flatrateProviders
-      .filter(provider => !provider.provider_name.includes('with Ads'))
-      .map(provider => ({
-        id: provider.provider_id,
-        name: provider.provider_name,
-        logo: `https://image.tmdb.org/t/p/original${provider.logo_path}`,
-        // Generar URL de referido (por ahora usamos enlaces directos)
-        url: getProviderReferralUrl(provider.provider_id, linkBase, 'movie', movieId)
-      }));
+    return mapProviders(providers, 'movie', movieId);
   } catch (error) {
     console.error('Error obteniendo proveedores de película:', error);
     return [];
@@ -497,21 +513,7 @@ export const getTVProviders = async (tvId) => {
     const results = data.results;
     const providers = results.ES || results.US || {};
     
-    // Extraer los proveedores de flatrate (suscripción)
-    const flatrateProviders = providers.flatrate || [];
-    
-    // Obtener la URL base para los enlaces de proveedores
-    const linkBase = providers.link || '';
-    
-    return flatrateProviders
-      .filter(provider => !provider.provider_name.includes('with Ads'))
-      .map(provider => ({
-        id: provider.provider_id,
-        name: provider.provider_name,
-        logo: `https://image.tmdb.org/t/p/original${provider.logo_path}`,
-        // Generar URL de referido (por ahora usamos enlaces directos)
-        url: getProviderReferralUrl(provider.provider_id, linkBase, 'tv', tvId)
-      }));
+    return mapProviders(providers, 'tv', tvId);
   } catch (error) {
     console.error('Error obteniendo proveedores de serie:', error);
     return [];

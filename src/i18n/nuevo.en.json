@@ -734,5 +734,10 @@
  "En tu Zap TV": "On your Zap TV",
  "Ver en {0}": "Watch on {0}",
  "Ver en la tele": "Watch on the TV",
- "Zap tiene que estar abierto en la tele. Si ya la empezaste, sigue por donde ibas.": "Zap has to be open on the TV. If you already started it, it picks up where you left off."
+ "Zap tiene que estar abierto en la tele. Si ya la empezaste, sigue por donde ibas.": "Zap has to be open on the TV. If you already started it, it picks up where you left off.",
+ "Alquiler": "Rent",
+ "Compra": "Buy",
+ "Alquiler o compra": "Rent or buy",
+ "Ahora mismo no se puede ver en ninguna plataforma en España.": "It's not available on any platform in Spain right now.",
+ "No está en ninguna plataforma en España, pero la tienes en Zap.": "It's not on any platform in Spain, but you have it on Zap."
 }

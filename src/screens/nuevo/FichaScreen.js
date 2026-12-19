@@ -596,7 +596,12 @@ export default function FichaScreen({ navigation, route, type }) {
               {(d.providers || []).map((p) => (
                 <TouchableOpacity key={p.id} style={styles.provider} onPress={() => p.url && Linking.openURL(p.url).catch(() => {})}>
                   <Image source={{ uri: p.logo }} style={styles.providerLogo} />
-                  <Text style={styles.providerText}>{p.name}</Text>
+                  <View style={{ marginLeft: 8 }}>
+                    <Text style={[styles.providerText, { marginLeft: 0 }]}>{p.name}</Text>
+                    {p.kind && p.kind !== 'sub' ? (
+                      <Text style={styles.zapProviderSub}>{p.kind === 'rent' ? tr("Alquiler") : p.kind === 'buy' ? tr("Compra") : tr("Alquiler o compra")}</Text>
+                    ) : null}
+                  </View>
                 </TouchableOpacity>
               ))}
               {steamUrl ? (
@@ -625,8 +630,8 @@ export default function FichaScreen({ navigation, route, type }) {
               </ScrollView>
             ) : null}
             <Text style={[styles.subText, { marginHorizontal: 16 }]}>{zapAvail.length
-              ? tr("No está en ninguna plataforma de suscripción en España, pero la tienes en Zap.")
-              : tr("Ahora mismo no está en ninguna plataforma de suscripción en España.")}</Text>
+              ? tr("No está en ninguna plataforma en España, pero la tienes en Zap.")
+              : tr("Ahora mismo no se puede ver en ninguna plataforma en España.")}</Text>
           </>
         ) : null}
 
