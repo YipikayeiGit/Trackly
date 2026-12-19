@@ -275,7 +275,7 @@ service cloud.firestore {
       match /events/{eventId} {
         allow create: if eventId.size() <= 80
           && exists(/databases/$(database)/documents/zapLinks/$(linkId))
-          && request.resource.data.keys().hasOnly(['key', 'type', 'tmdbId', 'title', 'year', 'poster', 'season', 'episode', 'at'])
+          && request.resource.data.keys().hasOnly(['key', 'type', 'tmdbId', 'title', 'year', 'poster', 'season', 'episode', 'at', 'kids'])
           && request.resource.data.type in ['movie', 'tv']
           && smallStr(request.resource.data.key, 80)
           && smallStr(request.resource.data.title, 200)

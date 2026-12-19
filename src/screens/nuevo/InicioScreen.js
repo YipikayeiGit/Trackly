@@ -32,6 +32,7 @@ import { Chips, SectionHeader, PosterCard, StatusBadge, statusLook } from '../..
 import { useLibraryStatus } from '../../services/libraryStatus';
 import { openNews } from './NewsScreen';
 import { tr, locale, loc } from '../../i18n/tr';
+import ZapInboxBanner from '../../components/zap/ZapInboxBanner';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
 const CAT_COLOR = { movie: '#7FB8E6', tv: '#D9A3E6', game: '#9AD1A0', book: '#F2C14E' };
@@ -290,6 +291,7 @@ export default function InicioScreen({ navigation }) {
       >
         <Chips items={chips} value={cat} onChange={(v) => { setCat(v); heroRef.current?.scrollToOffset?.({ offset: 0, animated: false }); }} style={{ marginTop: 4 }} />
 
+        {!isGuest ? <ZapInboxBanner navigation={navigation} /> : null}
 
         {/* Tendencias: scroll horizontal de tarjetas grandes que avanza sola hasta que lo tocas */}
         <SectionHeader title={tr("Tendencia esta semana")} />

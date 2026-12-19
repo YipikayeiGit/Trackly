@@ -12,6 +12,9 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from '../i18n/useTranslation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import customListsService from '../services/customListsService';
+import { useZap, addToZapList, removeFromZapList, zapKey } from '../services/zapService';
+import ZapIcon from './zap/ZapIcon';
+import { tr } from '../i18n/tr';
 
 const AddToCustomListsModal = ({ 
   visible, 
@@ -24,6 +27,13 @@ const AddToCustomListsModal = ({
   const [selectedLists, setSelectedLists] = useState(new Set());
   const [listsToRemove, setListsToRemove] = useState(new Set());
   const [loading, setLoading] = useState(false);
+  const zap = useZap();
+  const zapOn = zap.links.length > 0 && (itemType === 'movie' || itemType === 'tv') && item?.id !== undefined;
+  const inZap = zapOn && zap.list.some((x) => x.key === zapKey(itemType, item.id));
+  const toggleZap = () => {
+    const p = inZap ? removeFromZapList(zapKey(itemType, item.id)) : addToZapList(itemType, item);
+    p.catch(() => Alert.alert(tr('No se pudo guardar'), tr('Comprueba tu conexión e inténtalo de nuevo.')));
+  };
 
   // Cargar listas personalizadas cuando se abre el modal
   useEffect(() => {
@@ -223,6 +233,20 @@ const AddToCustomListsModal = ({
 
           {/* Lista de listas personalizadas */}
           <ScrollView style={styles.listsContainer}>
+            {zapOn ? (
+              <TouchableOpacity style={[styles.listItem, styles.zapItem]} onPress={toggleZap}>
+                <View style={styles.listItemContent}>
+                  <ZapIcon size={36} style={{ marginRight: 12 }} />
+                  <View style={styles.listItemInfo}>
+                    <Text style={styles.listItemName}>{tr('Tu lista Zap')}</Text>
+                    <Text style={styles.listItemCount}>{inZap ? tr('Ya está en la tele') : tr('Sale en la tele al momento')}</Text>
+                  </View>
+                  <View style={styles.listItemAction}>
+                    <MaterialIcons name={inZap ? 'check-box' : 'check-box-outline-blank'} size={24} color={inZap ? '#4CAF50' : '#666'} />
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ) : null}
             {customLists.length === 0 ? (
               <View style={styles.emptyState}>
                 <MaterialIcons name="playlist-add" size={48} color="#666" />
@@ -381,6 +405,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: 20,
   },
+  zapItem: { borderWidth: 1, borderColor: '#F2C14E' },
   listItem: {
     backgroundColor: '#222',
     borderRadius: 12,

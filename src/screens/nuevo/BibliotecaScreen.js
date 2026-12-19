@@ -13,6 +13,8 @@ import { FIELD_BY_TYPE, DONE_STATUS, doneTime, completedOf, normTitle } from '..
 import customListsService from '../../services/customListsService';
 import { Chips, Poster, StarsView } from '../../components/nuevo/UI';
 import { tr, locale, loc } from '../../i18n/tr';
+import { useZap } from '../../services/zapService';
+import ZapIcon from '../../components/zap/ZapIcon';
 
 const DOING = { tv: 'Watching', game: 'Playing', book: 'Reading' };
 const DOING_LABEL = { tv: 'Viendo', game: 'Jugando', book: 'Leyendo' };
@@ -180,6 +182,7 @@ export default function BibliotecaScreen({ navigation }) {
     </View>
   ) : null);
 
+  const zap = useZap();
   const tile = (img, k) => (img ? <Image key={k} source={{ uri: img }} style={styles.tile} /> : <View key={k} style={[styles.tile, { backgroundColor: C.surface2 }]} />);
 
   return (
@@ -296,6 +299,22 @@ export default function BibliotecaScreen({ navigation }) {
           <TouchableOpacity onPress={() => navigation.navigate('PublicLists')}><Text style={styles.link}>{tr("Explorar listas")}</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setNewOpen(true)} style={{ marginLeft: 16 }}><Text style={styles.link}>{tr("+ Nueva")}</Text></TouchableOpacity>
         </View>
+        {zap.links.length ? (
+          <TouchableOpacity style={[styles.listRow, { borderWidth: 1, borderColor: C.gold }]} onPress={() => navigation.navigate('ZapList')} activeOpacity={0.85}>
+            <View style={styles.tiles}>{[0, 1, 2].map((k) => tile(imageUrl(zap.list[k]?.poster, 'w154'), k))}</View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <ZapIcon size={20} radius={5} />
+                <Text style={[styles.rowTitle, { marginLeft: 6 }]} numberOfLines={1}>{tr("Tu lista Zap")}</Text>
+              </View>
+              <Text style={styles.rowMeta}>{(() => {
+                const off = zap.list.filter((x) => !x.src).length;
+                return off ? tr("{0} títulos · {1} sin fuentes todavía", [zap.list.length, off]) : tr("{0} títulos", [zap.list.length]);
+              })()}</Text>
+            </View>
+            <MaterialIcons name="chevron-right" size={22} color={C.faint} />
+          </TouchableOpacity>
+        ) : null}
         {followed.map((lid) => publicLists[lid]).filter(Boolean).map((l) => (
           <TouchableOpacity key={l.id} style={styles.listRow} onPress={() => navigation.navigate('PublicList', { listId: l.id })} activeOpacity={0.85}>
             <View style={styles.tiles}>{(l.items || []).slice(0, 3).map((i, k) => tile(imageUrl(i.image, 'w154'), k))}</View>
@@ -318,7 +337,7 @@ export default function BibliotecaScreen({ navigation }) {
             <MaterialIcons name="chevron-right" size={22} color={C.faint} />
           </TouchableOpacity>
         ))}
-        {!customLists.length && !followed.length ? (
+        {!customLists.length && !followed.length && !zap.links.length ? (
           <Text style={[styles.emptyText, { marginHorizontal: 16 }]}>{tr(
             "Crea tus propias listas o añade listas públicas como las 100 mejor valoradas."
           )}</Text>

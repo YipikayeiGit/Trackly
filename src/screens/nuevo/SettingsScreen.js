@@ -9,6 +9,8 @@ import { getEnabledTypes, invalidateEnabledTypes } from '../../services/socialSe
 import { APP_VERSION } from '../../config/appVersion';
 import LanguageSelector from '../../components/LanguageSelector';
 import { tr } from '../../i18n/tr';
+import ZapIcon from '../../components/zap/ZapIcon';
+import { useZap } from '../../services/zapService';
 
 const SYSTEM = { movie: 'MOVIES', tv: 'TV', game: 'GAMES', book: 'BOOKS' };
 
@@ -18,6 +20,7 @@ export default function SettingsScreen({ navigation }) {
   const [saving, setSaving] = useState(false);
   const user = auth.currentUser;
   const isGuest = !user || user.isAnonymous;
+  const zap = useZap();
 
   useEffect(() => { getEnabledTypes(true).then(setEnabled); }, []);
 
@@ -100,6 +103,20 @@ export default function SettingsScreen({ navigation }) {
         ))}
         <Text style={styles.hint}>{tr("Decide qué ves en Inicio, Social, Noticias y Biblioteca.")}</Text>
       </View>
+
+      {!isGuest ? (
+        <>
+          <Text style={styles.section}>{tr("APPS CONECTADAS")}</Text>
+          <TouchableOpacity style={[styles.card, styles.row]} onPress={() => navigation.navigate('ZapSettings')} activeOpacity={0.85}>
+            <ZapIcon size={30} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={[styles.rowText, { marginLeft: 0 }]}>Zap TV</Text>
+              <Text style={styles.hint}>{zap.links.length ? tr("Conectado · {0}", [zap.links.map((l) => l.deviceName || 'Zap TV').join(', ')]) : tr("Conecta tu tele para apuntar lo que ves")}</Text>
+            </View>
+            <MaterialIcons name="chevron-right" size={22} color={C.faint} />
+          </TouchableOpacity>
+        </>
+      ) : null}
 
       <Text style={styles.section}>{tr("IDIOMA")}</Text>
       <View style={styles.card}><LanguageSelector /></View>

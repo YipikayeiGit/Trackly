@@ -196,7 +196,7 @@ export default async function handler(req, res) {
           const id = `${it.key.replace(/[:/]/g, '_')}${season ? `_s${season}e${episode || 0}` : ''}`.slice(0, 80);
           const r = await fsCreate(`zapLinks/${b.link}/events`, id, {
             key: it.key, type: it.type, tmdbId: it.tmdbId, title: it.title, year: it.year, poster: it.poster,
-            season, episode, at,
+            season, episode, at, kids: raw.kids === true ? true : undefined,
           });
           if (r === 'ok') sent++;
         }

@@ -55,6 +55,9 @@ import ProfileScreen from './src/screens/nuevo/ProfileScreen';
 import MissionsScreen from './src/screens/nuevo/MissionsScreen';
 import PublicListsScreen from './src/screens/nuevo/PublicListsScreen';
 import PublicListScreen from './src/screens/nuevo/PublicListScreen';
+import ZapSettingsScreen from './src/screens/zap/ZapSettingsScreen';
+import ZapInboxScreen from './src/screens/zap/ZapInboxScreen';
+import ZapListScreen from './src/screens/zap/ZapListScreen';
 import { getInbox, getMyNotifications, countPendingRequests, syncFriendships } from './src/services/socialService';
 import { getMyLocalData } from './src/services/discoverService';
 
@@ -236,6 +239,9 @@ const AppNavigator = ({ user }) => {
         <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: tr('Amigos') }} />
         <Stack.Screen name="CustomList" component={CustomListScreen} options={{ title: '' }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: tr('Ajustes') }} />
+        <Stack.Screen name="ZapSettings" component={ZapSettingsScreen} options={{ title: 'Zap TV' }} />
+        <Stack.Screen name="ZapInbox" component={ZapInboxScreen} options={{ title: tr('Visto en Zap TV') }} />
+        <Stack.Screen name="ZapList" component={ZapListScreen} options={{ title: tr('Tu lista Zap') }} />
         <Stack.Screen name="Missions" component={MissionsScreen} options={{ title: tr('Misiones') }} />
         <Stack.Screen name="PublicLists" component={PublicListsScreen} options={{ title: tr('Explorar listas') }} />
         <Stack.Screen name="PublicList" component={PublicListScreen} options={{ title: '' }} />
