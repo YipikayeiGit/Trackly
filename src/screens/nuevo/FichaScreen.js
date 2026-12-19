@@ -22,7 +22,7 @@ import AddToCustomListsModal from '../../components/AddToCustomListsModal';
 import Avatar from '../../components/social/Avatar';
 import { Stars, StarsView, SectionHeader, PosterCard, Poster } from '../../components/nuevo/UI';
 import { tr, locale } from '../../i18n/tr';
-import { useZap, addToZapList, removeFromZapList, zapKey } from '../../services/zapService';
+import { useZap, addToZapList, removeFromZapList, zapKey, useZapAvailability, playOnTv } from '../../services/zapService';
 import ZapIcon from '../../components/zap/ZapIcon';
 
 const LOCAL_KEYS = { movie: 'myMovies', tv: 'myTVShows', game: 'myGames', book: 'myBooks' };
@@ -156,6 +156,31 @@ export default function FichaScreen({ navigation, route, type }) {
   const [zapFly, setZapFly] = useState(null);
   const [zapMsg, setZapMsg] = useState(null);
   const zapBusy = useRef(false);
+  const zapAvail = useZapAvailability(zapOk ? type : null, zapOk ? id : null);
+  const [zapSheet, setZapSheet] = useState(false);
+  const [zapPlaying, setZapPlaying] = useState(null);
+  const zapSources = (a) => [
+    a.plex !== undefined ? `Plex${a.plex ? ` · ${a.plex}` : ''}` : null,
+    a.iptv !== undefined ? `IPTV${a.iptv ? ` · ${a.iptv}` : ''}` : null,
+  ].filter(Boolean);
+  const playZap = async (a) => {
+    setZapPlaying(a.linkId);
+    try {
+      const r = await playOnTv(a.linkId, type, { ...itemToSave(), title: d?.title || base.title, name: d?.title || base.name });
+      if (r.acked && r.ok) {
+        setZapSheet(false);
+        Alert.alert(tr("Reproduciendo en la tele"), tr("{0} se está abriendo en {1}.", [d?.title || base.title || base.name, a.deviceName]));
+      } else if (r.acked) {
+        Alert.alert(tr("La tele no ha podido"), r.msg || tr("No lo encuentra en sus fuentes."));
+      } else {
+        Alert.alert(tr("La tele no responde"), tr("Abre Zap en la tele y vuelve a intentarlo."));
+      }
+    } catch (e) {
+      Alert.alert(tr("No se pudo enviar"), tr("Comprueba tu conexión e inténtalo de nuevo."));
+    } finally {
+      setZapPlaying(null);
+    }
+  };
   const bannerBottom = 24 + insets.bottom;
   const zapTarget = () => ({ x: 16 + 14 + 22, y: winH - bannerBottom - 32 });
 
@@ -558,6 +583,16 @@ export default function FichaScreen({ navigation, route, type }) {
           <>
             <SectionHeader title={type === 'game' ? tr("Dónde conseguirlo") : tr("Dónde verla")} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
+              {zapAvail.length ? (
+                <TouchableOpacity style={[styles.provider, styles.zapProvider]} onPress={() => setZapSheet(true)}>
+                  <ZapIcon size={26} radius={6} />
+                  <View style={{ marginLeft: 8 }}>
+                    <Text style={[styles.providerText, { marginLeft: 0 }]}>Zap TV</Text>
+                    <Text style={styles.zapProviderSub}>{zapSources(zapAvail[0]).join('  ·  ')}</Text>
+                  </View>
+                  <MaterialIcons name="play-circle-filled" size={22} color={C.accent} style={{ marginLeft: 8 }} />
+                </TouchableOpacity>
+              ) : null}
               {(d.providers || []).map((p) => (
                 <TouchableOpacity key={p.id} style={styles.provider} onPress={() => p.url && Linking.openURL(p.url).catch(() => {})}>
                   <Image source={{ uri: p.logo }} style={styles.providerLogo} />
@@ -575,7 +610,23 @@ export default function FichaScreen({ navigation, route, type }) {
         ) : d && (type === 'movie' || type === 'tv') ? (
           <>
             <SectionHeader title={tr("Dónde verla")} />
-            <Text style={[styles.subText, { marginHorizontal: 16 }]}>{tr("Ahora mismo no está en ninguna plataforma de suscripción en España.")}</Text>
+            {zapAvail.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 10 }}>
+                {zapAvail.length ? (
+                <TouchableOpacity style={[styles.provider, styles.zapProvider]} onPress={() => setZapSheet(true)}>
+                  <ZapIcon size={26} radius={6} />
+                  <View style={{ marginLeft: 8 }}>
+                    <Text style={[styles.providerText, { marginLeft: 0 }]}>Zap TV</Text>
+                    <Text style={styles.zapProviderSub}>{zapSources(zapAvail[0]).join('  ·  ')}</Text>
+                  </View>
+                  <MaterialIcons name="play-circle-filled" size={22} color={C.accent} style={{ marginLeft: 8 }} />
+                </TouchableOpacity>
+              ) : null}
+              </ScrollView>
+            ) : null}
+            <Text style={[styles.subText, { marginHorizontal: 16 }]}>{zapAvail.length
+              ? tr("No está en ninguna plataforma de suscripción en España, pero la tienes en Zap.")
+              : tr("Ahora mismo no está en ninguna plataforma de suscripción en España.")}</Text>
           </>
         ) : null}
 
@@ -683,6 +734,41 @@ export default function FichaScreen({ navigation, route, type }) {
       {d ? <RecommendModal visible={recommendOpen} type={type} item={{ ...d.raw, id, title: d.title }} onClose={() => setRecommendOpen(false)} /> : null}
       <AddToCustomListsModal visible={listsOpen} onClose={() => setListsOpen(false)} item={itemToSave()} itemType={type} />
 
+      <Modal visible={zapSheet} transparent animationType="slide" onRequestClose={() => setZapSheet(false)}>
+        <TouchableOpacity style={styles.zapSheetBg} activeOpacity={1} onPress={() => setZapSheet(false)}>
+          <TouchableOpacity activeOpacity={1} style={[styles.zapSheet, { paddingBottom: 24 + insets.bottom }]}>
+            <View style={styles.zapGrip} />
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <ZapIcon size={44} />
+              <View style={{ marginLeft: 12, flex: 1 }}>
+                <Text style={styles.zapSheetTitle}>{tr("En tu Zap TV")}</Text>
+                <Text style={styles.zapBannerSub} numberOfLines={1}>{d?.title || base.title || base.name}</Text>
+              </View>
+            </View>
+            {zapAvail.map((a) => (
+              <View key={a.linkId} style={styles.zapTv}>
+                {zapAvail.length > 1 ? <Text style={styles.zapTvName}>{a.deviceName}</Text> : null}
+                {zapSources(a).map((t) => (
+                  <View key={t} style={styles.zapSrcRow}>
+                    <MaterialIcons name="check-circle" size={18} color={C.green} />
+                    <Text style={styles.zapSrcText}>{t}</Text>
+                  </View>
+                ))}
+                <TouchableOpacity style={styles.zapPlay} disabled={!!zapPlaying} onPress={() => playZap(a)}>
+                  {zapPlaying === a.linkId ? <ActivityIndicator color="#fff" /> : (
+                    <>
+                      <MaterialIcons name="play-arrow" size={24} color="#fff" />
+                      <Text style={styles.zapPlayText}>{zapAvail.length > 1 ? tr("Ver en {0}", [a.deviceName]) : tr("Ver en la tele")}</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            ))}
+            <Text style={styles.zapHint}>{tr("Zap tiene que estar abierto en la tele. Si ya la empezaste, sigue por donde ibas.")}</Text>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
       {zapMsg ? (
         <Animated.View pointerEvents="none" style={[styles.zapBanner, {
           bottom: bannerBottom,
@@ -728,6 +814,19 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 },
   roundBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   zapBadge: { position: 'absolute', right: 1, top: 1, width: 15, height: 15, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#0F0F11' },
+  zapProvider: { borderWidth: 1, borderColor: C.gold, height: 52 },
+  zapProviderSub: { color: C.muted, fontSize: 11, marginTop: 1 },
+  zapSheetBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  zapSheet: { backgroundColor: C.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
+  zapGrip: { width: 40, height: 5, borderRadius: 3, backgroundColor: '#3A3A42', alignSelf: 'center', marginBottom: 16 },
+  zapSheetTitle: { color: C.text, fontWeight: '800', fontSize: 18 },
+  zapTv: { marginTop: 16 },
+  zapTvName: { color: C.muted, fontWeight: '800', fontSize: 12, letterSpacing: 0.8, marginBottom: 6 },
+  zapSrcRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
+  zapSrcText: { color: C.text, fontSize: 15, marginLeft: 8, fontWeight: '600' },
+  zapPlay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent, borderRadius: 26, height: 52, marginTop: 12 },
+  zapPlayText: { color: '#fff', fontWeight: '800', fontSize: 16, marginLeft: 6 },
+  zapHint: { color: C.faint, fontSize: 12, marginTop: 14, lineHeight: 17 },
   zapBanner: { position: 'absolute', left: 16, right: 16, height: 64, borderRadius: 18, backgroundColor: C.surface, borderWidth: 1, borderColor: C.gold, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, elevation: 12, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
   zapBannerTitle: { color: C.text, fontWeight: '800', fontSize: 15 },
   zapBannerSub: { color: C.muted, fontSize: 12, marginTop: 2 },

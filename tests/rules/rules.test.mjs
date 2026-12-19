@@ -265,6 +265,12 @@ test('Zap TV: la tele sin cuenta solo usa sus identificadores', async () => {
   await assertSucceeds(updateDoc(doc(tv, `zapLists/${LIST}`), { items: [{ key: 'movie:603' }], updatedAt: 2 }));
   await assertFails(updateDoc(doc(tv, `zapLists/${LIST}`), { owner: 'eve', items: [], updatedAt: 3 }));
   await assertFails(getDocs(collection(tv, 'zapLists')));
+  // Catálogo de la tele: lo sube la tele, lo lee solo la dueña
+  await assertSucceeds(setDoc(doc(tv, `zapCatalog/${LINK}`), { idx: 'm603=p4,ih', count: 1, updatedAt: 1 }));
+  await assertFails(setDoc(doc(tv, `zapCatalog/${'Z'.repeat(40)}`), { idx: 'm1=p', count: 1, updatedAt: 1 }));
+  await assertFails(getDoc(doc(tv, `zapCatalog/${LINK}`)));
+  await assertFails(getDoc(doc(db('bob'), `zapCatalog/${LINK}`)));
+  await assertSucceeds(getDoc(doc(alice, `zapCatalog/${LINK}`)));
   // Preferencias, solo la dueña
   await assertSucceeds(setDoc(doc(alice, 'zapPrefs/alice'), { listKey: LIST, ignored: [] }));
   await assertFails(getDoc(doc(db('bob'), 'zapPrefs/alice')));

@@ -304,6 +304,19 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
     }
 
+    // Lo que tiene la tele (Plex/IPTV y calidad), para "Dónde verla". Lo escribe la tele; lo lee el dueño.
+    match /zapCatalog/{linkId} {
+      allow get: if signedIn() && zapOwnerOf(linkId) == request.auth.uid;
+      allow list: if false;
+      allow create, update: if exists(/databases/$(database)/documents/zapLinks/$(linkId))
+        && request.resource.data.keys().hasOnly(['idx', 'count', 'updatedAt'])
+        && request.resource.data.idx is string
+        && request.resource.data.idx.size() < 900000
+        && request.resource.data.count is int
+        && request.resource.data.updatedAt is int;
+      allow delete: if signedIn() && zapOwnerOf(linkId) == request.auth.uid;
+    }
+
     // Preferencias del usuario para Zap (lista actual, títulos ignorados). Solo él.
     match /zapPrefs/{userId} {
       allow read, write: if isMe(userId);

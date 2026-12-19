@@ -723,5 +723,16 @@
  "El código tiene 6 letras y números. Míralo en la tele.": "The code has 6 letters and numbers. Check it on the TV.",
  "No encontramos ese código. Comprueba que la tele lo sigue mostrando.": "We couldn't find that code. Check the TV is still showing it.",
  "Ese código ya se ha usado. Pide uno nuevo en la tele.": "That code has already been used. Get a new one on the TV.",
- "Ese código ha caducado. Pide uno nuevo en la tele.": "That code has expired. Get a new one on the TV."
+ "Ese código ha caducado. Pide uno nuevo en la tele.": "That code has expired. Get a new one on the TV.",
+ "Reproduciendo en la tele": "Playing on the TV",
+ "{0} se está abriendo en {1}.": "{0} is opening on {1}.",
+ "La tele no ha podido": "The TV couldn't do it",
+ "No lo encuentra en sus fuentes.": "It can't find it in its sources.",
+ "La tele no responde": "The TV isn't responding",
+ "Abre Zap en la tele y vuelve a intentarlo.": "Open Zap on the TV and try again.",
+ "No está en ninguna plataforma de suscripción en España, pero la tienes en Zap.": "It's not on any subscription platform in Spain, but you have it on Zap.",
+ "En tu Zap TV": "On your Zap TV",
+ "Ver en {0}": "Watch on {0}",
+ "Ver en la tele": "Watch on the TV",
+ "Zap tiene que estar abierto en la tele. Si ya la empezaste, sigue por donde ibas.": "Zap has to be open on the TV. If you already started it, it picks up where you left off."
 }

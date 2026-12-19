@@ -1,3 +1,3 @@
-Trackly 2.1.1
+Trackly 2.1.2
 
-La ficha ya no repite el bloque de Zap TV en «Dónde verla»: se añade a Tu lista Zap con el botón de Zap de arriba.
+Zap TV en «Dónde verla»: si conectaste Zap y tiene el título, verás si está en Plex o IPTV y en qué calidad. Tócalo y pulsa «Ver en la tele» para que empiece en tu tele (con Zap abierto).

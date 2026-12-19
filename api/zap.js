@@ -6,7 +6,9 @@
 // Las reglas de Firestore (zapPairing, zapLinks, zapLists) imponen esos mismos límites aunque
 // alguien llamase a Firestore directamente. Aquí se habla con Firestore SIN credenciales
 // (como un cliente sin sesión), así que esta función no tiene más poder que la propia tele.
-import { handleCors } from './_lib/auth.js';
+import tls from 'node:tls';
+import crypto from 'node:crypto';
+import { handleCors, requireUser } from './_lib/auth.js';
 
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 const ID_RE = /^[A-Za-z0-9_-]{32,64}$/;
@@ -129,6 +131,65 @@ async function resolve(it) {
   return { key, type, tmdbId, title, year, poster };
 }
 
+// ---------- Orden "reproducir" a la tele (MQTT, el mismo canal que "Ver en compañía") ----------
+// Cliente MQTT 3.1.1 mínimo sobre TLS, sin dependencias. El tema sale de un hash del vínculo,
+// así que solo quien conoce el vínculo puede hablar con esa tele.
+const MQTT_HOST = 'broker.emqx.io';
+const remoteTopic = (linkId) => 'zaptv/remote/' + crypto.createHash('sha256').update(`zaptv-remote-v1:${linkId}`).digest('hex').slice(0, 32);
+
+const mLen = (n) => { const b = []; do { let x = n % 128; n = Math.floor(n / 128); if (n > 0) x |= 128; b.push(x); } while (n > 0); return Buffer.from(b); };
+const mStr = (s) => { const b = Buffer.from(s, 'utf8'); const l = Buffer.alloc(2); l.writeUInt16BE(b.length); return Buffer.concat([l, b]); };
+const mPacket = (head, body) => Buffer.concat([Buffer.from([head]), mLen(body.length), body]);
+
+function sendToTv(linkId, payload, waitMs = 6000) {
+  const topic = remoteTopic(linkId);
+  const nonce = crypto.randomBytes(8).toString('hex');
+  const msg = JSON.stringify({ ...payload, nonce });
+  return new Promise((resolve) => {
+    let buf = Buffer.alloc(0);
+    let done = false;
+    const sock = tls.connect({ host: MQTT_HOST, port: 8883, servername: MQTT_HOST });
+    const finish = (r) => {
+      if (done) return;
+      done = true;
+      try { sock.write(Buffer.from([0xe0, 0x00])); } catch { /* nada */ }
+      sock.end();
+      resolve(r);
+    };
+    const timer = setTimeout(() => finish({ acked: false }), waitMs);
+    sock.on('error', () => { clearTimeout(timer); finish({ acked: false, error: true }); });
+    sock.on('secureConnect', () => {
+      const id = 'trk-' + crypto.randomBytes(6).toString('hex');
+      const vh = Buffer.concat([mStr('MQTT'), Buffer.from([4, 0x02, 0, 30])]);
+      sock.write(mPacket(0x10, Buffer.concat([vh, mStr(id)])));
+    });
+    sock.on('data', (d) => {
+      buf = Buffer.concat([buf, d]);
+      for (;;) {
+        if (buf.length < 2) return;
+        let mult = 1; let len = 0; let i = 1; let b;
+        do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * mult; mult *= 128; } while (b & 128);
+        if (buf.length < i + len) return;
+        const type = buf[0] >> 4;
+        const body = buf.subarray(i, i + len);
+        buf = buf.subarray(i + len);
+        if (type === 2) { // CONNACK → suscribirse a la respuesta
+          if (body[1] !== 0) { clearTimeout(timer); finish({ acked: false, error: true }); return; }
+          sock.write(mPacket(0x82, Buffer.concat([Buffer.from([0, 1]), mStr(topic + '/ack'), Buffer.from([0])])));
+        } else if (type === 9) { // SUBACK → mandar la orden
+          sock.write(mPacket(0x30, Buffer.concat([mStr(topic), Buffer.from(msg, 'utf8')])));
+        } else if (type === 3) { // respuesta de la tele
+          const tl = body.readUInt16BE(0);
+          const data = body.subarray(2 + tl).toString('utf8'); // QoS 0: sin identificador
+          let j = null;
+          try { j = JSON.parse(data); } catch { j = null; }
+          if (j && j.nonce === nonce) { clearTimeout(timer); finish({ acked: true, ok: !!j.ok, msg: str(j.msg, 200), title: str(j.title, 200) }); return; }
+        }
+      }
+    });
+  });
+}
+
 // ---------- Vínculo ----------
 async function getLink(linkId) {
   if (!ID_RE.test(linkId || '')) return null;
@@ -245,6 +306,35 @@ export default async function handler(req, res) {
           return changed ? next : null;
         });
         return res.json({ ok: true, items: items || [] });
+      }
+
+      // La tele sube qué tiene (Plex/IPTV y calidad) para que Trackly lo enseñe en "Dónde verla"
+      case 'catalog': {
+        const link = await getLink(b.link);
+        if (!link) return res.json({ revoked: true });
+        const idx = typeof b.idx === 'string' ? b.idx.slice(0, 890000) : '';
+        if (!/^[a-z0-9=;,.]*$/.test(idx)) return res.status(400).json({ error: 'Índice no válido' });
+        const count = Number.isInteger(b.count) ? b.count : 0;
+        const r = await fsPatch(`zapCatalog/${b.link}`, { idx, count, updatedAt: Date.now() });
+        return res.json({ ok: r === 'ok' });
+      }
+
+      // Desde Trackly (con sesión): reproducir algo en la tele vinculada
+      case 'play': {
+        const user = await requireUser(req, res);
+        if (user === false) return;
+        const uid = user?.sub || user?.user_id;
+        if (!uid) return res.status(401).json({ error: 'Inicia sesión en Trackly' });
+        const link = await getLink(b.link);
+        if (!link || link.owner !== uid) return res.status(404).json({ error: 'Esa tele no está conectada' });
+        const r = await sendToTv(b.link, {
+          cmd: 'play',
+          type: b.type === 'tv' ? 'tv' : 'movie',
+          tmdbId: int(b.tmdbId),
+          title: str(b.title, 200),
+          year: int(b.year),
+        });
+        return res.json(r);
       }
 
       default:

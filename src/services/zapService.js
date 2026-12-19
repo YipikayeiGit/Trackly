@@ -13,6 +13,7 @@ import { auth, db } from '../config/firebase';
 import { saveItem, getCachedLocalList, invalidateLocalListCache } from './storageService';
 import { getDetails, getSeasons } from './catalogService';
 import { checkProgress } from './progressService';
+import { apiFetch } from '../config/apiClient';
 
 const INBOX_DAYS = 30;
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -174,6 +175,8 @@ export const unlink = async (linkId) => {
     evs.docs.forEach((d) => b.delete(d.ref));
     await b.commit().catch(() => {});
   }
+  await deleteDoc(doc(db, 'zapCatalog', linkId)).catch(() => {});
+  catalogs.delete(linkId);
   await deleteDoc(doc(db, 'zapLinks', linkId));
   const oldKey = state.prefs.listKey;
   if (!oldKey) return;
@@ -295,4 +298,71 @@ export const removeFromZapList = async (key) => {
   state.list = state.list.filter((x) => x.key !== key);
   emit();
   await editList((xs) => (xs.some((x) => x.key === key) ? xs.filter((x) => x.key !== key) : null));
+};
+
+// ---------- Lo que tiene cada tele (Dónde verla) y reproducir en ella ----------
+const catalogs = new Map(); // linkId → { at, map }
+const QUAL = { '4': '4K', h: 'HD' };
+
+const parseIdx = (idx) => {
+  const map = new Map();
+  for (const entry of String(idx || '').split(';')) {
+    const [k, v] = entry.split('=');
+    if (!k || v === undefined) continue;
+    const info = {};
+    for (const part of v.split(',')) {
+      if (!part) continue;
+      const q = QUAL[part[1]] || '';
+      if (part[0] === 'p') info.plex = q;
+      if (part[0] === 'i') info.iptv = q;
+    }
+    map.set(k, info);
+  }
+  return map;
+};
+
+const catalogOf = async (linkId) => {
+  const c = catalogs.get(linkId);
+  if (c && Date.now() - c.at < 10 * 60000) return c.map;
+  const s = await getDoc(doc(db, 'zapCatalog', linkId)).catch(() => null);
+  const map = s && s.exists() ? parseIdx(s.data().idx) : new Map();
+  catalogs.set(linkId, { at: Date.now(), map });
+  return map;
+};
+
+/** En qué teles está este título: [{ linkId, deviceName, plex: '4K'|'HD'|''|undefined, iptv }] */
+export const zapAvailability = async (type, id) => {
+  if (!state.links.length || (type !== 'movie' && type !== 'tv') || !id) return [];
+  const key = `${type === 'tv' ? 't' : 'm'}${id}`;
+  const out = [];
+  for (const l of state.links) {
+    const info = (await catalogOf(l.id)).get(key);
+    if (info) out.push({ linkId: l.id, deviceName: l.deviceName || 'Zap TV', ...info });
+  }
+  return out;
+};
+
+export const useZapAvailability = (type, id) => {
+  const z = useZap();
+  const [avail, setAvail] = useState([]);
+  const linkIds = z.links.map((l) => l.id).join(',');
+  useEffect(() => {
+    let alive = true;
+    zapAvailability(type, id).then((a) => { if (alive) setAvail(a); }).catch(() => {});
+    return () => { alive = false; };
+  }, [type, id, linkIds]);
+  return avail;
+};
+
+/** Manda a la tele la orden de reproducir. { acked, ok, msg } */
+export const playOnTv = async (linkId, type, item) => {
+  const title = item?.title || item?.name || '';
+  const date = String(item?.release_date || item?.first_air_date || '');
+  const r = await apiFetch('/zap', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ op: 'play', link: linkId, type, tmdbId: Number(item?.id) || 0, title, year: Number(date.slice(0, 4)) || 0 }),
+  });
+  if (!r.ok) throw new Error(`http ${r.status}`);
+  return r.json();
 };
