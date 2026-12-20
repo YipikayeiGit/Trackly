@@ -67,3 +67,20 @@ for (const q of (process.env.BOOKS || '').split('|').filter(Boolean)) {
     if (i < 8 || /rulo|ruiz/i.test((v.authors || []).join(' '))) console.log(`  ${i + 1}. ${v.title}${v.subtitle ? ': ' + v.subtitle : ''} — ${(v.authors || ['?']).join(', ')} (${String(v.publishedDate || '').slice(0, 4)}, ${v.language}, ${v.imageLinks ? 'portada' : 'sin portada'})`);
   });
 }
+
+// Variantes de parámetros para un título (BOOKVAR)
+const bv = process.env.BOOKVAR;
+if (bv) {
+  const variants = [
+    { q: `intitle:"${bv}"`, orderBy: 'newest' },
+    { q: `intitle:"${bv}"`, langRestrict: 'es' },
+    { q: `"${bv}"`, langRestrict: 'es' },
+    { q: bv, langRestrict: 'es', orderBy: 'newest' },
+  ];
+  for (const v of variants) {
+    const pr = await fetch(`https://track-all-verce.vercel.app/api/googlebooks?endpoint=/volumes&params=${encodeURIComponent(JSON.stringify({ maxResults: 40, printType: 'books', ...v }))}`, { headers: { Authorization: `Bearer ${idToken}` } });
+    const items = (await pr.json().catch(() => ({}))).items || [];
+    const pos = items.findIndex((it) => /rulo/i.test((it.volumeInfo?.authors || []).join(' ')));
+    console.log(`VARIANTE ${JSON.stringify(v)}: ${items.length} resultados · Rulo en posición ${pos < 0 ? 'no sale' : pos + 1}`);
+  }
+}

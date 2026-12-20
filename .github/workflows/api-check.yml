@@ -9,6 +9,9 @@ on:
       books:
         description: 'Búsquedas de libros separadas por |'
         default: ''
+      bookvar:
+        description: 'Título para probar variantes'
+        default: ''
       fuzzy:
         description: 'Búsquedas para el motor nuevo, separadas por |'
         default: ''
@@ -42,6 +45,7 @@ jobs:
           SEARCHES: ${{ inputs.searches }}
           FUZZY: ${{ inputs.fuzzy }}
           BOOKS: ${{ inputs.books }}
+          BOOKVAR: ${{ inputs.bookvar }}
         run: |
           npm install --no-audit --no-fund >/dev/null
           node api-check.mjs
