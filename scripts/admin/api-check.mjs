@@ -54,9 +54,14 @@ for (const q of (process.env.FUZZY || '').split('|').filter(Boolean)) {
 // Google Books, igual que la app (sin clave): título, autor, año, idioma y si tiene portada
 for (const q of (process.env.BOOKS || '').split('|').filter(Boolean)) {
   const u = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=40&orderBy=relevance&printType=books`;
-  const d = await (await fetch(u)).json().catch(() => ({}));
-  const items = d.items || [];
-  console.log(`LIBROS «${q}»: ${items.length} resultados`);
+  const raw = await fetch(u);
+  const d = await raw.json().catch(() => ({}));
+  console.log(`LIBROS directo «${q}»: HTTP ${raw.status} ${d.error ? '· ' + d.error.message : ''} · ${(d.items || []).length} resultados`);
+  // Por nuestro proxy de Vercel (con la clave del servidor)
+  const pr = await fetch(`https://track-all-verce.vercel.app/api/googlebooks?endpoint=/volumes&params=${encodeURIComponent(JSON.stringify({ q, maxResults: 40, orderBy: "relevance", printType: "books" }))}`, { headers: { Authorization: `Bearer ${idToken}` } });
+  const pd = await pr.json().catch(() => ({}));
+  const items = pd.items || [];
+  console.log(`LIBROS proxy «${q}»: HTTP ${pr.status} ${pd.error ? '· ' + JSON.stringify(pd.error).slice(0, 100) : ''} · ${items.length} resultados`);
   items.slice(0, 40).forEach((it, i) => {
     const v = it.volumeInfo || {};
     if (i < 8 || /rulo|ruiz/i.test((v.authors || []).join(' '))) console.log(`  ${i + 1}. ${v.title}${v.subtitle ? ': ' + v.subtitle : ''} — ${(v.authors || ['?']).join(', ')} (${String(v.publishedDate || '').slice(0, 4)}, ${v.language}, ${v.imageLinks ? 'portada' : 'sin portada'})`);
