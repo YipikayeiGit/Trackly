@@ -1,4 +1,5 @@
 import { fetchFromGoogleBooks } from '../config/secureConfig';
+import { appLang } from '../i18n/tr';
 
 // Obtener fecha actual y hace 30 días para filtrar por reciente
 const getCurrentDate = () => {
@@ -116,13 +117,22 @@ export const searchBooks = async (query) => {
     }
     
     // Usar nuestra función segura con parámetros mejorados
-    const data = await fetchFromGoogleBooks('/volumes', {
-      q: searchQuery, // No usar encodeURIComponent aquí, fetchFromGoogleBooks ya lo maneja
-      maxResults: '40', // Incrementar resultados para mayor variedad
-      orderBy: 'relevance', // Ordenar por relevancia
-      printType: 'books' // Solo libros, no revistas
-      // Removido langRestrict para incluir más idiomas
-    });
+    const params = (q) => ({ q, maxResults: '40', orderBy: 'relevance', printType: 'books' });
+    // La relevancia de Google es floja con títulos de palabras comunes ("Cuestión de suerte"):
+    // además de la búsqueda normal, se busca por título y se juntan (lo del título primero,
+    // y dentro de eso los que tienen portada).
+    const plain = !/\w+:/.test(searchQuery);
+    const [byTitle, general] = await Promise.all([
+      // Por título, en el idioma de la app (Google esconde muchas ediciones si no)
+      plain ? fetchFromGoogleBooks('/volumes', { ...params(`intitle:"${searchQuery.replace(/"/g, '')}"`), langRestrict: appLang() === 'en' ? 'en' : 'es' }) : Promise.resolve({ items: [] }),
+      fetchFromGoogleBooks('/volumes', params(searchQuery)),
+    ]);
+    const seenIds = new Set();
+    const titled = (byTitle?.items || []).slice().sort((x, y) => Number(!!y.volumeInfo?.imageLinks) - Number(!!x.volumeInfo?.imageLinks));
+    const data = {
+      error: general?.error && !titled.length ? general.error : null,
+      items: [...titled, ...(general?.items || [])].filter((it) => it?.id && !seenIds.has(it.id) && seenIds.add(it.id)),
+    };
     
     if (data.error) {
       console.error('Error en Google Books API:', data.error);
@@ -199,7 +209,14 @@ export const searchBooks = async (query) => {
       if (hasRealImageA && !hasRealImageB) return -1;
       if (!hasRealImageA && hasRealImageB) return 1;
       
-      // 6. Por último: mantener el orden original de relevancia de Google
+      // 6. Entre títulos iguales, la edición más reciente primero
+      if (exactMatchA && exactMatchB) {
+        const ya = parseInt(String(a.released || a.publishedDate || '').slice(0, 4), 10) || 0;
+        const yb = parseInt(String(b.released || b.publishedDate || '').slice(0, 4), 10) || 0;
+        if (ya !== yb) return yb - ya;
+      }
+
+      // 7. Por último: mantener el orden original de relevancia de Google
       return 0;
     });
     
