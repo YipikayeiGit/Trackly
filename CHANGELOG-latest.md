@@ -1,3 +1,3 @@
-Trackly 2.1.4
+Trackly 2.1.5
 
-Búsqueda mejorada: encuentra pelis y series aunque escribas con faltas, ordena por parecido y encuentra mejor los libros por título.
+Búsqueda mejorada y Social más fiable: si no carga, lo reintenta solo.
