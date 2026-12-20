@@ -4,6 +4,7 @@ import { fetchFromTMDB } from '../config/secureConfig';
 import { getMovieDetails, getTVDetails, getMovieProviders, getTVProviders, getTVSeasons, searchMovies, searchTVShows, getMoviesByProvider, getTVShowsByProvider, PROVIDERS } from '../api/tmdbApi';
 import { getGames as getIGDBGames, searchGames as searchIGDBGames, getGameDetails as getIGDBGameDetails, igdbRequest } from '../api/igdbApi';
 import { getBookDetails, searchBooks, getBooks } from '../api/googleBooksApi';
+import { fuzzySearch, mergeRanked, rankCards } from '../shared/searchRank';
 import { getBestsellers } from '../api/nytimesApi';
 import { imageUrl } from '../config/theme';
 import { tr, appLang, locale } from '../i18n/tr';
@@ -229,11 +230,10 @@ export const steamUrlFor = (details) => {
 
 // ---------- Búsqueda ----------
 // Busca en varias categorías a la vez y mezcla los resultados
+// Lo que más se parece a lo escrito va arriba, sea del tipo que sea
 export const searchAll = async (types, q) => {
   const lists = await Promise.all(types.map((t) => searchCatalog(t, q)));
-  const out = [];
-  for (let i = 0; out.length < 60 && lists.some((l) => l[i]); i++) for (const l of lists) if (l[i]) out.push(l[i]);
-  return out.filter((c) => c && c.title);
+  return mergeRanked(lists, q, 60);
 };
 
 // Personas (actores, directores, guionistas…) que coinciden con la búsqueda
@@ -272,13 +272,14 @@ export const searchAuthors = async (q) => {
 
 export const searchCatalog = async (type, q) => {
   try {
-    if (type === 'movie') return (await searchMovies(q)).map((x) => toCard('movie', x));
-    if (type === 'tv') return (await searchTVShows(q)).map((x) => toCard('tv', x));
+    // Pelis y series: TMDB no perdona faltas, así que se prueban variantes si no hay nada parecido
+    if (type === 'movie') return await fuzzySearch(async (t) => (await searchMovies(t)).map((x) => toCard('movie', x)), q);
+    if (type === 'tv') return await fuzzySearch(async (t) => (await searchTVShows(t)).map((x) => toCard('tv', x)), q);
     if (type === 'game') {
       const r = await searchIGDBGames(q, 20);
-      return (Array.isArray(r) ? r : r?.results || []).map((x) => toCard('game', x));
+      return rankCards((Array.isArray(r) ? r : r?.results || []).map((x) => toCard('game', x)), q);
     }
-    if (type === 'book') return (await searchBooks(q)).map((x) => toCard('book', x));
+    if (type === 'book') return rankCards((await searchBooks(q)).map((x) => toCard('book', x)), q);
   } catch (e) { /* nada */ }
   return [];
 };

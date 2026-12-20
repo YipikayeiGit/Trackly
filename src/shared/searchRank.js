@@ -100,6 +100,7 @@ export const fuzzySearch = async (search, q, { good = 0.85, keep = 0.72 } = {}) 
 };
 
 // Lo muy parecido primero (por parecido); el resto en el orden en que vino
+export const rankCards = (cards, q) => rankByScore((cards || []).filter(Boolean).map((c, i) => ({ c, s: cardScore(c, q), i })));
 const rankByScore = (scored) => {
   const top = scored.filter((x) => x.s >= 0.85).sort((a, b) => b.s - a.s || a.i - b.i);
   const rest = scored.filter((x) => x.s < 0.85).sort((a, b) => a.i - b.i);
