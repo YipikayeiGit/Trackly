@@ -2,6 +2,10 @@ name: Comprobar Vercel con sesión real
 
 on:
   workflow_dispatch:
+    inputs:
+      searches:
+        description: 'Búsquedas de prueba separadas por |'
+        default: ''
 
 permissions:
   contents: read
@@ -29,6 +33,7 @@ jobs:
         working-directory: scripts/admin
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SEARCHES: ${{ inputs.searches }}
         run: |
           npm install --no-audit --no-fund >/dev/null
           node api-check.mjs

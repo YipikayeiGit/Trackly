@@ -21,3 +21,15 @@ const call = async (label, headers) => {
 };
 await call('Sin sesión', {});
 await call('Con sesión real', { Authorization: `Bearer ${idToken}` });
+
+// Búsquedas de prueba (SEARCHES="consulta1|consulta2"): solo títulos públicos
+for (const q of (process.env.SEARCHES || '').split('|').filter(Boolean)) {
+  for (const ep of ['/search/movie', '/search/tv']) {
+    const res = await fetch('https://track-all-verce.vercel.app/api/tmdb', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ endpoint: ep, params: { query: q, language: 'es-ES' } }),
+    });
+    const d = await res.json().catch(() => ({}));
+    console.log(`${ep} «${q}»: ${(d.results || []).slice(0, 4).map((x) => `${x.title || x.name} (${(x.release_date || x.first_air_date || '').slice(0, 4)})`).join(' · ') || 'nada'}`);
+  }
+}
