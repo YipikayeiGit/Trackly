@@ -6,6 +6,9 @@ on:
       searches:
         description: 'Búsquedas de prueba separadas por |'
         default: ''
+      fuzzy:
+        description: 'Búsquedas para el motor nuevo, separadas por |'
+        default: ''
 
 permissions:
   contents: read
@@ -17,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Cargar configuración (sin mostrarla)
         env:
           TRACKLY_SECRETS: ${{ secrets.TRACKLY_SECRETS }}
@@ -34,6 +37,7 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           SEARCHES: ${{ inputs.searches }}
+          FUZZY: ${{ inputs.fuzzy }}
         run: |
           npm install --no-audit --no-fund >/dev/null
           node api-check.mjs

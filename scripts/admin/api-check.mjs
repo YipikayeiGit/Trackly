@@ -1,6 +1,7 @@
 // Comprueba que Vercel acepta una sesión real de Trackly (solo imprime códigos HTTP).
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { fuzzySearch } from '../../src/shared/searchRank.js';
 
 initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const KEY = process.env.EXPO_PUBLIC_FIREBASE_API_KEY;
@@ -31,5 +32,21 @@ for (const q of (process.env.SEARCHES || '').split('|').filter(Boolean)) {
     });
     const d = await res.json().catch(() => ({}));
     console.log(`${ep} «${q}»: ${(d.results || []).slice(0, 4).map((x) => `${x.title || x.name} (${(x.release_date || x.first_air_date || '').slice(0, 4)})`).join(' · ') || 'nada'}`);
+  }
+}
+
+// Motor nuevo (tolerante a faltas) con TMDB real
+const tmdbCards = (type) => async (q) => {
+  const res = await fetch('https://track-all-verce.vercel.app/api/tmdb', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ endpoint: `/search/${type}`, params: { query: q, language: 'es-ES' } }),
+  });
+  const d = await res.json().catch(() => ({}));
+  return (d.results || []).map((x) => ({ type, id: x.id, title: x.title || x.name, raw: x }));
+};
+for (const q of (process.env.FUZZY || '').split('|').filter(Boolean)) {
+  for (const type of ['movie', 'tv']) {
+    const r = await fuzzySearch(tmdbCards(type), q);
+    console.log(`MOTOR ${type} «${q}»: ${r.slice(0, 3).map((c) => `${c.title} (${String(c.raw.release_date || c.raw.first_air_date || '').slice(0, 4)})`).join(' · ') || 'nada'}`);
   }
 }
