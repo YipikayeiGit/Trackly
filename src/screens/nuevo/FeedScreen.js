@@ -57,6 +57,9 @@ export default function FeedScreen({ navigation }) {
   const [commentsMap, setCommentsMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  // Si la carga falla (p. ej. sin red al abrir), se avisa y se reintenta sola una vez
+  const [loadError, setLoadError] = useState(false);
+  const retried = useRef(false);
   const [friends, setFriends] = useState([]);
   const [types, setTypes] = useState([]);
   const [filter, setFilter] = useState('all');
@@ -104,9 +107,16 @@ export default function FeedScreen({ navigation }) {
       setFriends(sortFriendsByActivity(fr, act));
       setActivity(act);
       setShown(PAGE);
-      setReactions(await loadReactions(act.slice(0, PAGE).map((a) => a.aid)));
+      setLoadError(false);
+      retried.current = false;
+      setReactions(await loadReactions(act.slice(0, PAGE).map((a) => a.aid)).catch(() => ({})));
     } catch (e) {
       console.error('Feed:', e?.message);
+      setLoadError(true);
+      if (!retried.current) {
+        retried.current = true;
+        setTimeout(() => load(true), 3000);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -420,6 +430,14 @@ export default function FeedScreen({ navigation }) {
       <Text style={styles.emptyTitle}>{tr("Crea una cuenta para la parte social")}</Text>
       <TouchableOpacity style={styles.emptyBtn} onPress={() => navigation.navigate('Register', { isLinkingAnonymous: true })}>
         <Text style={styles.emptyBtnText}>{tr("Crear cuenta")}</Text>
+      </TouchableOpacity>
+    </View>
+  ) : loadError && !friends.length ? (
+    <View style={styles.empty}>
+      <MaterialIcons name="cloud-off" size={48} color={C.faint} />
+      <Text style={styles.emptyTitle}>{tr("No se pudo cargar Social")}</Text>
+      <TouchableOpacity style={styles.emptyBtn} onPress={() => { setLoading(true); retried.current = false; load(true); }}>
+        <Text style={styles.emptyBtnText}>{tr("Reintentar")}</Text>
       </TouchableOpacity>
     </View>
   ) : (
