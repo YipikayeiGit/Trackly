@@ -1,10 +1,21 @@
 // Comprueba que Vercel acepta una sesión real de Trackly (solo imprime códigos HTTP).
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
 import { fuzzySearch } from '../../src/shared/searchRank.js';
 
 initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const KEY = process.env.EXPO_PUBLIC_FIREBASE_API_KEY;
+// ¿Responde Firestore? (cuota, caídas…)
+try {
+  const t0 = Date.now();
+  const snap = await getFirestore().doc('publicData/lists').get();
+  console.log(`FIRESTORE lectura: ok (${snap.exists ? 'existe' : 'no existe'}) en ${Date.now() - t0} ms`);
+  await getFirestore().doc('publicData/healthcheck').set({ at: Date.now() });
+  console.log('FIRESTORE escritura: ok');
+} catch (e) {
+  console.log(`FIRESTORE error: ${e.code} ${String(e.message).slice(0, 200)}`);
+}
 const u = await getAuth().getUserByEmail('lucia.demo@trackly-demo.invalid');
 const custom = await getAuth().createCustomToken(u.uid);
 const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${KEY}`, {
