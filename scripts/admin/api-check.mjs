@@ -50,3 +50,15 @@ for (const q of (process.env.FUZZY || '').split('|').filter(Boolean)) {
     console.log(`MOTOR ${type} «${q}»: ${r.slice(0, 3).map((c) => `${c.title} (${String(c.raw.release_date || c.raw.first_air_date || '').slice(0, 4)})`).join(' · ') || 'nada'}`);
   }
 }
+
+// Google Books, igual que la app (sin clave): título, autor, año, idioma y si tiene portada
+for (const q of (process.env.BOOKS || '').split('|').filter(Boolean)) {
+  const u = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=40&orderBy=relevance&printType=books`;
+  const d = await (await fetch(u)).json().catch(() => ({}));
+  const items = d.items || [];
+  console.log(`LIBROS «${q}»: ${items.length} resultados`);
+  items.slice(0, 40).forEach((it, i) => {
+    const v = it.volumeInfo || {};
+    if (i < 8 || /rulo|ruiz/i.test((v.authors || []).join(' '))) console.log(`  ${i + 1}. ${v.title}${v.subtitle ? ': ' + v.subtitle : ''} — ${(v.authors || ['?']).join(', ')} (${String(v.publishedDate || '').slice(0, 4)}, ${v.language}, ${v.imageLinks ? 'portada' : 'sin portada'})`);
+  });
+}

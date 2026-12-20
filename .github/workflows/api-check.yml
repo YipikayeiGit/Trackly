@@ -6,6 +6,9 @@ on:
       searches:
         description: 'Búsquedas de prueba separadas por |'
         default: ''
+      books:
+        description: 'Búsquedas de libros separadas por |'
+        default: ''
       fuzzy:
         description: 'Búsquedas para el motor nuevo, separadas por |'
         default: ''
@@ -38,6 +41,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           SEARCHES: ${{ inputs.searches }}
           FUZZY: ${{ inputs.fuzzy }}
+          BOOKS: ${{ inputs.books }}
         run: |
           npm install --no-audit --no-fund >/dev/null
           node api-check.mjs
